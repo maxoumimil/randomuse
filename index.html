@@ -20,7 +20,12 @@
   l=document.createElement('link'); l.rel='manifest'; l.href='manifest.webmanifest'; h.appendChild(l);
   l=document.createElement('link'); l.rel='apple-touch-icon'; l.href='apple-touch-icon.png'; h.appendChild(l);
   l=document.createElement('link'); l.rel='icon'; l.type='image/png'; l.href='icon-192.png'; h.appendChild(l);
-  if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){}); });
+  // appli installée encore affichée avec les barres du téléphone : on passe en plein écran au premier toucher
+  var de=document.documentElement;
+  if(de.requestFullscreen && window.matchMedia && matchMedia('(display-mode: standalone)').matches){
+    document.addEventListener('pointerdown',function(){ if(!document.fullscreenElement) de.requestFullscreen({navigationUI:'hide'}).catch(function(){}); },true);
+  }
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -1,7 +1,7 @@
 /* RandoMuse : mode hors-ligne.
    La page elle-même : réseau d'abord (pour recevoir les mises à jour), copie en cache si pas de réseau.
    Le reste (piano, partitions, polices, icônes) : servi depuis le cache, rafraîchi en arrière-plan. */
-const CACHE = 'randomuse-v1';
+const CACHE = 'randomuse-v2';
 const CORE = ['./', './index.html', './piano.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -19,9 +19,17 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || !/^https?:/.test(r.url)) return;
-  if (r.mode === 'navigate') {
+  // la page et le manifest : toujours la version en ligne d'abord (le cache ne sert que sans réseau)
+  if (r.mode === 'navigate' || /manifest\.webmanifest/.test(r.url)) {
+    if (r.mode !== 'navigate') {
+      e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => {
+        if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); }
+        return res;
+      }).catch(() => caches.match(r)));
+      return;
+    }
     e.respondWith(
-      fetch(r).then(res => {
+      fetch(r, { cache: 'no-cache' }).then(res => {
         if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); }
         return res;
       }).catch(() => caches.match('./index.html').then(m => m || caches.match('./')))
