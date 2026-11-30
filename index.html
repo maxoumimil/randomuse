@@ -627,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 179</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 180</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2107,7 +2107,8 @@ async function micStart(owner){
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
     const src=ac.createMediaStreamSource(stream), an=ac.createAnalyser(); an.fftSize=2048; src.connect(an);
     mic={owner, stream, src, an, buf:new Float32Array(an.fftSize), cur:null, stable:0, silent:0, armed:true, last:null, muteUntil:0, raf:0};
-    if(owner==='play'){ chk.on=true; chkReset(); }
+    chkFr=1;
+    if(owner==='play'){ await micTap(); if(!mic) return; chk.on=true; chkReset(); }
     else st.textContent='J\'écoute. Chante une note à la fois. Pour répéter la même note, laisse un petit silence entre les deux.';
     micUI(); mic.raf=requestAnimationFrame(micLoop);
   }catch(e){
@@ -2122,28 +2123,76 @@ function micStop(){
   if(!mic) return;
   cancelAnimationFrame(mic.raf);
   try{ mic.stream.getTracks().forEach(t=>t.stop()); mic.src.disconnect(); }catch(_){}
+  if(mic.tap){ try{ mic.tap.port.onmessage=null; mic.tap.disconnect(); mic.tapG.disconnect(); }catch(_){} }
+  chkFr=1;
   if(mic.owner==='play'){ chk.on=false; chkPaint(); chkMsg(); }
   mic=null; micUI();
 }
 let micRms=0; // volume de la dernière mesure (sert à repérer les attaques des notes répétées)
+/* détection de hauteur (YIN) sur la FIN du tampon = le son le plus récent.
+   1er essai sur un extrait court (notes au-dessus de ~F#3 : réponse plus rapide), sinon extrait long (notes graves jusqu'à 70 Hz).
+   Le calcul s'arrête dès que le creux est trouvé (les notes aiguës coûtent peu). */
+function yinCore(buf, sr, W, fmin){
+  const n=buf.length, minT=Math.max(2,Math.floor(sr/1100)), maxT=Math.min(W-1, Math.floor(sr/fmin));
+  const o=n-W-maxT-2; if(o<0) return -1;
+  const d=new Float32Array(maxT+2); d[0]=1;
+  let run=0, found=-1, best=-1;
+  for(let t=1;t<=maxT+1;t++){
+    let s=0; for(let j=o;j<o+W;j++){ const x=buf[j]-buf[j+t]; s+=x*x; }
+    run+=s; d[t]=run? s*t/run : 1;
+    if(found<0){ if(t>=minT && t<=maxT && d[t]<0.12) found=t; }
+    else if(d[t]>=d[t-1]){ best=t-1; break; }   // on a passé le fond du creux (d[t] sert à l'interpolation)
+  }
+  if(found<0) return -1;
+  if(best<0) best=Math.min(maxT, found);
+  const a=d[best-1], b=d[best], c=d[best+1], den=a-2*b+c, tb=den? best+(a-c)/(2*den) : best;
+  return sr/tb;
+}
 function yin(buf, sr){
-  const W=1024, minT=Math.floor(sr/1100), maxT=Math.min(W-1, Math.floor(sr/70));
-  // on analyse la fin du tampon = le son le plus récent (moins de retard quand on joue vite)
-  const o=Math.max(0, buf.length-W-maxT-2);
+  const W=1024;
   let rms=0; for(let i=buf.length-W;i<buf.length;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/W); micRms=rms;
   if(rms<0.012) return -1;
-  const d=new Float32Array(maxT+2);
-  for(let t=1;t<=maxT+1;t++){ let s=0; for(let j=o;j<o+W;j++){ const x=buf[j]-buf[j+t]; s+=x*x; } d[t]=s; }
-  let run=0; d[0]=1;
-  for(let t=1;t<=maxT+1;t++){ run+=d[t]; d[t]=run? d[t]*t/run : 1; }
-  let t=-1; for(let i=minT;i<=maxT;i++){ if(d[i]<0.12){ while(i+1<=maxT && d[i+1]<d[i]) i++; t=i; break; } }
-  if(t<1) return -1;
-  const a=d[t-1], b=d[t], c=d[t+1], den=a-2*b+c, tb=den? t+(a-c)/(2*den) : t;
-  return sr/tb;
+  const f=yinCore(buf, sr, 512, 185);
+  return f>0? f : yinCore(buf, sr, W, 70);
+}
+/* écoute continue du micro (page Jouer) : un petit module audio envoie le son par paquets de 384 échantillons (~8 ms),
+   chaque paquet est analysé aussitôt, sans attendre l'image suivante de l'écran */
+const TAP_SRC="class T extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(384);this.n=0;}"
+  +"process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===384){this.port.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(384);this.n=0;}}}return true;}}"
+  +"registerProcessor('rm-tap',T);";
+let tapLoaded=false;
+async function micTap(){
+  if(!ac.audioWorklet || typeof AudioWorkletNode==='undefined') return false;
+  try{
+    if(!tapLoaded){
+      try{ await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP_SRC],{type:'application/javascript'}))); }
+      catch(_){ await ac.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent(TAP_SRC)); } // fichier local : blob refusé
+      tapLoaded=true;
+    }
+    if(!mic) return false;
+    const node=new AudioWorkletNode(ac,'rm-tap'), g=ac.createGain(); g.gain.value=0;
+    mic.src.connect(node); node.connect(g); g.connect(ac.destination);
+    mic.tap=node; mic.tapG=g; mic.ring=new Float32Array(2048);
+    node.port.onmessage=e=>tapIn(e.data);
+    chkFr=(1000/60)/(384/ac.sampleRate*1000);
+    return true;
+  }catch(_){ return false; }
+}
+function tapIn(chunk){
+  if(!mic || !mic.ring) return;
+  const r=mic.ring; r.copyWithin(0, chunk.length); r.set(chunk, r.length-chunk.length);
+  // cadence réelle (elle varie selon l'appareil) : les seuils en temps restent justes
+  const now=performance.now();
+  if(!mic.tapT0){ mic.tapT0=now; mic.tapN=0; }
+  else if(++mic.tapN>=60){ chkFr=Math.min(3, Math.max(1, (1000/60)/((now-mic.tapT0)/mic.tapN))); mic.tapT0=now; mic.tapN=0; }
+  if(now<mic.muteUntil) return;
+  const f=yin(r, ac.sampleRate);
+  chkFrame(f>0? 69+12*Math.log2(f/440) : null, micRms);
 }
 function micLoop(){
   if(!mic) return;
   mic.raf=requestAnimationFrame(micLoop);
+  if(mic.tap) return; // page Jouer : l'écoute continue s'en charge
   if(performance.now()<mic.muteUntil) return;
   mic.an.getFloatTimeDomainData(mic.buf);
   const f=yin(mic.buf, ac.sampleRate);
@@ -2248,6 +2297,10 @@ function chkMsg(txt,cls){
      tant que l'utilisateur ne l'a pas quittée, soit en changeant de hauteur de plus de CHK_MOVE demi-ton, soit par un vrai silence
      (CHK_SIL mesures, ~0,17 s) ; vibrato, dérive et petits creux de souffle ne comptent pas comme une nouvelle note */
 const CHK_TOL=0.6, CHK_WRONG=15, CHK_MOVE=0.75, CHK_SIL=10;
+/* les seuils ci-dessus sont comptés en mesures de 1/60 s ; quand le micro est écouté en continu (mesures plus rapprochées),
+   chkFr = nombre de mesures par 1/60 s, et chkN() convertit ; chkH = taille de l'historique, chkQ = mesures d'accord pour juger */
+let chkFr=1;
+const chkN=n=>Math.max(1,Math.round(n*chkFr)), chkH=()=>chkFr>1.5?5:3, chkQ=()=>chkFr>1.5?3:2;
 function pcDist(mf,pc){ return Math.abs(mod(mf-pc+6,12)-6); }
 // nom d'un intervalle en demi-tons, avec sa direction (pour les messages du mode courbe)
 const IV_NAMES=['l\'unisson','une seconde mineure','une seconde majeure','une tierce mineure','une tierce majeure','une quarte','un triton','une quinte','une sixte mineure','une sixte majeure','une septième mineure','une septième majeure','une octave'];
@@ -2298,16 +2351,16 @@ function chkError(wp){
   clearTimeout(chk.timer);
   chk.timer=setTimeout(()=>{
     if(!chk.on) return;
-    const held=chk.sil<CHK_SIL; chkReset();
+    const held=chk.sil<chkN(CHK_SIL); chkReset();
     if(held) chk.lock=r; // la note fausse encore tenue ne compte pas comme une nouvelle tentative : il faut la quitter
     chkMsg(msg,'bad');
   }, 600);
 }
 function chkFrame(mf, rms){
-  chk.env.push(rms||0); if(chk.env.length>8) chk.env.shift();
+  chk.env.push(rms||0); if(chk.env.length>chkN(8)) chk.env.shift();
   // une note fausse bien posée puis coupée (jeu rapide détaché) compte aussi comme une faute
-  if(mf===null && chk.sil+1>=CHK_SIL && chk.wrong!==null && chk.wn>=CHK_WRONG_FAST && chk.on && !chk.done && !playing && chk.exp.length){ chk.sil++; chkError(chk.wrong); return; }
-  if(mf===null){ if(++chk.sil>=CHK_SIL){
+  if(mf===null && chk.sil+1>=chkN(CHK_SIL) && chk.wrong!==null && chk.wn>=chkN(CHK_WRONG_FAST) && chk.on && !chk.done && !playing && chk.exp.length){ chk.sil++; chkError(chk.wrong); return; }
+  if(mf===null){ if(++chk.sil>=chkN(CHK_SIL)){
       // la note tenue s'est coupée : on s'en souvient un moment, au cas où ce n'était qu'un creux du son
       if(chk.lock!==null) chk.prev={p:chk.lock, bad:chk.lockBad, t:performance.now()};
       chk.lock=null; chk.hist=[]; chk.wrong=null; chk.wn=0; }
@@ -2316,20 +2369,21 @@ function chkFrame(mf, rms){
   if(!chk.on || chk.done || !chk.exp.length || playing) return; // pendant que l'appli joue, on n'écoute pas le haut-parleur
   // attaque nette (le volume remonte d'un coup) = nouvelle note, même à la même hauteur : notes répétées jouées vite
   // (pas de « chk.prev » ici : une vraie nouvelle attaque est une nouvelle note, rejouer la même note par erreur doit compter)
-  if(chk.lock!==null && chk.lockAge>=3 && rms>0.03 && chk.env.length>=4 && rms>3*Math.min(...chk.env.slice(-4,-1))){
+  if(chk.lock!==null && chk.lockAge>=chkN(3) && rms>0.03 && chk.env.length>chkN(3) && rms>3*Math.min(...chk.env.slice(-chkN(3)-1,-1))){
     chk.prev=null; chk.lock=null; chk.hist=[]; chk.wrong=null; chk.wn=0;
   }
   if(chk.lock!==null) chk.lockAge++;
-  chk.hist.push(mf); if(chk.hist.length>3) chk.hist.shift();
+  chk.hist.push(mf); if(chk.hist.length>chkH()) chk.hist.shift();
   // note jouée très vite : une mesure juste RÉCENTE (moins de 6 mesures) prouve qu'elle est passée
   if(chk.seen>0) chk.seen++;
-  if(chk.seen>7) chk.seen=0;
+  if(chk.seen>chkN(7)) chk.seen=0;
   if(chk.lock===null && !(chk.rel && chk.pos===0) && chkDist(mf,chk.pos)<=CHK_TOL) chk.seen=1;
   // réponse rapide : dès 2 mesures d'affilée à la même hauteur (sans attendre la 3e), la note est jugée
-  if(chk.hist.length<2) return;
+  const H=chkH(), hl=chk.hist.length;
+  if(hl<chkQ()) return;
   let med;
-  if(chk.hist.length===2){ if(Math.abs(chk.hist[0]-chk.hist[1])>0.5) return; med=(chk.hist[0]+chk.hist[1])/2; }
-  else med=[...chk.hist].sort((a,b)=>a-b)[1];
+  if(hl<H){ if(Math.max(...chk.hist)-Math.min(...chk.hist)>0.5) return; med=chk.hist.reduce((a,b)=>a+b,0)/hl; }
+  else med=[...chk.hist].sort((a,b)=>a-b)[H>>1];
   const t=chk.exp[chk.pos];
   const want=chkWant(chk.pos);
   const dist=chkDist(med,chk.pos);
@@ -2359,9 +2413,9 @@ function chkFrame(mf, rms){
     if(chk.wrong!==null && Math.abs(med-chk.wrong)<=0.5){ chk.wn++; }
     else {
       const pw=chk.wrong, pn=chk.wn; chk.wrong=med; chk.wn=1;
-      if(pw!==null && pn>=CHK_WRONG_FAST){ chkError(pw); return; }
+      if(pw!==null && pn>=chkN(CHK_WRONG_FAST)){ chkError(pw); return; }
     }
-    if(chk.wn>=CHK_WRONG) chkError(chk.wrong);
+    if(chk.wn>=chkN(CHK_WRONG)) chkError(chk.wrong);
     return;
   }
   chkPaint();
