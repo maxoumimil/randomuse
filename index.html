@@ -610,6 +610,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 173</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1095,7 +1096,10 @@ function updateDispBtn(){
 /* bouton camembert : affiche / cache le cercle des tonalités (choix gardé) */
 try{ state.hidePie=localStorage.getItem('gl-hidepie')==='1'; }catch(_){ state.hidePie=false; }
 /* téléphone / tablette (écran tactile sans souris) : le cercle est caché à chaque ouverture */
-const TOUCH=!!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+// (les Samsung Galaxy annoncent souvent un pointeur « fin » à cause du stylet : on regarde donc aussi le type d'appareil)
+const TOUCH=!!((window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches)
+  || (navigator.maxTouchPoints>0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))
+  || (navigator.maxTouchPoints>1 && /Macintosh/.test(navigator.userAgent)));
 if(TOUCH){ document.documentElement.classList.add('touch'); state.hidePie=true; }
 function updatePieBtn(){
   const b=$('pie-btn'), on=!state.hidePie, lbl=on?'Cacher le cercle des tonalités':'Afficher le cercle des tonalités';
