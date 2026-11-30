@@ -21,6 +21,18 @@
   l=document.createElement('link'); l.rel='apple-touch-icon'; l.href='apple-touch-icon.png'; h.appendChild(l);
   l=document.createElement('link'); l.rel='icon'; l.type='image/png'; l.href='icon-192.png'; h.appendChild(l);
   if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){}); });
+  // mise à jour automatique : au lancement et chaque fois qu'on revient sur l'appli, on regarde si une version plus récente est en ligne
+  var curV=function(){ var e=document.getElementById('app-version'), m=e&&/(\d+)/.exec(e.textContent); return m?+m[1]:0; };
+  var checkUpd=function(){
+    if(document.hidden) return;
+    fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+      var m=/id="app-version"[^>]*>Version (\d+)/.exec(t), cur=curV();
+      if(m && cur && +m[1]>cur) location.reload();
+    }).catch(function(){});
+  };
+  window.addEventListener('load',function(){ setTimeout(checkUpd,1500); });
+  document.addEventListener('visibilitychange',checkUpd);
+  window.addEventListener('focus',checkUpd);
   // appli installée encore affichée avec les barres du téléphone : on passe en plein écran au premier toucher
   var de=document.documentElement;
   // (sur écran tactile, seul le doigt qui se LÈVE autorise le plein écran : pointerup / touchend / click, pas pointerdown)
@@ -615,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 175</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 176</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
