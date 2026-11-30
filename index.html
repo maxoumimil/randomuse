@@ -212,6 +212,10 @@ body{background-color:var(--bg);
 
 /* en-tête */
 .top{padding-block:4px 6px}
+/* téléphone / tablette, page Jouer : titre et onglets cachés ; glisser le doigt vers le bas les fait revenir */
+html.touch body.on-play .top{max-height:0; opacity:0; overflow:hidden; padding-block:0; margin-bottom:-12px; pointer-events:none;
+  transition:max-height .3s ease, opacity .25s ease, padding .3s ease, margin .3s ease}
+html.touch body.on-play.show-top .top{max-height:220px; opacity:1; padding-block:4px 6px; margin-bottom:0; pointer-events:auto}
 h1{display:inline-flex; align-items:center; gap:0; letter-spacing:-0.035em}
 h1::before{content:""; width:38px; height:38px; flex:none; margin-right:12px; border-radius:12px; box-shadow:var(--shadow-1);
   background:#1E8A4C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 15h3.5c1.5 0 1.5-6 3-6s1.5 8 3 8 1.5-10 3-10 1.5 8 3 8H21' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px no-repeat}
@@ -1090,6 +1094,9 @@ function updateDispBtn(){
 }
 /* bouton camembert : affiche / cache le cercle des tonalités (choix gardé) */
 try{ state.hidePie=localStorage.getItem('gl-hidepie')==='1'; }catch(_){ state.hidePie=false; }
+/* téléphone / tablette (écran tactile sans souris) : le cercle est caché à chaque ouverture */
+const TOUCH=!!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+if(TOUCH){ document.documentElement.classList.add('touch'); state.hidePie=true; }
 function updatePieBtn(){
   const b=$('pie-btn'), on=!state.hidePie, lbl=on?'Cacher le cercle des tonalités':'Afficher le cercle des tonalités';
   b.setAttribute('aria-pressed',on); b.setAttribute('aria-label',lbl); b.title=lbl;
@@ -1513,6 +1520,7 @@ function go(v){
   // en quittant Jouer, le changement automatique se met en pause (on relance avec ▶ au retour)
   if(state.view==='play' && v!=='play' && !paused && config.interval){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
   state.view=v;
+  document.body.classList.toggle('on-play',v==='play'); document.body.classList.remove('show-top');
   [['play','view-play','nav-play'],['licks','view-licks','nav-licks'],['community','view-community','nav-community'],['settings','view-settings','nav-settings']].forEach(([id,view,nav])=>{
     $(view).hidden=v!==id; if(v===id) $(nav).setAttribute('aria-current','page'); else $(nav).removeAttribute('aria-current'); });
   if(v==='play'){ renderPlay(); if(!paused) resetTimer(); }
@@ -1531,6 +1539,28 @@ function movePill(instant){
   if(first||instant){ void p.offsetWidth; p.style.transition=''; }
 }
 window.addEventListener('resize',()=>movePill(true));
+/* page Jouer sur écran tactile : glisser vers le bas = montrer les onglets, vers le haut (ou toucher ailleurs) = les cacher */
+if(TOUCH){
+  let sy=null, sx=0;
+  const showTop=on=>{ document.body.classList.toggle('show-top',on); if(on) setTimeout(()=>movePill(true),20); };
+  document.addEventListener('touchstart',e=>{
+    if(state.view!=='play' || e.touches.length!==1){ sy=null; return; }
+    if(e.target.closest && e.target.closest('#metro-pop, input[type=range], .clef-menu')){ sy=null; return; }
+    sy=e.touches[0].clientY; sx=e.touches[0].clientX;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(sy===null) return;
+    const dy=e.touches[0].clientY-sy, dx=e.touches[0].clientX-sx;
+    if(Math.abs(dy)<45 || Math.abs(dy)<Math.abs(dx)*1.3) return;
+    const shown=document.body.classList.contains('show-top');
+    if(dy>0 && !shown && window.scrollY<=2){ showTop(true); sy=null; }
+    else if(dy<0 && shown){ showTop(false); sy=null; }
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(sy!==null && state.view==='play' && document.body.classList.contains('show-top') && !(e.target.closest && e.target.closest('.top'))) showTop(false);
+    sy=null;
+  },{passive:true});
+}
 try{ document.fonts&&document.fonts.ready.then(()=>movePill(true)); }catch(_){}
 $('nav-play').onclick=()=>go('play'); $('nav-licks').onclick=()=>{ // toujours la liste des dossiers
   if(state.folder!=null||writeRoot){ state.folder=null; writeRoot=false; edClosed=true; renaming=null; pendingFolderDel=null; resetEditor(); }
