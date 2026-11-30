@@ -627,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 180</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 181</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2034,9 +2034,19 @@ function addNote(s, silent){
 }
 /* clavier MIDI : chaque note jouée s'ajoute au lick (ou remplace la note sélectionnée) */
 let midiAccess=null;
-function midiNames(){ return midiAccess? [...midiAccess.inputs.values()].map(i=>i.name||'Clavier MIDI') : []; }
+function midiNames(){ return midiAccess? [...midiAccess.inputs.values()].filter(i=>i.state!=='disconnected').map(i=>i.name||'Clavier MIDI') : []; }
+/* demande l'accès MIDI (une seule fois) et renvoie les claviers branchés ; [] si pas de MIDI ou accès refusé */
+async function midiConnect(){
+  if(!navigator.requestMIDIAccess) return [];
+  if(!midiAccess){
+    try{ midiAccess=await navigator.requestMIDIAccess({sysex:false}); midiAccess.onstatechange=midiRefresh; }
+    catch(_){ return []; }
+  }
+  midiRefresh(); return midiNames();
+}
 function midiRefresh(){
   const names=midiNames();
+  if(mic && mic.midi && !names.length){ micStop(); toast('Clavier MIDI débranché : déchiffrage arrêté.'); }
   $('midi-status').textContent=names.length? 'Connecté : '+names.join(', ')+'. Joue une note pour l\'ajouter au lick.' : 'Aucun clavier MIDI détecté. Vérifie le câble USB puis rebranche-le.';
   $('midi-btn').textContent=names.length?'Clavier MIDI connecté':'Rechercher un clavier MIDI';
   if(midiAccess) midiAccess.inputs.forEach(inp=>{ inp.onmidimessage=onMidi; });
@@ -2044,6 +2054,12 @@ function midiRefresh(){
 function onMidi(e){
   const [st,note,vel]=e.data; const cmd=st&0xf0;
   if(cmd!==0x90||!vel) return;
+  // page Jouer : le clavier sonne (un clavier maître n'a pas de son) et, en déchiffrage, la note est vérifiée tout de suite
+  if(state.view==='play'){
+    ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master);
+    if(mic && mic.midi && mic.owner==='play') chkNote(note);
+    return;
+  }
   if(state.view!=='licks'||$('editor-sec').hidden){ return; }
   const s=note-60;
   if(s<-5||s>24){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le do deux octaves au-dessus.'); return; }
@@ -2102,6 +2118,16 @@ async function micStart(owner){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     st.textContent=inFrame()? 'La page Claude bloque le micro. Ouvre la copie locale de Randomuse (Documents\\Randomuse\\Randomuse.html) dans Chrome ou Edge.' : 'Ce navigateur ne donne pas accès au micro. Utilise Chrome ou Edge.'; return; }
   ensureAudio();
+  // déchiffrage : un clavier MIDI branché passe avant le micro (notes exactes, sans retard)
+  if(owner==='play'){
+    const kb=await midiConnect();
+    if(kb.length){
+      micStop(); mic={owner, midi:true, muteUntil:0, raf:0};
+      chk.on=true; chkReset(); micUI();
+      toast('Clavier MIDI : '+kb.join(', ')+'. Joue le lick sur ton clavier.');
+      return;
+    }
+  }
   st.textContent='Autorise l\'accès au micro si ton navigateur te le demande…';
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
@@ -2355,6 +2381,16 @@ function chkError(wp){
     if(held) chk.lock=r; // la note fausse encore tenue ne compte pas comme une nouvelle tentative : il faut la quitter
     chkMsg(msg,'bad');
   }, 600);
+}
+/* clavier MIDI : chaque touche enfoncée est une note exacte, jugée aussitôt (pas de tolérance ni d'attente) */
+function chkNote(m){
+  if(!chk.on || chk.done || !chk.exp.length) return;
+  const t=chk.exp[chk.pos];
+  const right=!chk.rel? mod(m,12)===t.pc : chk.pos===0? true : m===chk.ref+(t.midi-chk.exp[chk.pos-1].midi);
+  if(!right){ chkError(m); return; }
+  chk.ok.add(t.i); chk.bad=-1; chk.ref=m; chk.pos++;
+  chkPaint();
+  if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
 }
 function chkFrame(mf, rms){
   chk.env.push(rms||0); if(chk.env.length>chkN(8)) chk.env.shift();
