@@ -627,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 177</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 178</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2285,8 +2285,28 @@ function chkAccept(med, quick){
   }
   chk.pos++;
 }
+const CHK_WRONG_FAST=4;
+/* faute : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début */
+function chkError(wp){
+  const t=chk.exp[chk.pos], r=Math.round(wp);
+  chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chkPaint();
+  const what=chk.rel? 'tu as chanté '+ivName(Math.round(wp-chk.ref))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
+    : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name;
+  const msg='Raté : '+what+' · on reprend au début';
+  chkMsg(msg,'bad'); shakeSheet();
+  chk.done=true; // on n'écoute plus pendant la secousse
+  clearTimeout(chk.timer);
+  chk.timer=setTimeout(()=>{
+    if(!chk.on) return;
+    const held=chk.sil<CHK_SIL; chkReset();
+    if(held) chk.lock=r; // la note fausse encore tenue ne compte pas comme une nouvelle tentative : il faut la quitter
+    chkMsg(msg,'bad');
+  }, 600);
+}
 function chkFrame(mf, rms){
   chk.env.push(rms||0); if(chk.env.length>8) chk.env.shift();
+  // une note fausse bien posée puis coupée (jeu rapide détaché) compte aussi comme une faute
+  if(mf===null && chk.sil+1>=CHK_SIL && chk.wrong!==null && chk.wn>=CHK_WRONG_FAST && chk.on && !chk.done && !playing && chk.exp.length){ chk.sil++; chkError(chk.wrong); return; }
   if(mf===null){ if(++chk.sil>=CHK_SIL){
       // la note tenue s'est coupée : on s'en souvient un moment, au cas où ce n'était qu'un creux du son
       if(chk.lock!==null) chk.prev={p:chk.lock, bad:chk.lockBad, t:performance.now()};
@@ -2295,14 +2315,16 @@ function chkFrame(mf, rms){
   chk.sil=0;
   if(!chk.on || chk.done || !chk.exp.length || playing) return; // pendant que l'appli joue, on n'écoute pas le haut-parleur
   // attaque nette (le volume remonte d'un coup) = nouvelle note, même à la même hauteur : notes répétées jouées vite
+  // (pas de « chk.prev » ici : une vraie nouvelle attaque est une nouvelle note, rejouer la même note par erreur doit compter)
   if(chk.lock!==null && chk.lockAge>=4 && rms>0.03 && chk.env.length>=4 && rms>2.2*Math.min(...chk.env.slice(0,-1))){
-    chk.prev={p:chk.lock, bad:chk.lockBad, t:performance.now()};
-    chk.lock=null; chk.hist=[]; chk.wrong=null; chk.wn=0;
+    chk.prev=null; chk.lock=null; chk.hist=[]; chk.wrong=null; chk.wn=0;
   }
   if(chk.lock!==null) chk.lockAge++;
   chk.hist.push(mf); if(chk.hist.length>3) chk.hist.shift();
-  // une seule mesure juste suffit à prouver qu'une note jouée très vite est bien passée
-  if(chk.lock===null && !(chk.rel && chk.pos===0) && chkDist(mf,chk.pos)<=CHK_TOL) chk.seen++;
+  // note jouée très vite : une mesure juste RÉCENTE (moins de 6 mesures) prouve qu'elle est passée
+  if(chk.seen>0) chk.seen++;
+  if(chk.seen>7) chk.seen=0;
+  if(chk.lock===null && !(chk.rel && chk.pos===0) && chkDist(mf,chk.pos)<=CHK_TOL) chk.seen=1;
   if(chk.hist.length<3) return;
   const med=[...chk.hist].sort((a,b)=>a-b)[1];
   const t=chk.exp[chk.pos];
@@ -2329,23 +2351,14 @@ function chkFrame(mf, rms){
     if(chk.prev && performance.now()-chk.prev.t<CHK_PREV_MS && chkSame(med,chk.prev.p,dist)){
       chk.lock=chk.prev.p; chk.lockBad=chk.prev.bad; chk.prev=null; chk.wrong=null; chk.wn=0; return;
     }
-    const r=Math.round(med);
-    if(r===chk.wrong) chk.wn++; else { chk.wrong=r; chk.wn=1; }
-    if(chk.wn!==CHK_WRONG) return;
-    chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chkPaint();
-    const what=chk.rel? 'tu as chanté '+ivName(Math.round(med-chk.ref))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
-      : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name;
-    // erreur : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début
-    const msg='Raté : '+what+' · on reprend au début';
-    chkMsg(msg,'bad'); shakeSheet();
-    chk.done=true; // on n'écoute plus pendant la secousse
-    clearTimeout(chk.timer);
-    chk.timer=setTimeout(()=>{
-      if(!chk.on) return;
-      const held=chk.sil<CHK_SIL; chkReset();
-      if(held) chk.lock=r; // la note fausse encore tenue ne compte pas comme une nouvelle tentative : il faut la quitter
-      chkMsg(msg,'bad');
-    }, 600);
+    // note fausse : comptée si elle est tenue CHK_WRONG mesures, OU si elle a été posée (CHK_WRONG_FAST mesures)
+    // puis quittée pour autre chose que la bonne note (jeu rapide) ; glisser vers la bonne note n'est pas une faute
+    if(chk.wrong!==null && Math.abs(med-chk.wrong)<=0.5){ chk.wn++; }
+    else {
+      const pw=chk.wrong, pn=chk.wn; chk.wrong=med; chk.wn=1;
+      if(pw!==null && pn>=CHK_WRONG_FAST){ chkError(pw); return; }
+    }
+    if(chk.wn>=CHK_WRONG) chkError(chk.wrong);
     return;
   }
   chkPaint();
