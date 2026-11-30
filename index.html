@@ -627,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 176</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 177</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -941,7 +941,7 @@ function ride(t,v){
 /* ---------- lecture (page Jouer) ---------- */
 let playing=false, cycleTimer=null, rafId=0, marks=[], vfNotes=[], startTok=0;
 // état de la vérification au micro (page Jouer), voir chkFrame
-const chk={on:false, sig:'', exp:[], pos:0, err:0, ok:new Set(), bad:-1, done:false, timer:0};
+const chk={on:false, sig:'', exp:[], pos:0, err:0, ok:new Set(), bad:-1, done:false, timer:0, env:[], seen:0, lockAge:0, hist:[]};
 const beat=()=>60/state.bpm;
 const SWING=0.54; // position de la croche sur le contretemps : 0.5 = droit, 0.67 = swing ternaire
 // croches swingées sur le contretemps ; les triolets restent réguliers
@@ -2125,12 +2125,15 @@ function micStop(){
   if(mic.owner==='play'){ chk.on=false; chkPaint(); chkMsg(); }
   mic=null; micUI();
 }
+let micRms=0; // volume de la dernière mesure (sert à repérer les attaques des notes répétées)
 function yin(buf, sr){
-  let rms=0; for(let i=0;i<buf.length;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/buf.length);
-  if(rms<0.012) return -1;
   const W=1024, minT=Math.floor(sr/1100), maxT=Math.min(W-1, Math.floor(sr/70));
+  // on analyse la fin du tampon = le son le plus récent (moins de retard quand on joue vite)
+  const o=Math.max(0, buf.length-W-maxT-2);
+  let rms=0; for(let i=buf.length-W;i<buf.length;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/W); micRms=rms;
+  if(rms<0.012) return -1;
   const d=new Float32Array(maxT+2);
-  for(let t=1;t<=maxT+1;t++){ let s=0; for(let j=0;j<W;j++){ const x=buf[j]-buf[j+t]; s+=x*x; } d[t]=s; }
+  for(let t=1;t<=maxT+1;t++){ let s=0; for(let j=o;j<o+W;j++){ const x=buf[j]-buf[j+t]; s+=x*x; } d[t]=s; }
   let run=0; d[0]=1;
   for(let t=1;t<=maxT+1;t++){ run+=d[t]; d[t]=run? d[t]*t/run : 1; }
   let t=-1; for(let i=minT;i<=maxT;i++){ if(d[i]<0.12){ while(i+1<=maxT && d[i+1]<d[i]) i++; t=i; break; } }
@@ -2144,7 +2147,7 @@ function micLoop(){
   if(performance.now()<mic.muteUntil) return;
   mic.an.getFloatTimeDomainData(mic.buf);
   const f=yin(mic.buf, ac.sampleRate);
-  if(mic.owner==='play'){ chkFrame(f>0? 69+12*Math.log2(f/440) : null); return; }
+  if(mic.owner==='play'){ chkFrame(f>0? 69+12*Math.log2(f/440) : null, micRms); return; }
   if(f>0){
     const mf=69+12*Math.log2(f/440), m=Math.round(mf), cents=Math.round((mf-m)*100);
     $('mic-note').innerHTML=spell(KEYS[0], m+micOct, m+micOct-60).name+(Math.floor((m+micOct)/12)-1)+'<small>'+(cents>=0?'+':'')+cents+' ct</small>';
@@ -2200,6 +2203,7 @@ function chkReset(){
   chk.rel=state.display==='curve'; chk.ref=null;
   chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
+  chk.seen=0; chk.lockAge=0; chk.env=[];
   chkPaint(); chkMsg();
 }
 /* coloriage du déchiffrage : une copie colorée de la note est posée par-dessus, découverte de gauche à droite
@@ -2262,7 +2266,27 @@ function chkSame(med, p, dist){
   const d=Math.abs(med-p);
   return d<=CHK_MOVE || (Math.abs(d-12)<=CHK_MOVE && dist>CHK_TOL);
 }
-function chkFrame(mf){
+/* mode courbe : hauteur visée pour la note k = dernière note juste (telle que chantée) + l'écart écrit ; la 1re note est libre */
+function chkWant(k){ return chk.rel && chk.pos>0 ? chk.ref+(chk.exp[k].midi-chk.exp[chk.pos-1].midi) : null; }
+function chkDist(m,k){
+  if(!chk.rel) return pcDist(m,chk.exp[k].pc);
+  if(chk.pos===0) return k===0? 0 : Infinity;
+  return Math.abs(m-chkWant(k));
+}
+/* valide la note attendue ; quick = note passée très vite (pas de verrou : on est déjà sur la suivante) */
+function chkAccept(med, quick){
+  const t=chk.exp[chk.pos], want=chkWant(chk.pos);
+  chk.ok.add(t.i); chk.bad=-1; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.prev=null; chk.seen=0;
+  if(quick){ if(chk.rel) chk.ref=want; }
+  else {
+    if(chk.rel){ chk.lock=chk.pos===0? med : want; chk.ref=med; }
+    else chk.lock=med-(mod(med-t.pc+6,12)-6); // verrou sur la hauteur exacte de la note visée (pas sur une attaque un peu basse)
+    chk.lockAge=0;
+  }
+  chk.pos++;
+}
+function chkFrame(mf, rms){
+  chk.env.push(rms||0); if(chk.env.length>8) chk.env.shift();
   if(mf===null){ if(++chk.sil>=CHK_SIL){
       // la note tenue s'est coupée : on s'en souvient un moment, au cas où ce n'était qu'un creux du son
       if(chk.lock!==null) chk.prev={p:chk.lock, bad:chk.lockBad, t:performance.now()};
@@ -2270,13 +2294,20 @@ function chkFrame(mf){
     return; }
   chk.sil=0;
   if(!chk.on || chk.done || !chk.exp.length || playing) return; // pendant que l'appli joue, on n'écoute pas le haut-parleur
-  chk.hist.push(mf); if(chk.hist.length>5) chk.hist.shift();
-  if(chk.hist.length<4) return;
-  const med=[...chk.hist].sort((a,b)=>a-b)[chk.hist.length>>1];
+  // attaque nette (le volume remonte d'un coup) = nouvelle note, même à la même hauteur : notes répétées jouées vite
+  if(chk.lock!==null && chk.lockAge>=4 && rms>0.03 && chk.env.length>=4 && rms>2.2*Math.min(...chk.env.slice(0,-1))){
+    chk.prev={p:chk.lock, bad:chk.lockBad, t:performance.now()};
+    chk.lock=null; chk.hist=[]; chk.wrong=null; chk.wn=0;
+  }
+  if(chk.lock!==null) chk.lockAge++;
+  chk.hist.push(mf); if(chk.hist.length>3) chk.hist.shift();
+  // une seule mesure juste suffit à prouver qu'une note jouée très vite est bien passée
+  if(chk.lock===null && !(chk.rel && chk.pos===0) && chkDist(mf,chk.pos)<=CHK_TOL) chk.seen++;
+  if(chk.hist.length<3) return;
+  const med=[...chk.hist].sort((a,b)=>a-b)[1];
   const t=chk.exp[chk.pos];
-  // mode courbe : hauteur visée = note juste précédente (telle que chantée) + l'écart écrit ; la 1re note est libre
-  const want=chk.rel && chk.pos>0 ? chk.ref+(t.midi-chk.exp[chk.pos-1].midi) : null;
-  const dist=!chk.rel? pcDist(med,t.pc) : chk.pos===0? 0 : Math.abs(med-want);
+  const want=chkWant(chk.pos);
+  const dist=chkDist(med,chk.pos);
   if(chk.lock!==null){
     // après une erreur, revenir pile sur la bonne note suffit (pas besoin de s'arrêter)
     const fix=chk.lockBad && dist<=0.45;
@@ -2288,11 +2319,11 @@ function chkFrame(mf){
   }
   // 1re note en mode courbe : on attend qu'elle soit posée (pas pendant la glissade d'attaque)
   if(chk.rel && chk.pos===0 && Math.max(...chk.hist)-Math.min(...chk.hist)>0.5) return;
-  if(dist<=CHK_TOL){
-    chk.ok.add(t.i); chk.bad=-1; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.prev=null;
-    if(chk.rel){ chk.lock=chk.pos===0? med : want; chk.ref=med; }
-    else chk.lock=med-(mod(med-t.pc+6,12)-6); // verrou sur la hauteur exacte de la note visée (pas sur une attaque un peu basse)
-    chk.pos++;
+  // jeu rapide : la note attendue est passée trop vite pour être validée, et on est déjà sur la suivante → on valide les deux
+  const skip=dist>CHK_TOL && chk.seen>0 && chk.pos+1<chk.exp.length && chkDist(med,chk.pos+1)<=CHK_TOL;
+  if(skip) chkAccept(med, true);
+  if(skip || dist<=CHK_TOL){
+    chkAccept(med, false);
   } else {
     // le son revient juste après une coupure, sur la note qu'on tenait : ce n'est pas une nouvelle note
     if(chk.prev && performance.now()-chk.prev.t<CHK_PREV_MS && chkSame(med,chk.prev.p,dist)){
