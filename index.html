@@ -633,7 +633,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 186</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 187</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -671,6 +671,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
           <div class="chips" id="ed-durs"></div>
           <div class="chips">
             <button class="toggle" id="ed-rest" aria-pressed="false">Silence</button>
+            <button class="toggle" id="ed-chord" aria-pressed="false" title="Activé : chaque touche s'ajoute à la dernière note (ou à la note sélectionnée) pour former un accord ; une touche déjà dans l'accord l'en retire">Accord</button>
             <span class="label" style="align-self:center;margin-left:8px">Touches noires</span>
             <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true">♭</button><button id="acc-s" aria-pressed="false">♯</button></div>
           </div>
@@ -806,8 +807,10 @@ function spell(k, midi, semi, deg){
   return {vf:LET[li]+ACC[diff]+'/'+oct, name:LET[li].toUpperCase()+ACCSYM[diff]};
 }
 function chordName(k,c){ return spell(k, 60+shiftFor(k)+c.r, c.r).name+SUF[c.q]; }
+/* accord : une note peut porter d'autres hauteurs jouées en même temps (x = [{s,g}], en plus de la note principale s) */
+const xOf=x=>(x&&x.s!==null&&Array.isArray(x.x))? x.x.filter((y,j,a)=>y&&Number.isInteger(y.s)&&y.s!==x.s&&a.findIndex(z=>z&&z.s===y.s)===j) : [];
 function events(lick,k){ let pos=0; const base=60+shiftFor(k);
-  return lick.notes.map(x=>{ const e={pos, d:x.d, s:x.s, g:x.g, midi:x.s===null?null:base+x.s}; pos=snap(pos+x.d); return e; }); }
+  return lick.notes.map(x=>{ const e={pos, d:x.d, s:x.s, g:x.g, midi:x.s===null?null:base+x.s, xs:xOf(x).map(y=>({s:y.s, g:y.g||null, midi:base+y.s}))}; pos=snap(pos+x.d); return e; }); }
 
 /* ---------- partition ---------- */
 const VFDUR={1:'8',2:'q',3:'q',4:'h',6:'h',8:'w'};
@@ -817,7 +820,7 @@ function drawScore(box, lick, keyId, pick){
   const VF=Vex.Flow, k=keyObj(keyId), evs=events(lick,k);
   // page Jouer en clé de fa : le lick est écrit une octave plus bas pour tenir sur la portée
   const CLEF=(!pick && state.clef==='bass')?'bass':'treble';
-  if(CLEF==='bass') evs.forEach(e=>{ if(e.midi!==null) e.midi-=12; });
+  if(CLEF==='bass') evs.forEach(e=>{ if(e.midi!==null){ e.midi-=12; e.xs.forEach(y=>{ y.midi-=12; }); } });
   const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, avail), H=180;
   const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(W,H);
   const ctx=r.getContext(); ctx.setFillStyle('#121212'); ctx.setStrokeStyle('#121212');
@@ -834,7 +837,9 @@ function drawScore(box, lick, keyId, pick){
     if(!idxs.length) return;
     const notes=idxs.map(i=>{
       const e=evs[i], rest=e.midi===null;
-      const sn=new VF.StaveNote({keys:[rest?(CLEF==='bass'?'d/3':'b/4'):spell(k,e.midi,e.s,e.g).vf], duration:(tripD(e.d)?(e.d<1?'8':'q'):VFDUR[e.d]+(e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF});
+      // accord : toutes ses notes sur la même hampe, de la plus grave à la plus aiguë
+      const keys=rest? [CLEF==='bass'?'d/3':'b/4'] : [{midi:e.midi,s:e.s,g:e.g}].concat(e.xs).sort((a,b)=>a.midi-b.midi).map(p=>spell(k,p.midi,p.s,p.g).vf);
+      const sn=new VF.StaveNote({keys, duration:(tripD(e.d)?(e.d<1?'8':'q'):VFDUR[e.d]+(e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF});
       if(e.d===3||e.d===6){ try{ VF.Dot.buildAndAttach([sn],{all:true}); }catch(_){} }
       if(labels[i]) sn.addModifier(new VF.Annotation(labels[i]).setFont('IBM Plex Sans, Arial, sans-serif',14,'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0);
       out[i]={n:sn}; return sn;
@@ -969,7 +974,7 @@ function scheduleAccomp(lick,k,t0,bars){
 function startCycle(t0){
   const lick=curLick(), k=keyObj(state.key), bars=state.mode==='call'?4:2;
   const oct=state.clef==='bass'?-12:0; // en clé de fa, on entend le lick une octave plus bas, comme écrit
-  events(lick,k).forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null) lead(e.midi+oct,t,d*0.95); marks.push({t,i}); });
+  events(lick,k).forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){ lead(e.midi+oct,t,d*0.95); e.xs.forEach(y=>lead(y.midi+oct,t,d*0.95)); } marks.push({t,i}); });
   marks.push({t:t0,i:-2,status:'listen'});
   marks.push({t:at(t0,16),i:-1,status:state.mode==='call'?'you':null});
   scheduleAccomp(lick,k,t0,bars);
@@ -1240,13 +1245,14 @@ function drawCurve(box, lick, keyId){
   const k=keyObj(keyId), evs=events(lick,k), notes=evs.filter(e=>e.midi!==null);
   if(!notes.length){ box.innerHTML='<div class="score-msg">Ce lick ne contient que des silences.</div>'; return []; }
   const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, L=24, R=24, T=24, B=24;
-  let lo=Math.min(...notes.map(e=>e.midi))-2, hi=Math.max(...notes.map(e=>e.midi))+2;
+  const allM=notes.flatMap(e=>[e.midi].concat(e.xs.map(y=>y.midi)));   // notes des accords comprises
+  let lo=Math.min(...allM)-2, hi=Math.max(...allM)+2;
   if(hi-lo<14){ const pad=(14-(hi-lo))/2; lo-=Math.ceil(pad); hi+=Math.floor(pad); }
   // la courbe est centrée dans le cadre : décalage horizontal pour qu'un lick court (ou qui commence par un silence) soit au milieu
   const X0=p=>L+p/16*(W-L-R), first=notes[0], last=notes[notes.length-1];
   const off=W/2-(X0(first.pos)+X0(last.pos+last.d))/2;
   // verticalement : le milieu entre la note la plus grave et la plus aiguë tombe au milieu du dessin
-  const mids=notes.map(e=>e.midi), mid=(Math.min(...mids)+Math.max(...mids))/2, sc=(H-T-B)/(hi-lo);
+  const mids=allM, mid=(Math.min(...mids)+Math.max(...mids))/2, sc=(H-T-B)/(hi-lo);
   const X=p=>X0(p)+off, Y=m=>H/2+(mid-m)*sc;
   const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox','0 0 '+W+' '+H);
@@ -1268,6 +1274,9 @@ function drawCurve(box, lick, keyId){
     });
     el('path',{d,fill:'none',stroke:'#B86E00','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});
   });
+  // accords : les autres notes = paliers parallèles à leur hauteur, pendant la durée de l'accord
+  const xd=e=>e.xs.map(y=>'M'+f(X(e.pos)+3)+','+f(Y(y.midi))+' L'+f(X(e.pos+e.d)-3)+','+f(Y(y.midi))).join(' ');
+  evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'#B86E00','stroke-width':5,'stroke-linecap':'round'}); });
   // les mêmes courbes en points calculés directement (pour la transformation d'une courbe à l'autre) :
   // bien plus rapide que de les relire dans le dessin, qui figeait l'écran un instant au changement de lick
   const cpts=[];
@@ -1296,6 +1305,7 @@ function drawCurve(box, lick, keyId){
       if(pv){ const a=Math.min(tw(i-1),tw(i)); d='M'+f(pv.x1-a)+','+f(pv.y)+' C'+f(pv.x1)+','+f(pv.y)+' '+f(pv.x1)+','+f(n.y)+' '+f(pv.x1+a)+','+f(n.y); }
       else d='M'+f(n.x0+3)+','+f(n.y);
       d+=' L'+f(nx? n.x1-Math.min(tw(i),tw(i+1)) : n.x1-3)+','+f(n.y);
+      if(evs[n.i].xs.length) d+=' '+xd(evs[n.i]);   // l'accord se colorie en entier
       segs[n.i]={el:el('path',{d,'class':'cseg','data-seg':'1'})};
     });
   });
@@ -1673,7 +1683,7 @@ async function deleteFolder(f){   // supprime aussi les sous-dossiers et leurs l
   if(config.active) config.active=config.active.filter(i=>!ids.includes(i));
   saveConfig();
 }
-function cleanLick(l){ return {name:l.name, folder:l.folder||null, tip:l.tip||'', key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null,notes:l.notes.map(x=>({s:x.s,d:x.d,g:x.g||null})), chords:(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q})), updatedAt:Date.now()}; }
+function cleanLick(l){ return {name:l.name, folder:l.folder||null, tip:l.tip||'', key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null,notes:l.notes.map(x=>{ const o={s:x.s,d:x.d,g:x.g||null}, xs=xOf(x).map(y=>({s:y.s,g:y.g||null})); if(xs.length) o.x=xs; return o; }), chords:(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q})), updatedAt:Date.now()}; }
 async function saveLick(id, l){
   if(l.key===undefined && id){ const old=byId(id); if(old&&old.key) l={...l, key:old.key}; }   // l'éditeur garde la tonalité du lick
   const body=cleanLick(l);
@@ -2019,6 +2029,7 @@ function buildEditor(){
   $('ed-rest').onclick=()=>{
     if(ed_.sel!=null){ const x=ed_.notes[ed_.sel]; x.s=null; x.g=null; edMsg(''); renderEditor(); return; }
     ed_.rest=!ed_.rest; renderEditor(); if(ed_.rest) addNote(null); };
+  $('ed-chord').onclick=()=>{ ed_.chord=!ed_.chord; edMsg(''); renderEditor(); };
   $('acc-b').onclick=()=>{ ed_.acc='b'; renderEditor(); };
   $('acc-s').onclick=()=>{ ed_.acc='s'; renderEditor(); };
   $('ed-undo').onclick=()=>{
@@ -2067,7 +2078,28 @@ function setDur(d){
   }
   renderEditor();
 }
+/* accord : ajoute la hauteur s à la note i (ou l'en retire si elle y est déjà, sauf add=true).
+   Les tableaux sont recopiés (jamais modifiés sur place) : la note peut être partagée avec le lick enregistré. */
+const CHORD_MAX=6;
+function chordToggle(i, s, add, silent){
+  const x=ed_.notes[i]; if(!x || x.s===null) return false;
+  let xs=xOf(x);
+  if(s===x.s){
+    if(add || !xs.length) return true;
+    const h=xs.reduce((a,b)=>b.s<a.s?b:a); x.s=h.s; x.g=h.g||null; xs=xs.filter(y=>y!==h);   // la plus grave des autres devient la note principale
+  } else if(xs.some(y=>y.s===s)){ if(!add) xs=xs.filter(y=>y.s!==s); }
+  else {
+    if(xs.length+1>=CHORD_MAX){ edMsg('Un accord peut avoir '+CHORD_MAX+' notes au maximum.'); return true; }
+    const g=gFor(s); xs=xs.concat({s, g}).sort((a,b)=>a.s-b.s);
+  }
+  if(xs.length) x.x=xs; else delete x.x;
+  if(!silent){ ensureAudio(); const t=ac.currentTime+0.01; [x.s].concat(xs.map(y=>y.s)).forEach(v=>lead(60+v, t, 0.5, master)); }
+  edMsg(''); renderEditor(); return true;
+}
+function chordTarget(){ const i=ed_.sel!=null? ed_.sel : ed_.notes.length-1; return i>=0 && ed_.notes[i] && ed_.notes[i].s!==null ? i : -1; }
 function addNote(s, silent){
+  // mode Accord : la touche s'ajoute à la note sélectionnée, sinon à la dernière note
+  if(ed_.chord && s!==null){ const i=chordTarget(); if(i>=0){ chordToggle(i, s, false, silent); return; } }
   if(ed_.sel!=null){ setPitch(s, silent); return; }
   const pos=edPos(), d=ed_.dur;
   if(pos>=16){ edMsg('Les deux mesures sont pleines. Efface une note pour en changer.'); ed_.rest=false; renderEditor(); return; }
@@ -2098,9 +2130,16 @@ function midiRefresh(){
   $('midi-btn').textContent=names.length?'Clavier MIDI connecté':'Rechercher un clavier MIDI';
   if(midiAccess) midiAccess.inputs.forEach(inp=>{ inp.onmidimessage=onMidi; });
 }
+/* touches enfoncées en ce moment (note → instant de l'appui) : sert à reconnaître les notes jouées ensemble */
+const midiHeld=new Map();
+const CHORD_WIN=150; // ms : des touches enfoncées à moins de 150 ms d'écart forment un accord (éditeur)
 function onMidi(e){
   const [st,note,vel]=e.data; const cmd=st&0xf0;
-  if(cmd!==0x90||!vel) return;
+  if(cmd===0x80||(cmd===0x90&&!vel)){ midiHeld.delete(note); return; }
+  if(cmd!==0x90) return;
+  const now=performance.now();
+  const together=[...midiHeld].some(([n,t])=>n!==note && now-t<CHORD_WIN);
+  midiHeld.set(note, now);
   // page Jouer : le clavier sonne (un clavier maître n'a pas de son) et, en déchiffrage, la note est vérifiée tout de suite
   if(state.view==='play'){
     ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master);
@@ -2110,7 +2149,10 @@ function onMidi(e){
   if(state.view!=='licks'||$('editor-sec').hidden){ return; }
   const s=note-60;
   if(s<-5||s>24){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le do deux octaves au-dessus.'); return; }
-  addNote(s);
+  // touches jouées ensemble : elles forment un accord sur la note qu'on vient d'écrire
+  const ci=chordTarget();
+  if(together && !ed_.chord && ci>=0){ chordToggle(ci, s, true, true); ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); }
+  else addNote(s);
   const k=$('ed-kb').children[s+5]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),150); }
 }
 $('midi-btn').onclick=async()=>{
@@ -2307,7 +2349,8 @@ function micCommit(m){
    comparaison sans l'octave (nom de la note seulement) : marche quel que soit le registre de l'instrument et la clé */
 function chkTargets(){
   const lick=curLick(); if(!lick) return [];
-  return events(lick, keyObj(state.key)).map((e,i)=>({i, midi:e.midi, pc:e.midi===null?null:mod(e.midi,12)})).filter(x=>x.pc!==null);
+  // xd = écarts (en demi-tons) des notes de l'accord par rapport à la note principale ; [0] pour une note seule
+  return events(lick, keyObj(state.key)).map((e,i)=>({i, midi:e.midi, pc:e.midi===null?null:mod(e.midi,12), xd:[0].concat(e.xs.map(y=>y.midi-e.midi))})).filter(x=>x.pc!==null);
 }
 /* erreur au déchiffrage : la portée tremble légèrement et rapidement */
 function shakeSheet(){
@@ -2409,19 +2452,25 @@ function chkSame(med, p, dist){
 }
 /* mode courbe : hauteur visée pour la note k = dernière note juste (telle que chantée) + l'écart écrit ; la 1re note est libre */
 function chkWant(k){ return chk.rel && chk.pos>0 ? chk.ref+(chk.exp[k].midi-chk.exp[chk.pos-1].midi) : null; }
-function chkDist(m,k){
-  if(!chk.rel) return pcDist(m,chk.exp[k].pc);
-  if(chk.pos===0) return k===0? 0 : Infinity;
-  return Math.abs(m-chkWant(k));
+/* écart entre la hauteur m et la note k ; pour un accord, au micro (une seule note entendue à la fois),
+   n'importe quelle note de l'accord compte : dm = écart de cette note par rapport à la note principale */
+function chkNear(m,k){
+  const t=chk.exp[k]; let best={dist:Infinity, dm:0};
+  for(const dm of t.xd){
+    const d=!chk.rel? pcDist(m,mod(t.pc+dm,12)) : chk.pos===0? (k===0?0:Infinity) : Math.abs(m-(chkWant(k)+dm));
+    if(d<best.dist) best={dist:d, dm};
+  }
+  return best;
 }
+function chkDist(m,k){ return chkNear(m,k).dist; }
 /* valide la note attendue ; quick = note passée très vite (pas de verrou : on est déjà sur la suivante) */
 function chkAccept(med, quick){
-  const t=chk.exp[chk.pos], want=chkWant(chk.pos);
+  const t=chk.exp[chk.pos], want=chkWant(chk.pos), dm=quick? 0 : chkNear(med,chk.pos).dm;
   chk.ok.add(t.i); chk.bad=-1; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.prev=null; chk.seen=0;
   if(quick){ if(chk.rel) chk.ref=want; }
   else {
-    if(chk.rel){ chk.lock=chk.pos===0? med : want; chk.ref=med; }
-    else chk.lock=med-(mod(med-t.pc+6,12)-6); // verrou sur la hauteur exacte de la note visée (pas sur une attaque un peu basse)
+    if(chk.rel){ chk.lock=chk.pos===0? med : want+dm; chk.ref=med-dm; }
+    else chk.lock=med-(mod(med-(t.pc+dm)+6,12)-6); // verrou sur la hauteur exacte de la note visée (pas sur une attaque un peu basse)
     chk.lockAge=0;
   }
   chk.pos++;
@@ -2448,9 +2497,33 @@ function chkError(wp){
 function chkNote(m){
   if(!chk.on || chk.done || !chk.exp.length) return;
   const t=chk.exp[chk.pos];
+  if(t.xd.length>1){ chkChord(m,t); return; }
   const right=!chk.rel? mod(m,12)===t.pc : chk.pos===0? true : m===chk.ref+(t.midi-chk.exp[chk.pos-1].midi);
   if(!right){ chkError(m); return; }
   chk.ok.add(t.i); chk.bad=-1; chk.ref=m; chk.pos++;
+  chkPaint();
+  if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
+}
+/* accord au clavier MIDI : il est juste quand TOUTES ses notes sont enfoncées en même temps ;
+   une touche qui n'appartient pas à l'accord est une faute. Portée : noms des notes (octave libre) ;
+   courbe : hauteurs exactes à partir de la note précédente (1er accord : où l'on veut, seule sa forme compte) */
+function chkChord(m,t){
+  const held=[...midiHeld.keys()];
+  let main=null;
+  if(!chk.rel){
+    const need=t.xd.map(dm=>mod(t.pc+dm,12));
+    if(!need.includes(mod(m,12))){ chkError(m); return; }
+    if(need.every(pc=>held.some(h=>mod(h,12)===pc))) main=held.find(h=>mod(h,12)===t.pc);
+  } else if(chk.pos>0){
+    const base=chk.ref+(t.midi-chk.exp[chk.pos-1].midi), need=t.xd.map(dm=>base+dm);
+    if(!need.includes(m)){ chkError(m); return; }
+    if(need.every(x=>midiHeld.has(x))) main=base;
+  } else {
+    const h=held.find(h=>t.xd.every(dm=>midiHeld.has(h+dm)));
+    if(h!==undefined) main=h;
+  }
+  if(main===null){ chkMsg((chk.pos? chk.pos+' / '+chk.exp.length+' · ' : '')+'Accord : garde les touches enfoncées ensemble'); return; }
+  chk.ok.add(t.i); chk.bad=-1; chk.ref=main; chk.pos++;
   chkPaint();
   if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
 }
@@ -2555,7 +2628,10 @@ function cleanImported(l){
     if(!x||![1,2,3,4,6,8,2/3,4/3].includes(d)) return null;
     const s=x.s===null?null:(Number.isInteger(x.s)&&x.s>=-12&&x.s<=36?x.s:undefined); if(s===undefined) return null;
     const g=Number.isInteger(x.g)&&x.g>=1&&x.g<=7?x.g:null;
-    notes.push({s,d,g});
+    const o={s,d,g}, xs=xOf({s,x:Array.isArray(x.x)?x.x.filter(y=>y&&Number.isInteger(y.s)&&y.s>=-12&&y.s<=36).slice(0,7):null})
+      .map(y=>({s:y.s, g:Number.isInteger(y.g)&&y.g>=1&&y.g<=7?y.g:null}));
+    if(xs.length) o.x=xs;
+    notes.push(o);
   }
   if(checkBars(notes)) return null;
   const chords=(Array.isArray(l.chords)?l.chords:[]).filter(c=>c&&[0,4,8,12].includes(c.p)&&Number.isInteger(c.r)&&c.r>=0&&c.r<12&&QUAL[c.q]).slice(0,4).map(c=>({p:c.p,r:c.r,q:c.q}));
@@ -2645,6 +2721,7 @@ document.addEventListener('pointercancel',endDrag);
 function renderEditor(){
   DURS.forEach(([d],i)=>$('dur-'+i).setAttribute('aria-pressed',ed_.dur===d));
   $('ed-rest').setAttribute('aria-pressed',ed_.rest);
+  $('ed-chord').setAttribute('aria-pressed',!!ed_.chord);
   $('acc-b').setAttribute('aria-pressed',ed_.acc==='b'); $('acc-s').setAttribute('aria-pressed',ed_.acc==='s');
   const pos=edPos(); const b1=Math.min(pos,8), b2=Math.max(0,pos-8);
   $('ed-fill').textContent='Mesure 1 : '+fmtE(b1)+'/8 · Mesure 2 : '+fmtE(b2)+'/8 croches';
@@ -2656,9 +2733,11 @@ function renderEditor(){
   $('ed-undo').textContent=sel?'Supprimer la note sélectionnée':'Effacer la dernière note';
   $('ed-desel').hidden=!sel;
   $('ed-rest').textContent=sel?'Changer en silence':'Silence';
-  $('ed-hint').textContent=sel
+  $('ed-hint').textContent=ed_.chord
+    ? 'Accord activé : chaque touche s\'ajoute à '+(sel?'la note sélectionnée':'la dernière note')+' (une touche déjà dans l\'accord l\'en retire). Désactive « Accord » pour écrire la note suivante.'
+    : sel
     ? 'Note '+(ed_.sel+1)+' sélectionnée : fais-la glisser vers le haut ou le bas, ou clique une touche pour changer sa hauteur, une durée pour changer sa valeur. Flèches ↑ ↓ : un demi-ton, ← → : note voisine, Suppr : supprimer, Échap : désélectionner.'
-    : 'Clique les touches pour ajouter des notes. Clique une note sur la partition pour la sélectionner, ou garde le clic enfoncé pour la faire glisser.';
+    : 'Clique les touches pour ajouter des notes. Pour un accord : bouton « Accord », ou appuie les touches ensemble sur un clavier MIDI. Clique une note sur la partition pour la sélectionner, ou garde le clic enfoncé pour la faire glisser.';
   renderEdScore();
 }
 function fillRests(notes){
@@ -2676,7 +2755,7 @@ function listenEditor(){
   stop(); const p=audioReady(); if(p){ p.then(listenEditor); return; }
   const t0=ac.currentTime+0.1, k=KEYS[0];
   if(mic) mic.muteUntil=performance.now()+(at(t0,16)-t0+0.8)*1000; // le micro n'écoute pas le piano
-  events({notes:ed_.notes},k).forEach(e=>{ if(e.midi!==null){ const t=at(t0,e.pos); lead(e.midi,t,(at(t0,e.pos+e.d)-t)*0.95); } });
+  events({notes:ed_.notes},k).forEach(e=>{ if(e.midi!==null){ const t=at(t0,e.pos), d=(at(t0,e.pos+e.d)-t)*0.95; lead(e.midi,t,d); e.xs.forEach(y=>lead(y.midi,t,d)); } });
 }
 async function saveEditor(){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
