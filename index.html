@@ -222,6 +222,12 @@ body{background-color:var(--bg);
   background-attachment:fixed}
 :focus-visible{outline-color:var(--green)}
 
+/* téléphone / tablette : effets coûteux pour la carte graphique retirés (le flou derrière les boutons ne se voyait presque pas,
+   le fond « fixe » forçait à redessiner toute la page) */
+html.touch{min-height:100%; background-color:var(--bg);
+  background-image:radial-gradient(1100px 620px at 8% -12%, var(--glow-1), transparent 62%), radial-gradient(900px 560px at 108% 112%, var(--glow-2), transparent 60%)}
+html.touch body{background:transparent}
+html.touch .disp-btn, html.touch .nav{-webkit-backdrop-filter:none; backdrop-filter:none}
 /* en-tête */
 .top{padding-block:4px 6px}
 /* téléphone / tablette, page Jouer : titre et onglets cachés ; glisser le doigt vers le bas les fait revenir */
@@ -627,7 +633,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 185</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 186</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2215,12 +2221,18 @@ function yinCore(buf, sr, W, fmin){
   const a=d[best-1], b=d[best], c=d[best+1], den=a-2*b+c, tb=den? best+(a-c)/(2*den) : best;
   return sr/tb;
 }
+/* le son est d'abord réduit de moitié (1 échantillon sur 2, après une moyenne) : 4 fois moins de calcul,
+   la précision reste largement suffisante (au centième de demi-ton) */
+let yinHalf=null;
 function yin(buf, sr){
   const W=1024;
   let rms=0; for(let i=buf.length-W;i<buf.length;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/W); micRms=rms;
   if(rms<0.012) return -1;
-  const f=yinCore(buf, sr, 512, 185);
-  return f>0? f : yinCore(buf, sr, W, 70);
+  const n=buf.length>>1; if(!yinHalf||yinHalf.length!==n) yinHalf=new Float32Array(n);
+  const off=buf.length-2*n; for(let i=0;i<n;i++) yinHalf[i]=(buf[off+2*i]+buf[off+2*i+1])*0.5;
+  const h=sr/2;
+  const f=yinCore(yinHalf, h, 256, 185);
+  return f>0? f : yinCore(yinHalf, h, 512, 70);
 }
 /* écoute continue du micro (page Jouer) : un petit module audio envoie le son par paquets de 384 échantillons (~8 ms),
    chaque paquet est analysé aussitôt, sans attendre l'image suivante de l'écran */
@@ -2248,12 +2260,21 @@ async function micTap(){
 function tapIn(chunk){
   if(!mic || !mic.ring) return;
   const r=mic.ring; r.copyWithin(0, chunk.length); r.set(chunk, r.length-chunk.length);
-  // cadence réelle (elle varie selon l'appareil) : les seuils en temps restent justes
+  // appareil lent : on n'analyse qu'un paquet sur 2 (ou 3) pour ne pas accaparer le processeur
+  mic.tapSkip=(mic.tapSkip||0)+1;
+  if(mic.tapSkip<(mic.tapEvery||1)) return;
+  mic.tapSkip=0;
+  // cadence réelle des analyses (elle varie selon l'appareil) : les seuils en temps restent justes
   const now=performance.now();
   if(!mic.tapT0){ mic.tapT0=now; mic.tapN=0; }
-  else if(++mic.tapN>=60){ chkFr=Math.min(3, Math.max(1, (1000/60)/((now-mic.tapT0)/mic.tapN))); mic.tapT0=now; mic.tapN=0; }
+  else if(++mic.tapN>=40){ chkFr=Math.min(3, Math.max(0.5, (1000/60)/((now-mic.tapT0)/mic.tapN))); mic.tapT0=now; mic.tapN=0; }
   if(now<mic.muteUntil) return;
   const f=yin(r, ac.sampleRate);
+  // coût moyen d'une analyse : au-delà de ~2,5 ms on espace les analyses, en dessous de ~0,8 ms on revient à toutes
+  const cost=performance.now()-now; mic.tapCost=mic.tapCost==null? cost : mic.tapCost*0.95+cost*0.05;
+  const ev=mic.tapEvery||1;
+  if(mic.tapCost>2.5 && ev<3){ mic.tapEvery=ev+1; mic.tapCost=null; }
+  else if(mic.tapCost<0.8 && ev>1){ mic.tapEvery=ev-1; mic.tapCost=null; }
   chkFrame(f>0? 69+12*Math.log2(f/440) : null, micRms);
 }
 function micLoop(){
