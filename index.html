@@ -627,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 182</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 183</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1157,28 +1157,32 @@ function morphRender(kind){
 let zoomToken=0;
 /* transformation d'une courbe à l'autre : chaque courbe est échantillonnée en colonnes,
    puis la hauteur de chaque colonne glisse de l'ancienne valeur à la nouvelle */
-const MORPH_N=260; let morphToken=0;
-function sampleSvg(svg,W){
-  const sum=new Array(MORPH_N+1).fill(0), cnt=new Array(MORPH_N+1).fill(0);
+const MORPH_N=400; let morphToken=0;
+/* points serrés (tous les 0,75 px) le long du VRAI tracé de chaque morceau de courbe, de gauche à droite ;
+   k = numéro du morceau (un silence sépare deux morceaux) */
+function sampleSvg(svg){
+  const pts=[]; let k=0;
   svg.querySelectorAll('path').forEach(p=>{
     if(p.dataset.morph||p.dataset.seg) return;
     let len=0; try{ len=p.getTotalLength(); }catch(_){ return; }
-    const steps=Math.max(2,Math.ceil(len/1.5));
-    for(let s=0;s<=steps;s++){ const pt=p.getPointAtLength(s*len/steps); const c=Math.round(pt.x/W*MORPH_N); if(c>=0&&c<=MORPH_N){ sum[c]+=pt.y; cnt[c]++; } }
+    if(!len) return;
+    const steps=Math.max(2,Math.ceil(len/0.75));
+    for(let s=0;s<=steps;s++){ const pt=p.getPointAtLength(s*len/steps); pts.push({x:pt.x, y:pt.y, k}); }
+    k++;
   });
-  return sum.map((v,i)=>cnt[i]?v/cnt[i]:NaN);
+  return pts;
 }
 function curveMorph(){
   const svgW=s=>{ const vb=s.getAttribute('viewBox'); return vb? +vb.split(' ')[2] : +s.getAttribute('width'); }; // largeur de dessin, même si réduit
   const box=$('score'), oldSvg=box.querySelector('svg'), W=svgW(oldSvg);
-  const A=sampleSvg(oldSvg,W);
+  const A=sampleSvg(oldSvg);
   renderPlay();
   const svg=box.querySelector('svg');
   if(!svg||svgW(svg)!==W) return;
-  const B=sampleSvg(svg,W);
+  const B=sampleSvg(svg);
   // chaque courbe est remise sur sa propre longueur (du 1er au dernier point) : la longueur se transforme
   // avec la forme (courte → longue ou l'inverse), sans fondu d'apparition ni d'effacement
-  const PA=spanPts(A,W), PB=spanPts(B,W);
+  const PA=spanPts(A), PB=spanPts(B);
   if(!PA||!PB) return;
   const real=[...svg.querySelectorAll('path')]; real.forEach(p=>p.style.opacity='0');
   const NS='http://www.w3.org/2000/svg';
@@ -1201,20 +1205,23 @@ function curveMorph(){
     if(t<1) requestAnimationFrame(frame);
     else { line.remove(); real.forEach(p=>p.style.opacity=''); }
   }
-  requestAnimationFrame(frame);
+  frame(t0); // 1re image dessinée tout de suite : pas d'image vide avant l'animation
 }
 /* colonnes d'une courbe → MORPH_N+1 points répartis du premier au dernier point réel
    (les trous des silences sont comblés en ligne droite et marqués gap) */
-function spanPts(C,W){
-  let f=-1, l=-1; for(let i=0;i<C.length;i++) if(!isNaN(C[i])){ if(f<0) f=i; l=i; }
-  if(f<0) return null;
-  const Y=C.slice();
-  for(let i=f;i<=l;i++) if(isNaN(Y[i])){ let k=i; while(isNaN(Y[k])) k++; const y0=Y[i-1], y1=Y[k]; for(let m=i;m<k;m++) Y[m]=y0+(y1-y0)*(m-i+1)/(k-i+1); i=k; }
-  const out=[];
+function spanPts(P){
+  if(!P || P.length<2) return null;
+  const x0=P[0].x, x1=P[P.length-1].x, out=[];
+  let i=0;
   for(let j=0;j<=MORPH_N;j++){
-    const p=f+(l-f)*j/MORPH_N, i0=Math.floor(p), i1=Math.min(l,i0+1), fr=p-i0;
-    out.push({x:p/MORPH_N*W, y:Y[i0]+(Y[i1]-Y[i0])*fr, gap:isNaN(C[Math.round(p)])});
+    const x=j===MORPH_N? x1 : x0+(x1-x0)*j/MORPH_N;
+    while(i<P.length-2 && P[i+1].x<x) i++;
+    const a=P[i], b=P[i+1], fr=b.x>a.x? Math.min(1,Math.max(0,(x-a.x)/(b.x-a.x))) : 0;
+    // entre deux morceaux (silence) : ligne droite invisible, marquée gap
+    out.push({x, y:a.y+(b.y-a.y)*fr, gap:a.k!==b.k && fr>0 && fr<1});
   }
+  // extrémités exactes = celles du vrai tracé (pas de saut quand l'animation prend le relais)
+  out[0].y=P[0].y; out[MORPH_N].y=P[P.length-1].y;
   return out;
 }
 function drawCurve(box, lick, keyId){
