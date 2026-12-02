@@ -627,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 181</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 182</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1224,7 +1224,12 @@ function drawCurve(box, lick, keyId){
   const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, L=24, R=24, T=24, B=24;
   let lo=Math.min(...notes.map(e=>e.midi))-2, hi=Math.max(...notes.map(e=>e.midi))+2;
   if(hi-lo<14){ const pad=(14-(hi-lo))/2; lo-=Math.ceil(pad); hi+=Math.floor(pad); }
-  const X=p=>L+p/16*(W-L-R), Y=m=>T+(hi-m)/(hi-lo)*(H-T-B);
+  // la courbe est centrée dans le cadre : décalage horizontal pour qu'un lick court (ou qui commence par un silence) soit au milieu
+  const X0=p=>L+p/16*(W-L-R), first=notes[0], last=notes[notes.length-1];
+  const off=W/2-(X0(first.pos)+X0(last.pos+last.d))/2;
+  // verticalement : le milieu entre la note la plus grave et la plus aiguë tombe au milieu du dessin
+  const mids=notes.map(e=>e.midi), mid=(Math.min(...mids)+Math.max(...mids))/2, sc=(H-T-B)/(hi-lo);
+  const X=p=>X0(p)+off, Y=m=>H/2+(mid-m)*sc;
   const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox','0 0 '+W+' '+H);
   const el=(tag,attrs,text)=>{ const e=document.createElementNS(NS,tag); for(const a in attrs) e.setAttribute(a,attrs[a]); if(text!=null) e.textContent=text; svg.appendChild(e); return e; };
@@ -1261,6 +1266,9 @@ function drawCurve(box, lick, keyId){
   });
   box.appendChild(svg);
   fitSvg(box, W, H, avail);
+  // le cadre blanc a plus de marge en haut qu'en bas : on remonte le dessin de la moitié de l'écart pour qu'il soit au milieu du cadre
+  const sh=box.closest('.sheet');
+  if(sh){ const cs=getComputedStyle(sh), dy=(parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/2; svg.style.transform=dy? 'translateY('+(-dy)+'px)' : ''; }
   return segs;
 }
 /* si la place manque, on réduit le dessin à la largeur disponible au lieu d'afficher une barre de défilement */
