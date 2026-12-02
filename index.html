@@ -633,7 +633,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 187</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 188</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2135,7 +2135,11 @@ const midiHeld=new Map();
 const CHORD_WIN=150; // ms : des touches enfoncées à moins de 150 ms d'écart forment un accord (éditeur)
 function onMidi(e){
   const [st,note,vel]=e.data; const cmd=st&0xf0;
-  if(cmd===0x80||(cmd===0x90&&!vel)){ midiHeld.delete(note); return; }
+  if(cmd===0x80||(cmd===0x90&&!vel)){
+    midiHeld.delete(note);
+    if(state.view==='play' && mic && mic.midi && mic.owner==='play') chkRelease(note);
+    return;
+  }
   if(cmd!==0x90) return;
   const now=performance.now();
   const together=[...midiHeld].some(([n,t])=>n!==note && now-t<CHORD_WIN);
@@ -2383,7 +2387,7 @@ function chkReset(){
   chk.rel=state.display==='curve'; chk.ref=null;
   chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
-  chk.seen=0; chk.lockAge=0; chk.env=[];
+  chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
   chkPaint(); chkMsg();
 }
 /* coloriage du déchiffrage : une copie colorée de la note est posée par-dessus, découverte de gauche à droite
@@ -2477,10 +2481,10 @@ function chkAccept(med, quick){
 }
 const CHK_WRONG_FAST=3;
 /* faute : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début */
-function chkError(wp){
+function chkError(wp, why){
   const t=chk.exp[chk.pos], r=Math.round(wp);
-  chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chkPaint();
-  const what=chk.rel? 'tu as chanté '+ivName(Math.round(wp-chk.ref))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
+  chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chk.att=new Set(); chkPaint();
+  const what=why? why : chk.rel? 'tu as chanté '+ivName(Math.round(wp-chk.ref))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
     : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name;
   const msg='Raté : '+what+' · on reprend au début';
   chkMsg(msg,'bad'); shakeSheet();
@@ -2507,25 +2511,42 @@ function chkNote(m){
 /* accord au clavier MIDI : il est juste quand TOUTES ses notes sont enfoncées en même temps ;
    une touche qui n'appartient pas à l'accord est une faute. Portée : noms des notes (octave libre) ;
    courbe : hauteurs exactes à partir de la note précédente (1er accord : où l'on veut, seule sa forme compte) */
+const chkName=x=>{ const k=keyObj(state.key); return spell(k, x, x-60-shiftFor(k)).name; };
 function chkChord(m,t){
+  if(!chk.att) chk.att=new Set();
+  chk.att.add(m);   // touches de cette tentative d'accord
   const held=[...midiHeld.keys()];
   let main=null;
   if(!chk.rel){
     const need=t.xd.map(dm=>mod(t.pc+dm,12));
-    if(!need.includes(mod(m,12))){ chkError(m); return; }
+    if(!need.includes(mod(m,12))){ chkError(m, 'tu as joué '+chkName(m)+', qui n\'est pas dans l\'accord'); return; }
     if(need.every(pc=>held.some(h=>mod(h,12)===pc))) main=held.find(h=>mod(h,12)===t.pc);
   } else if(chk.pos>0){
     const base=chk.ref+(t.midi-chk.exp[chk.pos-1].midi), need=t.xd.map(dm=>base+dm);
-    if(!need.includes(m)){ chkError(m); return; }
+    if(!need.includes(m)){ chkError(m, need.some(x=>mod(x,12)===mod(m,12))? 'tu as joué '+chkName(m)+' à la mauvaise octave' : 'tu as joué '+chkName(m)+', qui n\'est pas dans l\'accord'); return; }
     if(need.every(x=>midiHeld.has(x))) main=base;
   } else {
-    const h=held.find(h=>t.xd.every(dm=>midiHeld.has(h+dm)));
+    // 1er accord en mode courbe : n'importe où, mais il doit avoir la bonne forme
+    const att=[...chk.att].filter(x=>midiHeld.has(x));
+    const h=att.find(h=>t.xd.every(dm=>midiHeld.has(h+dm)));
     if(h!==undefined) main=h;
+    else if(att.length>=t.xd.length){ chkError(m, 'cet accord n\'a pas la bonne forme'); return; }
   }
   if(main===null){ chkMsg((chk.pos? chk.pos+' / '+chk.exp.length+' · ' : '')+'Accord : garde les touches enfoncées ensemble'); return; }
+  chk.att=new Set();
   chk.ok.add(t.i); chk.bad=-1; chk.ref=main; chk.pos++;
   chkPaint();
   if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
+}
+/* une touche de l'accord relâchée avant que l'accord soit complet = accord incomplet, c'est une faute */
+function chkRelease(n){
+  if(!chk.on || chk.done || !chk.exp.length || !chk.att || !chk.att.has(n)) return;
+  const t=chk.exp[chk.pos]; if(!t || t.xd.length<2) return;
+  const got=[...chk.att];
+  let miss=[];
+  if(!chk.rel) miss=t.xd.filter(dm=>!got.some(x=>mod(x,12)===mod(t.pc+dm,12))).map(dm=>chkName(t.midi+dm));
+  else if(chk.pos>0){ const base=chk.ref+(t.midi-chk.exp[chk.pos-1].midi); miss=t.xd.filter(dm=>!got.includes(base+dm)).map(dm=>chkName(base+dm)); }
+  chkError(n, 'accord incomplet'+(miss.length? ' (il manquait '+miss.join(', ')+')' : ''));
 }
 function chkFrame(mf, rms){
   chk.env.push(rms||0); if(chk.env.length>chkN(8)) chk.env.shift();
