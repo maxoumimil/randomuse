@@ -627,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 184</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 185</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1125,7 +1125,11 @@ function updatePieBtn(){
 $('pie-btn').onclick=()=>{
   state.hidePie=!state.hidePie;
   try{ localStorage.setItem('gl-hidepie',state.hidePie?'1':'0'); }catch(_){}
-  updatePieBtn(); stop(); pieFade=true; renderPlay(); pieFade=false;
+  updatePieBtn();
+  // cercle SOUS la portée (téléphone) : la portée ne change pas de largeur, on ne la redessine pas et le son continue
+  const rowEl=$('pie-wrap').parentElement, row=rowEl && getComputedStyle(rowEl).flexDirection==='row';
+  if(!row){ pieFade=true; drawPie(); pieFade=false; metroPlace(); return; }
+  stop(); pieFade=true; renderPlay(); pieFade=false;
 };
 updatePieBtn();
 $('disp-btn').onclick=()=>{
@@ -1339,9 +1343,11 @@ function drawPie(){
         if(!pieOff()) return;
         wrap.hidden=false;
         const kf=row? [{width:w+'px',marginLeft:'0px',opacity:1},{width:'0px',marginLeft:-gap+'px',opacity:0}]
-                    : [{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(0.2)'}];
-        wrap.animate(kf,{duration:PIE_MS,easing:PIE_EASE,fill:'forwards'})
-          .onfinish=()=>{ if(pieOff()) wrap.hidden=true; wrap.getAnimations().forEach(a=>a.cancel()); };
+                    : [{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-14px) scale(.86)'}];
+        if(!row) wrap.style.transformOrigin='50% 0';
+        const D=row?PIE_MS:230, end=()=>{ if(!pieOff()) return; wrap.hidden=true; wrap.getAnimations().forEach(a=>a.cancel()); };
+        wrap.animate(kf,{duration:D,easing:row?PIE_EASE:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=end;
+        setTimeout(end, D+80); // secours si la fin d'animation n'est pas signalée
       });
     } else wrap.hidden=true;
     return;
@@ -1349,7 +1355,9 @@ function drawPie(){
   const wasHidden=wrap.hidden; wrap.hidden=false;
   if(fade && wasHidden){
     if(row){ const w=wrap.offsetWidth; wrap.animate([{width:'0px',marginLeft:-gap+'px',opacity:0},{width:w+'px',marginLeft:'0px',opacity:1}],{duration:PIE_MS,easing:PIE_EASE}); }
-    else wrap.animate([{opacity:0,transform:'scale(0.2)'},{opacity:1,transform:'scale(1.04)',offset:0.75},{opacity:1,transform:'scale(1)'}],{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'});
+    // l'un sous l'autre (téléphone) : le cercle descend doucement de sous les boutons en grandissant, sans rebond
+    else { wrap.style.transformOrigin='50% 0';
+      wrap.animate([{opacity:0,transform:'translateY(-14px) scale(.86)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'}); }
   }
   const NS='http://www.w3.org/2000/svg', C=140, R=132, RL=96, RH=46;
   svg.innerHTML='';
