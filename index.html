@@ -627,7 +627,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 183</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 184</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1161,6 +1161,7 @@ const MORPH_N=400; let morphToken=0;
 /* points serrés (tous les 0,75 px) le long du VRAI tracé de chaque morceau de courbe, de gauche à droite ;
    k = numéro du morceau (un silence sépare deux morceaux) */
 function sampleSvg(svg){
+  if(svg._pts) return svg._pts; // points calculés par drawCurve (instantané)
   const pts=[]; let k=0;
   svg.querySelectorAll('path').forEach(p=>{
     if(p.dataset.morph||p.dataset.seg) return;
@@ -1257,6 +1258,23 @@ function drawCurve(box, lick, keyId){
     });
     el('path',{d,fill:'none',stroke:'#B86E00','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});
   });
+  // les mêmes courbes en points calculés directement (pour la transformation d'une courbe à l'autre) :
+  // bien plus rapide que de les relire dans le dessin, qui figeait l'écran un instant au changement de lick
+  const cpts=[];
+  groups.forEach((ns,k)=>{
+    const tw=i=>Math.min(10,(ns[i].x1-ns[i].x0)*0.36);
+    cpts.push({x:ns[0].x0+3, y:ns[0].y, k});
+    ns.forEach((n,i)=>{
+      const nx=ns[i+1];
+      if(!nx){ cpts.push({x:n.x1-3, y:n.y, k}); return; }
+      const a=Math.min(tw(i),tw(i+1)), x0=n.x1-a;
+      cpts.push({x:x0, y:n.y, k});
+      // courbe de Bézier (x0,y) (x1,y) (x1,ny) (x1+a,ny)
+      for(let s=1;s<=16;s++){ const t=s/16, u=1-t;
+        cpts.push({x:u*u*u*x0+3*u*u*t*n.x1+3*u*t*t*n.x1+t*t*t*(n.x1+a), y:(u*u*u+3*u*u*t)*n.y+(3*u*t*t+t*t*t)*nx.y, k}); }
+    });
+  });
+  svg._pts=cpts;
   // un segment invisible par note (même indices que les événements), pour le coloriage du déchiffrage :
   // la transition arrondie qui vient de la note précédente + le palier de la note, donc le trait se remplit sans trou
   const segs=evs.map(()=>null);
