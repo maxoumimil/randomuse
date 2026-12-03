@@ -736,7 +736,8 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 200</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 201</p>
+    <p class="label" id="app-diag" style="text-align:center; margin-top:2px; text-transform:none; letter-spacing:0"></p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1751,8 +1752,15 @@ function go(v){
   movePill();
 }
 /* téléphone, page Jouer : page figée et centrée (voir html.play-lock dans le CSS) */
-function playLock(){ document.documentElement.classList.toggle('play-lock', TOUCH && state.view==='play' && innerWidth<=820); }
-addEventListener('resize',()=>{ if(state.view==='play') playLock(); });
+// téléphone = écran tactile dont l'écran OU la fenêtre est étroit (certains téléphones annoncent une fenêtre plus large que l'écran)
+const phoneLike=()=>TOUCH && (Math.min(screen.width, screen.height)<=600 || innerWidth<=820);
+function playLock(){ document.documentElement.classList.toggle('play-lock', phoneLike() && state.view==='play'); diagUpd(); }
+/* petite ligne d'infos dans Réglages (pour comprendre ce que le téléphone annonce) */
+function diagUpd(){ const d=document.getElementById('app-diag'); if(!d) return; const vv=window.visualViewport;
+  d.textContent='écran '+screen.width+'×'+screen.height+' · fenêtre '+innerWidth+'×'+innerHeight+' · zoom '+(vv?vv.scale.toFixed(2):'?')+' · tactile '+(TOUCH?'oui':'non')+' · figé '+(phoneLike()?'oui':'non'); }
+addEventListener('resize',()=>{ if(state.view==='play') playLock(); else diagUpd(); });
+// sécurité : si malgré tout la page Jouer a défilé, on la remet aussitôt en place
+addEventListener('scroll',()=>{ if(document.documentElement.classList.contains('play-lock') && (scrollX||scrollY)) scrollTo(0,0); },{passive:true});
 /* place la pastille verte sous l'onglet actif ; elle glisse sauf au tout premier placement */
 function movePill(instant){
   const nav=document.querySelector('.nav'); if(!nav) return;
@@ -1785,7 +1793,7 @@ if(TOUCH){
     if(o===vhW && h<=vhH) return; vhW=o; vhH=h; document.documentElement.style.setProperty('--vh0', h+'px'); };
   freezeVh(); addEventListener('resize',freezeVh); addEventListener('orientationchange',()=>{ vhW=0; setTimeout(freezeVh,300); });
   document.addEventListener('touchmove',e=>{
-    if(state.view!=='play' || !narrow.matches) return;
+    if(state.view!=='play' || !(narrow.matches || phoneLike())) return;
     if(e.target.closest && e.target.closest('#metro-pop, .clef-menu')) return;
     if(e.cancelable) e.preventDefault();
   },{passive:false});
