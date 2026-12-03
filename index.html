@@ -737,7 +737,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 210</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 211</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1747,10 +1747,9 @@ function go(v){
   const topWas=document.body.classList.contains('show-top');
   // écran tactile : le bandeau est le même (flottant en haut) sur toutes les pages, donc il ne change jamais de place ;
   // sur Communauté et Réglages il reste affiché en permanence
-  const pinTop=TOUCH && (v==='community'||v==='settings');
   document.body.classList.toggle('on-play',v==='play'||v==='licks'||TOUCH); document.body.classList.remove('show-top');
-  if(pinTop && showTopFn) showTopFn(true,false,true);
-  else if(topWas && showTopFn && (v==='play'||v==='licks')) showTopFn(true,false);
+  // toutes les pages : en arrivant par un onglet, le bandeau reste 3 s puis remonte tout seul
+  if(topWas && showTopFn) showTopFn(true,false);
   if(TOUCH){ const tp=document.querySelector('.top'); if(tp) document.documentElement.style.setProperty('--top-h', tp.offsetHeight+'px'); }
   [['play','view-play','nav-play'],['licks','view-licks','nav-licks'],['community','view-community','nav-community'],['settings','view-settings','nav-settings']].forEach(([id,view,nav])=>{
     $(view).hidden=v!==id; if(v===id) $(nav).setAttribute('aria-current','page'); else $(nav).removeAttribute('aria-current'); });
@@ -1789,11 +1788,11 @@ if(TOUCH){
   // pill=false : ne pas replacer la pastille d'un coup (changement de page : elle glisse déjà vers le nouvel onglet)
   // pin=true : reste affiché (Communauté, Réglages), sans décompte
   const showTop=(on,pill=true,pin=false)=>{ document.body.classList.toggle('show-top',on); clearTimeout(topT);
-    if(on){ if(pill) setTimeout(()=>movePill(true),20); if(!pin && (state.view==='play'||state.view==='licks')) topT=setTimeout(()=>showTop(false),3000); } };
+    if(on){ if(pill) setTimeout(()=>movePill(true),20); if(!pin) topT=setTimeout(()=>showTop(false),3000); } };
   showTopFn=showTop;
   // glisser vers le bas = montrer les onglets (choix de l'utilisateur ; la page Jouer, elle, reste figée), vers le haut = les cacher
   document.addEventListener('touchstart',e=>{
-    if((state.view!=='play'&&state.view!=='licks') || e.touches.length!==1){ sy=null; return; }
+    if(e.touches.length!==1){ sy=null; return; }
     // doigt sur l'en-tête visible : on relance les 3 s
     if(document.body.classList.contains('show-top') && e.target.closest && e.target.closest('.top')) showTop(true,false);
     if(e.target.closest && e.target.closest('#metro-pop, input[type=range], .clef-menu, input, textarea, select')){ sy=null; return; }
@@ -1821,7 +1820,7 @@ if(TOUCH){
     if(e.cancelable) e.preventDefault();
   },{passive:false});
   document.addEventListener('touchend',e=>{
-    if(sy!==null && (state.view==='play'||state.view==='licks') && document.body.classList.contains('show-top') && !(e.target.closest && e.target.closest('.top'))) showTop(false);
+    if(sy!==null && document.body.classList.contains('show-top') && !(e.target.closest && e.target.closest('.top'))) showTop(false);
     sy=null;
   },{passive:true});
 }
