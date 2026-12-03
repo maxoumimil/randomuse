@@ -634,7 +634,7 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 191</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 192</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1974,19 +1974,23 @@ function renderFolderLicks(box, hasSubs){
         setTimeout(()=>{ if(pendingDelete===l.id){ pendingDelete=null; renderList(); } },6000); },'danger'));
     }
     foot.append(st, acts);
-    card.append(cb, body, foot);
+    card.append(cb, body, foot); card._lick=l;
     card.addEventListener('mouseenter',()=>peekShow(card,l));
     card.addEventListener('mouseleave',peekHide);
     // écran tactile : doigt appuyé ~0,45 s sur la carte = aperçu de la portée (comme le survol à la souris) ; lever le doigt le cache
     card.addEventListener('touchstart',e=>{
       if(e.touches.length!==1 || (e.target.closest && e.target.closest('.foot-acts, .card-confirm'))) return;
-      const t0=e.touches[0]; lp={x:t0.clientX, y:t0.clientY, on:false};
+      const t0=e.touches[0]; lp={x:t0.clientX, y:t0.clientY, on:false, card};
       clearTimeout(lpT); lpT=setTimeout(()=>{ if(lp){ lp.on=true; peekShow(card,l,true); } },450);
     },{passive:true});
+    // aperçu ouvert : glisser le doigt sur une autre carte de lick montre la sienne (la page ne défile pas)
     card.addEventListener('touchmove',e=>{
-      if(!lp || lp.on) return; const t=e.touches[0];
-      if(Math.hypot(t.clientX-lp.x, t.clientY-lp.y)>10){ clearTimeout(lpT); lp=null; }
-    },{passive:true});
+      if(!lp) return; const t=e.touches[0];
+      if(!lp.on){ if(Math.hypot(t.clientX-lp.x, t.clientY-lp.y)>10){ clearTimeout(lpT); lp=null; } return; }
+      if(e.cancelable) e.preventDefault();
+      const el=document.elementFromPoint(t.clientX, t.clientY), c=el && el.closest && el.closest('.lcard');
+      if(c && c!==lp.card && c._lick){ lp.card=c; peekShow(c, c._lick, true); }
+    },{passive:false});
     const lpEnd=e=>{ clearTimeout(lpT); if(lp && lp.on){ if(e.cancelable) e.preventDefault(); peekHide(); } lp=null; };
     card.addEventListener('touchend',lpEnd); card.addEventListener('touchcancel',lpEnd);
     card.addEventListener('contextmenu',e=>{ if(TOUCH) e.preventDefault(); });
