@@ -735,7 +735,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 207</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 208</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1787,7 +1787,7 @@ if(TOUCH){
   document.addEventListener('touchstart',e=>{
     if((state.view!=='play'&&state.view!=='licks') || e.touches.length!==1){ sy=null; return; }
     // doigt sur l'en-tête visible : on relance les 3 s
-    if(document.body.classList.contains('show-top') && e.target.closest && e.target.closest('.top')) showTop(true);
+    if(document.body.classList.contains('show-top') && e.target.closest && e.target.closest('.top')) showTop(true,false);
     if(e.target.closest && e.target.closest('#metro-pop, input[type=range], .clef-menu, input, textarea, select')){ sy=null; return; }
     sy=e.touches[0].clientY; sx=e.touches[0].clientX;
   },{passive:true});
