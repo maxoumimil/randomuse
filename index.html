@@ -510,6 +510,79 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 .mic-note{font-family:var(--font-display); font-weight:800; font-size:22px; min-width:5ch; color:var(--green); font-variant-numeric:tabular-nums}
 .mic-note small{font-family:var(--font-mono); font-size:12px; font-weight:500; color:var(--muted); margin-left:6px}
 .toast{background:var(--glass); color:var(--ink); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:var(--shadow-2); border:1px solid var(--line)}
+/* ===== Page Jouer, visuel moderne (v194) ===== */
+/* 5. fond animé : halos de couleur qui dérivent lentement ; ils « respirent » au tempo quand le métronome tourne (--pulse, metroAnim) */
+.bg-fx{position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; opacity:0; transition:opacity .6s ease}
+body[data-view="play"] .bg-fx{opacity:1}
+.bg-fx>div{position:absolute; inset:0; transform:scale(calc(1 + .05*var(--pulse,0))); opacity:calc(.8 + .2*var(--pulse,0))}
+.bg-fx i{position:absolute; width:70vmax; height:70vmax; border-radius:50%; will-change:transform}
+.bg-fx i:nth-child(1){left:-25vmax; top:-30vmax; background:radial-gradient(closest-side, rgba(30,138,76,.20), transparent); animation:fx-a 26s ease-in-out infinite alternate}
+.bg-fx i:nth-child(2){right:-28vmax; bottom:-32vmax; background:radial-gradient(closest-side, rgba(242,169,59,.18), transparent); animation:fx-b 32s ease-in-out infinite alternate}
+.bg-fx i:nth-child(3){left:30%; top:35%; width:50vmax; height:50vmax; background:radial-gradient(closest-side, rgba(13,122,112,.12), transparent); animation:fx-c 38s ease-in-out infinite alternate}
+@keyframes fx-a{to{transform:translate(18vmax,14vmax) scale(1.15)}}
+@keyframes fx-b{to{transform:translate(-16vmax,-12vmax) scale(1.1)}}
+@keyframes fx-c{to{transform:translate(-20vmax,10vmax) scale(.85)}}
+/* 6. nom du lick et tonalité en grand au-dessus de la portée */
+.lick-title{display:flex; align-items:baseline; gap:12px; min-height:40px; padding:0 6px; min-width:0}
+.lick-title h2{margin:0; font-family:var(--font-display); font-weight:500; font-size:clamp(22px,3.2vw,32px); line-height:1.15; letter-spacing:-0.03em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+.lick-meta{flex:none; font-size:12px; font-weight:600; letter-spacing:.04em; color:var(--green); background:var(--green-soft); border-radius:999px; padding:3px 11px; white-space:nowrap; max-width:55%; overflow:hidden; text-overflow:ellipsis}
+.lick-meta:empty{display:none}
+.lick-title.swap{animation:title-in .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes title-in{from{transform:translateY(10px); opacity:0}}
+/* 1. portée sur une carte flottante : coins très arrondis, léger dégradé, liseré clair, ombre douce teintée de vert */
+#view-play .sheet{border-radius:30px; background:linear-gradient(180deg,#FFFFFF 0%,#FBFCF9 55%,#F3F6F1 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), 0 1px 2px rgba(16,24,22,.06), 0 24px 60px -18px rgba(22,90,52,.28), 0 8px 20px -12px rgba(16,24,22,.12)}
+/* 2. note en cours qui s'allume pendant l'écoute (vert lumineux, tête de note qui grossit) */
+#score .vf-stavenote{transition:filter .12s ease}
+#score .vf-notehead{transform-box:fill-box; transform-origin:center; transition:transform .14s cubic-bezier(.2,.8,.3,1.4)}
+#score .vf-stavenote.on, #score .vf-stavenote.on *{fill:#1E8A4C !important; stroke:#1E8A4C}
+#score .vf-stavenote.on{filter:drop-shadow(0 0 4px rgba(43,190,105,.85)) drop-shadow(0 0 10px rgba(43,190,105,.45))}
+#score .vf-stavenote.on .vf-notehead{transform:scale(1.28)}
+#score path.cseg.on{fill:none !important; stroke:#7CF0AE !important; stroke-width:9; filter:drop-shadow(0 0 6px rgba(43,190,105,.9))}
+/* 4. courbe : point lumineux qui suit la lecture */
+#score .cdot{fill:#fff; stroke:#1E8A4C; stroke-width:3; filter:drop-shadow(0 0 5px rgba(43,190,105,.95)) drop-shadow(0 0 12px rgba(43,190,105,.6)); transition:opacity .15s}
+#score .cdot.off{opacity:0}
+/* 3. boutons du bas regroupés dans une seule barre en verre */
+.play-btns{background:var(--glass); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.55); border-radius:999px; padding:6px 8px; box-shadow:var(--shadow-2)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .play-btns{border-color:rgba(255,255,255,.08)} }
+:root[data-theme="dark"] .play-btns{border-color:rgba(255,255,255,.08)}
+.play-btns .disp-btn:not(.clef-opt){background:transparent; border-color:transparent; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; transition:background .18s, transform .15s}
+.play-btns .disp-btn:not(.clef-opt):hover{background:var(--green-soft); transform:none; box-shadow:none}
+.play-btns .disp-btn:not(.clef-opt):active{transform:scale(.92)}
+.play-btns>#disp-btn{background:var(--green); color:var(--green-ink); box-shadow:0 6px 18px -4px rgba(30,138,76,.55)}
+.play-btns>#disp-btn svg{color:var(--green-ink)}
+.play-btns>#disp-btn:hover{background:var(--green); transform:scale(1.05)}
+#restart-btn{background:var(--surface) !important}
+/* le camembert se centre sur la portée : on compense le titre (40 + 16) et la barre (70 + 16) */
+#pie-wrap{padding-top:56px; padding-bottom:86px}
+@media (max-width:820px){ #pie-wrap{padding-top:0; padding-bottom:0} }
+/* tablette (portée + camembert côte à côte, colonne étroite) : boutons un peu plus petits pour tenir dans la barre */
+@media (min-width:821px) and (max-width:1100px){
+  .play-btns{gap:4px; padding:5px 6px} .btn-grp{gap:2px}
+  #pause-btn,#prev-btn,#next-btn,#metro-btn,#clef-btn,#pie-btn,#read-btn{width:42px; height:42px}
+  .play-btns>#disp-btn{width:52px; height:52px}
+  #restart-btn{--rs-from:38px}
+}
+/* téléphone (une colonne) : la barre est collée en bas de l'écran, comme une appli de musique */
+@media (max-width:820px){
+  html.touch body[data-view="play"] .play-btns{position:fixed; left:8px; right:8px; bottom:calc(10px + env(safe-area-inset-bottom, 0px)); z-index:40}
+  html.touch body[data-view="play"]{padding-bottom:calc(100px + env(safe-area-inset-bottom, 0px))}
+}
+/* 7. cercle des quartes : parts en dégradé, la tonalité choisie ressort en relief */
+#pie .wedge path{fill:url(#pg-off)}
+#pie .wedge:hover path, #pie .wedge:focus-visible path{fill:url(#pg-hov)}
+#pie .wedge.on path{fill:url(#pg-on)}
+#pie .wedge{transform-box:view-box; transform-origin:140px 140px; transition:transform .2s ease}
+#pie .wedge.on{transform:scale(1.06); filter:drop-shadow(0 6px 10px rgba(184,110,0,.35))}
+#pie .wedge.on.pop{animation:wedge-pop .45s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes wedge-pop{0%{transform:scale(.92)} 60%{transform:scale(1.11)} 100%{transform:scale(1.06)}}
+#pie .hub{filter:drop-shadow(0 2px 6px rgba(16,24,22,.15))}
+#pie{overflow:visible}
+#pie .hub-k.pop{animation:hub-pop .4s cubic-bezier(.2,.9,.3,1.3); transform-box:fill-box; transform-origin:center}
+@keyframes hub-pop{from{transform:scale(.6); opacity:.3}}
+@media (prefers-reduced-motion: reduce){ .bg-fx i{animation:none} .lick-title.swap, #pie .wedge.on.pop, #pie .hub-k.pop{animation:none} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
 /* téléphone : boutons plus petits pour tenir sur une ligne, carte de la portée plus serrée */
 @media (max-width:520px){
@@ -523,8 +596,9 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
   #restart-btn{--rs-from:38px; width:28px; height:28px}
   #restart-btn svg{width:14px; height:14px}
   #read-btn svg{width:21px; height:21px}
-  .play-btns{gap:4px}
+  .play-btns{gap:4px; padding:4px 5px}
   .btn-grp{gap:4px}
+  .lick-title{min-height:0; padding:0 4px}
   #pause-btn,#prev-btn,#next-btn,#metro-btn,#clef-btn,#pie-btn{width:38px; height:38px}
   #pause-btn svg,#prev-btn svg,#next-btn svg,#metro-btn svg{width:19px; height:19px}
   #pie-btn svg,#clef-btn svg{width:21px; height:21px}
@@ -540,6 +614,7 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 }
 </style>
 
+<div class="bg-fx" id="bg-fx" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
 <div class="wrap">
   <header class="top">
     <h1>Rando<span>Muse</span></h1>
@@ -555,6 +630,7 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
   <div id="view-play" class="wrap" style="max-width:none">
     <div class="play-row">
     <div class="play-main">
+    <div class="lick-title" id="lick-title"><h2 id="lick-name"></h2><span class="lick-meta" id="lick-meta"></span></div>
     <section class="sheet" aria-labelledby="lick-name">
       <div class="score-wrap"><div class="score" id="score" role="img" aria-label="Partition du lick"></div></div>
       <button class="disp-btn" id="listen-btn" aria-label="Écouter le lick" title="Écouter le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
@@ -634,7 +710,7 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 193</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 194</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -951,7 +1027,7 @@ function ride(t,v){
 }
 
 /* ---------- lecture (page Jouer) ---------- */
-let playing=false, cycleTimer=null, rafId=0, marks=[], vfNotes=[], startTok=0;
+let playing=false, cycleTimer=null, rafId=0, marks=[], vfNotes=[], startTok=0, dotPlan=[];
 // état de la vérification au micro (page Jouer), voir chkFrame
 const chk={on:false, sig:'', exp:[], pos:0, err:0, ok:new Set(), bad:-1, done:false, timer:0, env:[], seen:0, lockAge:0, hist:[]};
 const beat=()=>60/state.bpm;
@@ -975,7 +1051,7 @@ function scheduleAccomp(lick,k,t0,bars){
 function startCycle(t0){
   const lick=curLick(), k=keyObj(state.key), bars=state.mode==='call'?4:2;
   const oct=state.clef==='bass'?-12:0; // en clé de fa, on entend le lick une octave plus bas, comme écrit
-  events(lick,k).forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){ lead(e.midi+oct,t,d*0.95); e.xs.forEach(y=>lead(y.midi+oct,t,d*0.95)); } marks.push({t,i}); });
+  events(lick,k).forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){ lead(e.midi+oct,t,d*0.95); e.xs.forEach(y=>lead(y.midi+oct,t,d*0.95)); dotPlan.push({t,t1:t+d,i}); } marks.push({t,i}); });
   marks.push({t:t0,i:-2,status:'listen'});
   marks.push({t:at(t0,16),i:-1,status:state.mode==='call'?'you':null});
   scheduleAccomp(lick,k,t0,bars);
@@ -993,8 +1069,28 @@ function frame(){
     if(m.status==='you') setStatus('À toi, rejoue le lick','you');
     if(m.status==='listen') setStatus('Écoute','');
   }
+  dotFrame();
   rafId=requestAnimationFrame(frame);
 }
+/* courbe : point lumineux qui glisse sur la courbe au rythme de la lecture (caché pendant les silences) */
+function dotFrame(){
+  const svg=state.display==='curve' && $('score').querySelector('svg');
+  if(!svg || !svg._nx || !svg._pts){ dotHide(); return; }
+  const now=ac.currentTime;
+  while(dotPlan.length && dotPlan[0].t1<now-0.5) dotPlan.shift();
+  const p=dotPlan.find(q=>q.t<=now && now<q.t1), nx=p && svg._nx[p.i];
+  let dot=svg.querySelector('.cdot');
+  if(!nx){ if(dot) dot.classList.add('off'); return; }
+  const x=nx.x0+(nx.x1-nx.x0)*Math.min(1,(now-p.t)/(p.t1-p.t));
+  // hauteur lue sur les points de la courbe (suit aussi les transitions arrondies)
+  const P=svg._pts; let y=null;
+  for(let j=0;j<P.length-1;j++){ const a=P[j], b=P[j+1]; if(a.k!==b.k) continue;
+    if((a.x<=x && x<=b.x)){ y=b.x>a.x? a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x) : a.y; break; } }
+  if(y==null){ let best=1e9; P.forEach(q=>{ const dd=Math.abs(q.x-x); if(dd<best){ best=dd; y=q.y; } }); }
+  if(!dot){ dot=document.createElementNS('http://www.w3.org/2000/svg','circle'); dot.setAttribute('class','cdot off'); dot.setAttribute('r',7); dot.dataset.morph='1'; svg.appendChild(dot); }
+  dot.setAttribute('cx',x.toFixed(1)); dot.setAttribute('cy',y.toFixed(1)); dot.classList.remove('off');
+}
+function dotHide(){ const d=$('score').querySelector('.cdot'); if(d) d.remove(); }
 function setStatus(txt,cls){ const s=$('status'); s.textContent=txt; s.className='status show'+(cls?' '+cls:''); }
 function start(){
   if(!curLick()) return;
@@ -1013,7 +1109,7 @@ function stop(){
   if(playing && mic) mic.muteUntil=performance.now()+400; // laisse la dernière note du haut-parleur s'éteindre avant d'écouter
   playing=false; oneShot=false; clearTimeout(cycleTimer); cancelAnimationFrame(rafId); marks=[];
   if(bus){ const old=bus; old.gain.setTargetAtTime(0,ac.currentTime,0.02); setTimeout(()=>old.disconnect(),200); bus=null; }
-  mark(-1); $('status').className='status';
+  mark(-1); dotPlan=[]; dotHide(); $('status').className='status';
   $('play-txt').textContent='Écouter'; $('play-icon').setAttribute('d','M5 3l12 7-12 7z'); $('play').setAttribute('aria-label','Écouter le lick');
 }
 function restartIfPlaying(){ if(playing){ if(oneShot){ stop(); return; } stop(); start(); } }
@@ -1049,8 +1145,12 @@ function renderPlay(){
   vfNotes = state.display==='curve' ? drawCurve($('score'), lick, state.key) : drawScore($('score'), lick, state.key);
   updateDispBtn();
   const names=[...new Set((lick.chords||[]).map(c=>chordName(k,c)))];
+  // nom du lick en grand + pastille tonalité ; petite animation seulement quand le lick ou la tonalité change
+  const ttl=$('lick-title'), sig=lick.id+'|'+k.id;
   $('lick-name').textContent=lick.name;
-  $('lick-meta').textContent=(names.length?names.join(' – ')+' · ':'')+'tonalité de '+k.label;
+  $('lick-meta').textContent=(names.length?names.join(' – ')+' · ':'')+'Tonalité '+k.label;
+  if(ttl.dataset.sig && ttl.dataset.sig!==sig){ ttl.classList.remove('swap'); void ttl.offsetWidth; ttl.classList.add('swap'); }
+  ttl.dataset.sig=sig;
   $('tip').textContent=lick.tip||'';
   // vérification au micro : nouveau lick ou nouvelle tonalité = on repart de zéro ; sinon on recolore la portée redessinée
   if(chk.on){ if(chk.sig!==chkSig()) chkReset(); else chkPaint(true); }
@@ -1204,7 +1304,7 @@ function curveMorph(){
   const real=[...svg.querySelectorAll('path')]; real.forEach(p=>p.style.opacity='0');
   const NS='http://www.w3.org/2000/svg';
   const line=document.createElementNS(NS,'path'); line.dataset.morph='1';
-  for(const [a,v] of Object.entries({fill:'none',stroke:'#B86E00','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'})) line.setAttribute(a,v);
+  for(const [a,v] of Object.entries({fill:'none',stroke:'url(#cgrad)','stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'})) line.setAttribute(a,v);
   svg.appendChild(line);
   const token=++morphToken, t0=performance.now(), D=1000;
   function frame(now){
@@ -1258,6 +1358,11 @@ function drawCurve(box, lick, keyId){
   const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox','0 0 '+W+' '+H);
   const el=(tag,attrs,text)=>{ const e=document.createElementNS(NS,tag); for(const a in attrs) e.setAttribute(a,attrs[a]); if(text!=null) e.textContent=text; svg.appendChild(e); return e; };
+  // trait en dégradé vert → bleu de gauche à droite (en coordonnées du dessin : marche aussi pour un trait tout plat)
+  svg.innerHTML='<defs><linearGradient id="cgrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+W+'" y2="0">'
+    +'<stop offset="0" stop-color="#1E9A55"/><stop offset=".55" stop-color="#11887E"/><stop offset="1" stop-color="#2F6FD6"/></linearGradient></defs>';
+  // position de chaque note (pour le point lumineux qui suit la lecture)
+  svg._nx=evs.map(e=>e.midi===null? null : {x0:X(e.pos), x1:X(e.pos+e.d)});
   // courbe lissée, interrompue par les silences
   const groups=[]; let g=[];
   // chaque note = un palier à sa hauteur exacte pendant sa durée, relié au suivant par une courte transition arrondie
@@ -1273,11 +1378,11 @@ function drawCurve(box, lick, keyId){
       const a=Math.min(tw(i),tw(i+1));
       d+=' L'+f(n.x1-a)+','+f(n.y)+' C'+f(n.x1)+','+f(n.y)+' '+f(n.x1)+','+f(nx.y)+' '+f(n.x1+a)+','+f(nx.y);
     });
-    el('path',{d,fill:'none',stroke:'#B86E00','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});
+    el('path',{d,fill:'none',stroke:'url(#cgrad)','stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'});
   });
   // accords : les autres notes = paliers parallèles à leur hauteur, pendant la durée de l'accord
   const xd=e=>e.xs.map(y=>'M'+f(X(e.pos)+3)+','+f(Y(y.midi))+' L'+f(X(e.pos+e.d)-3)+','+f(Y(y.midi))).join(' ');
-  evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'#B86E00','stroke-width':5,'stroke-linecap':'round'}); });
+  evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'url(#cgrad)','stroke-width':6,'stroke-linecap':'round'}); });
   // les mêmes courbes en points calculés directement (pour la transformation d'une courbe à l'autre) :
   // bien plus rapide que de les relire dans le dessin, qui figeait l'écran un instant au changement de lick
   const cpts=[];
@@ -1325,7 +1430,7 @@ function fitSvg(box, W, H, avail){
   svg.style.width=avail+'px'; svg.style.height=h+'px';
 }
 /* camembert du cycle des quartes (visible en mode portée) */
-let pieFade=false;
+let pieFade=false, pieKey=null;
 /* côte à côte : la colonne du camembert prend la largeur des onglets (Jouer, Mes licks, Réglages), tous deux alignés à droite, donc le camembert se centre sous eux */
 function alignPie(){
   const wrap=$('pie-wrap'), nav=document.querySelector('.nav'), rowEl=wrap.parentElement;
@@ -1377,12 +1482,19 @@ function drawPie(){
       wrap.animate([{opacity:0,transform:'translateY(-14px) scale(.86)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'}); }
   }
   const NS='http://www.w3.org/2000/svg', C=140, R=132, RL=96, RH=46;
-  svg.innerHTML='';
+  // dégradés des parts : plus foncé vers le centre ; la tonalité choisie en ambre lumineux
+  svg.innerHTML='<defs>'
+    +'<radialGradient id="pg-off" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" style="stop-color:var(--surface-2)"/><stop offset="1" style="stop-color:var(--surface)"/></radialGradient>'
+    +'<radialGradient id="pg-hov" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" style="stop-color:var(--surface-2)"/><stop offset="1" style="stop-color:var(--green-soft)"/></radialGradient>'
+    +'<radialGradient id="pg-on" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" stop-color="#E58F1C"/><stop offset=".75" stop-color="#F2A93B"/><stop offset="1" stop-color="#FFC861"/></radialGradient>'
+    +'</defs>';
+  // la part choisie « saute » seulement quand la tonalité vient de changer (pas à chaque nouveau lick)
+  const pop=pieKey!==null && pieKey!==state.key; pieKey=state.key;
   const pt=(r,a)=>[C+r*Math.cos(a), C+r*Math.sin(a)];
   KEYS.forEach((k,i)=>{
     const a0=(i*30-105)*Math.PI/180, a1=(i*30-75)*Math.PI/180, am=(i*30-90)*Math.PI/180;
     const [x0,y0]=pt(R,a0), [x1,y1]=pt(R,a1), [lx,ly]=pt(RL,am);
-    const g=document.createElementNS(NS,'g'); g.setAttribute('class','wedge'+(k.id===state.key?' on':''));
+    const g=document.createElementNS(NS,'g'); g.setAttribute('class','wedge'+(k.id===state.key?' on'+(pop?' pop':''):''));
     g.setAttribute('role','button'); g.setAttribute('tabindex','0'); g.setAttribute('aria-pressed',k.id===state.key);
     g.setAttribute('aria-label','Tonalité de '+k.label);
     const p=document.createElementNS(NS,'path');
@@ -1399,7 +1511,7 @@ function drawPie(){
   });
   const hub=document.createElementNS(NS,'circle'); hub.setAttribute('cx',C); hub.setAttribute('cy',C); hub.setAttribute('r',RH); hub.setAttribute('class','hub'); svg.appendChild(hub);
   const t1=document.createElementNS(NS,'text'); t1.setAttribute('x',C); t1.setAttribute('y',C-10); t1.setAttribute('text-anchor','middle'); t1.setAttribute('class','hub-t'); t1.textContent='TONALITÉ'; svg.appendChild(t1);
-  const t2=document.createElementNS(NS,'text'); t2.setAttribute('x',C); t2.setAttribute('y',C+20); t2.setAttribute('text-anchor','middle'); t2.setAttribute('class','hub-k'); t2.textContent=keyObj(state.key).label; svg.appendChild(t2);
+  const t2=document.createElementNS(NS,'text'); t2.setAttribute('x',C); t2.setAttribute('y',C+20); t2.setAttribute('text-anchor','middle'); t2.setAttribute('class','hub-k'+(pop?' pop':'')); t2.textContent=keyObj(state.key).label; svg.appendChild(t2);
 }
 /* métronome : un clic par temps au tempo de l'app, accent sur le 1er temps de la mesure */
 let metro=null;
@@ -1430,14 +1542,16 @@ function metroStop(){ if(metro){ clearInterval(metro.iv); metro=null; } metroUI(
 let metroRaf=0;
 function metroAnim(){
   cancelAnimationFrame(metroRaf);
-  const arm=$('metro-arm'), A=26;
+  const arm=$('metro-arm'), A=26, fx=document.querySelector('#bg-fx>div');
   const frame=()=>{
-    if(!metro || !ac){ arm.style.transform=''; return; }
+    if(!metro || !ac){ arm.style.transform=''; if(fx) fx.style.removeProperty('--pulse'); return; }
     const now=ac.currentTime; let last=null;
     for(const c of metro.clicks) if(c[0]<=now) last=c;
-    let ang=0;
-    if(last){ const ph=Math.min(1,(now-last[0])/(60/state.bpm)), side=last[1]%2?-1:1; ang=side*A*Math.cos(Math.PI*ph); }
+    let ang=0, pulse=0;
+    if(last){ const ph=Math.min(1,(now-last[0])/(60/state.bpm)), side=last[1]%2?-1:1; ang=side*A*Math.cos(Math.PI*ph); pulse=Math.pow(1-ph,2); }
     arm.style.transform='rotate('+ang.toFixed(2)+'deg)';
+    // le fond « respire » à chaque temps (seulement visible sur la page Jouer)
+    if(fx && state.view==='play') fx.style.setProperty('--pulse',pulse.toFixed(3));
     metroRaf=requestAnimationFrame(frame);
   };
   frame();
@@ -1471,7 +1585,10 @@ function metroPlace(force){
   let x, y, ox;
   if(underPie){ const r=pie.getBoundingClientRect(); x=r.left+r.width/2-W/2; y=r.bottom+m; ox='50% 0'; }
   else { const r=btn.getBoundingClientRect(); x=r.right-W; y=r.bottom+m; ox=(W-24)+'px 0'; }
-  const fit=Math.max(0.45, Math.min(1, (innerHeight-y-m)/H));
+  let fit=Math.max(0.45, Math.min(1, (innerHeight-y-m)/H));
+  // bouton en bas de l'écran (barre collée en bas sur téléphone) : le panneau s'ouvre AU-DESSUS du bouton
+  if(!underPie){ const r=btn.getBoundingClientRect(), below=innerHeight-r.bottom-2*m, above=r.top-2*m;
+    if(below<H && above>below){ fit=Math.max(0.45, Math.min(1, above/H)); y=r.top-m-H; ox=(W-24)+'px '+H+'px'; } }
   // garder le panneau (réduit) dans la largeur de la fenêtre
   const ax=underPie? 0.5 : (W-24)/W, vis=W*fit;
   let left=x+W*ax-vis*ax; left=Math.max(8, Math.min(left, innerWidth-vis-8)); x=left-W*ax+vis*ax;
@@ -1598,7 +1715,7 @@ function go(v){
   if(v!=='play'){ metroStop(); openMetro(false); }
   // en quittant Jouer, le changement automatique se met en pause (on relance avec ▶ au retour)
   if(state.view==='play' && v!=='play' && !paused && config.interval){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
-  state.view=v;
+  state.view=v; document.body.dataset.view=v;
   document.body.classList.toggle('on-play',v==='play'||v==='licks'); document.body.classList.remove('show-top');
   [['play','view-play','nav-play'],['licks','view-licks','nav-licks'],['community','view-community','nav-community'],['settings','view-settings','nav-settings']].forEach(([id,view,nav])=>{
     $(view).hidden=v!==id; if(v===id) $(nav).setAttribute('aria-current','page'); else $(nav).removeAttribute('aria-current'); });
