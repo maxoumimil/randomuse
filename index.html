@@ -735,7 +735,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 204</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 205</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1773,10 +1773,15 @@ window.addEventListener('resize',()=>movePill(true));
 /* page Jouer sur écran tactile : glisser vers le bas = montrer les onglets, vers le haut (ou toucher ailleurs) = les cacher */
 if(TOUCH){
   let sy=null, sx=0;
-  const showTop=on=>{ document.body.classList.toggle('show-top',on); if(on) setTimeout(()=>movePill(true),20); };
+  // les onglets remontent tout seuls après 3 s sans toucher l'en-tête
+  let topT=0;
+  const showTop=on=>{ document.body.classList.toggle('show-top',on); clearTimeout(topT);
+    if(on){ setTimeout(()=>movePill(true),20); topT=setTimeout(()=>showTop(false),3000); } };
   // glisser vers le bas = montrer les onglets (choix de l'utilisateur ; la page Jouer, elle, reste figée), vers le haut = les cacher
   document.addEventListener('touchstart',e=>{
     if((state.view!=='play'&&state.view!=='licks') || e.touches.length!==1){ sy=null; return; }
+    // doigt sur l'en-tête visible : on relance les 3 s
+    if(document.body.classList.contains('show-top') && e.target.closest && e.target.closest('.top')) showTop(true);
     if(e.target.closest && e.target.closest('#metro-pop, input[type=range], .clef-menu, input, textarea, select')){ sy=null; return; }
     sy=e.touches[0].clientY; sx=e.touches[0].clientX;
   },{passive:true});
