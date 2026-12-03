@@ -485,7 +485,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
 /* aperçu de la partition au survol d'un lick */
 .lick-peek{position:fixed; z-index:40; display:none; width:min(360px, calc(100vw - 20px)); padding:8px 10px 4px; border-radius:14px;
   background:var(--paper); color:var(--paper-ink); box-shadow:var(--shadow-2); border:1px solid var(--line); pointer-events:none;
-  opacity:0; transform:scale(.96); transition:opacity .08s ease, transform .1s ease-out}
+  opacity:0; transform:scale(.2); transition:opacity .12s ease, transform .14s cubic-bezier(.2,.8,.3,1)}
 .lick-peek.open{opacity:1; transform:scale(1)}
 html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .peek-title{font-size:11px; font-weight:700; color:#56665F; padding:0 2px}
@@ -634,7 +634,7 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 192</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 193</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1834,7 +1834,7 @@ function addCard(box, parent){
   box.appendChild(b);
 }
 /* aperçu de la partition au survol d'une carte de lick (souris seulement) */
-let peekEl=null, peekT=null, lp=null, lpT=null;
+let peekEl=null, peekT=null, peekOffT=null, lp=null, lpT=null;
 const canHover=window.matchMedia? matchMedia('(hover:hover) and (pointer:fine)') : {matches:true};
 function peekShow(card, l, force){
   if((!canHover.matches && !force) || drag) return;
@@ -1845,7 +1845,8 @@ function peekShow(card, l, force){
       peekEl.innerHTML='<div class="peek-title"></div><div class="peek-in"><div class="score peek-score"></div></div>'; document.body.appendChild(peekEl); }
     const k=keyObj(l.key||state.key);
     peekEl.querySelector('.peek-title').textContent=l.name+' · '+k.label;
-    peekEl.classList.remove('open'); peekEl.style.display='block';
+    // déjà ouvert (doigt glissé sur un autre lick) : on change juste le contenu, sans refaire le zoom
+    const was=peekEl.classList.contains('open'); clearTimeout(peekOffT); peekEl.style.display='block';
     // dessinée large (notes bien espacées) puis réduite à la taille de la bulle : notes fines qui ne se touchent pas
     const pin=peekEl.querySelector('.peek-in'), ps=peekEl.querySelector('.peek-score');
     pin.style.width='620px';
@@ -1859,10 +1860,12 @@ function peekShow(card, l, force){
     let x=r.left+r.width/2-pw/2; x=Math.max(m, Math.min(x, innerWidth-pw-m));
     let y=r.bottom+8, below=true; if(y+ph>innerHeight-m){ y=r.top-ph-8; below=false; } if(y<m) y=m;
     peekEl.style.left=x+'px'; peekEl.style.top=y+'px'; peekEl.style.transformOrigin=(r.left+r.width/2-x)+'px '+(below?'0':'100%');
-    requestAnimationFrame(()=>peekEl.classList.add('open'));
+    if(!was){ void peekEl.offsetWidth; requestAnimationFrame(()=>peekEl.classList.add('open')); }
   },40);
 }
-function peekHide(){ clearTimeout(peekT); if(peekEl){ peekEl.classList.remove('open'); peekEl.style.display='none'; } }
+/* disparaît par un zoom arrière rapide (vers la carte), puis display:none */
+function peekHide(){ clearTimeout(peekT); if(peekEl && peekEl.style.display!=='none'){ peekEl.classList.remove('open'); clearTimeout(peekOffT);
+  peekOffT=setTimeout(()=>{ if(!peekEl.classList.contains('open')) peekEl.style.display='none'; },150); } }
 window.addEventListener('scroll',peekHide,{passive:true});
 function renderList(){
   peekHide();
