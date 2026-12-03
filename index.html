@@ -576,6 +576,11 @@ body[data-view="play"] .bg-fx{opacity:1}
   html.touch body[data-view="play"] .play-btns{touch-action:none}
   html.touch body[data-view="play"] .lick-title{justify-content:center; text-align:center}
   html.touch body[data-view="play"] .lick-title h2{flex:0 1 auto}
+  /* hauteur fixe du cadre (portée ou courbe, avec ou sans lick) : le bloc centré ne change jamais de taille */
+  html.touch body[data-view="play"] .score{height:180px; min-height:0}
+  /* le cercle s'affiche SOUS la portée par-dessus l'espace libre : il ne pousse ni la portée ni le nom */
+  html.touch body[data-view="play"] .play-row{position:relative}
+  html.touch body[data-view="play"] #pie-wrap{position:absolute; left:0; right:0; top:calc(100% + 14px); z-index:5}
 }
 /* 7. cercle des quartes : parts en dégradé, la tonalité choisie ressort en relief */
 #pie .wedge path{fill:url(#pg-off)}
@@ -720,7 +725,7 @@ body[data-view="play"] .bg-fx{opacity:1}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 195</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 196</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1762,6 +1767,14 @@ if(TOUCH){
     if(dy>0 && !shown && window.scrollY<=2){ showTop(true); sy=null; }
     else if(dy<0 && shown){ showTop(false); sy=null; }
   },{passive:true});
+  // page Jouer sur téléphone : le doigt ne fait JAMAIS défiler ni zoomer la page (portée, nom et boutons restent fixes) ;
+  // seuls le curseur du métronome et le menu de clé gardent leurs gestes
+  const narrow=window.matchMedia? matchMedia('(max-width:820px)') : {matches:true};
+  document.addEventListener('touchmove',e=>{
+    if(state.view!=='play' || !narrow.matches) return;
+    if(e.target.closest && e.target.closest('#metro-pop, .clef-menu')) return;
+    if(e.cancelable) e.preventDefault();
+  },{passive:false});
   document.addEventListener('touchend',e=>{
     if(sy!==null && (state.view==='play'||state.view==='licks') && document.body.classList.contains('show-top') && !(e.target.closest && e.target.closest('.top'))) showTop(false);
     sy=null;
