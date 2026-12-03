@@ -640,7 +640,6 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 </style>
 
 <div class="bg-fx" id="bg-fx" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
-<button class="top-btn" id="top-btn" aria-label="Afficher les onglets" title="Afficher les onglets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="wrap">
   <header class="top">
     <h1>Rando<span>Muse</span></h1>
@@ -736,7 +735,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 203</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 204</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1775,13 +1774,19 @@ window.addEventListener('resize',()=>movePill(true));
 if(TOUCH){
   let sy=null, sx=0;
   const showTop=on=>{ document.body.classList.toggle('show-top',on); if(on) setTimeout(()=>movePill(true),20); };
-  // plus de geste de glissement (l'utilisateur ne veut pas que l'écran bouge sous le doigt) :
-  // un petit bouton en haut de l'écran fait descendre les onglets ; toucher ailleurs les cache
-  $('top-btn').addEventListener('click',e=>{ e.stopPropagation(); showTop(true); });
+  // glisser vers le bas = montrer les onglets (choix de l'utilisateur ; la page Jouer, elle, reste figée), vers le haut = les cacher
   document.addEventListener('touchstart',e=>{
     if((state.view!=='play'&&state.view!=='licks') || e.touches.length!==1){ sy=null; return; }
-    if(e.target.closest && e.target.closest('#top-btn')){ sy=null; return; }
+    if(e.target.closest && e.target.closest('#metro-pop, input[type=range], .clef-menu, input, textarea, select')){ sy=null; return; }
     sy=e.touches[0].clientY; sx=e.touches[0].clientX;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(sy===null) return;
+    const dy=e.touches[0].clientY-sy, dx=e.touches[0].clientX-sx;
+    if(Math.abs(dy)<45 || Math.abs(dy)<Math.abs(dx)*1.3) return;
+    const shown=document.body.classList.contains('show-top');
+    if(dy>0 && !shown && window.scrollY<=2){ showTop(true); sy=null; }
+    else if(dy<0 && shown){ showTop(false); sy=null; }
   },{passive:true});
   // page Jouer sur téléphone : le doigt ne fait JAMAIS défiler ni zoomer la page (portée, nom et boutons restent fixes) ;
   // seuls le curseur du métronome et le menu de clé gardent leurs gestes
