@@ -487,6 +487,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
   background:var(--paper); color:var(--paper-ink); box-shadow:var(--shadow-2); border:1px solid var(--line); pointer-events:none;
   opacity:0; transform:scale(.96); transition:opacity .08s ease, transform .1s ease-out}
 .lick-peek.open{opacity:1; transform:scale(1)}
+html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .peek-title{font-size:11px; font-weight:700; color:#56665F; padding:0 2px}
 .peek-score{min-height:0}
 .peek-score svg{display:block; margin:-8px 0 -10px}
@@ -633,7 +634,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 190</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 191</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1833,10 +1834,10 @@ function addCard(box, parent){
   box.appendChild(b);
 }
 /* aperçu de la partition au survol d'une carte de lick (souris seulement) */
-let peekEl=null, peekT=null;
+let peekEl=null, peekT=null, lp=null, lpT=null;
 const canHover=window.matchMedia? matchMedia('(hover:hover) and (pointer:fine)') : {matches:true};
-function peekShow(card, l){
-  if(!canHover.matches || drag) return;
+function peekShow(card, l, force){
+  if((!canHover.matches && !force) || drag) return;
   clearTimeout(peekT);
   peekT=setTimeout(()=>{
     if(!card.isConnected) return;
@@ -1976,6 +1977,19 @@ function renderFolderLicks(box, hasSubs){
     card.append(cb, body, foot);
     card.addEventListener('mouseenter',()=>peekShow(card,l));
     card.addEventListener('mouseleave',peekHide);
+    // écran tactile : doigt appuyé ~0,45 s sur la carte = aperçu de la portée (comme le survol à la souris) ; lever le doigt le cache
+    card.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1 || (e.target.closest && e.target.closest('.foot-acts, .card-confirm'))) return;
+      const t0=e.touches[0]; lp={x:t0.clientX, y:t0.clientY, on:false};
+      clearTimeout(lpT); lpT=setTimeout(()=>{ if(lp){ lp.on=true; peekShow(card,l,true); } },450);
+    },{passive:true});
+    card.addEventListener('touchmove',e=>{
+      if(!lp || lp.on) return; const t=e.touches[0];
+      if(Math.hypot(t.clientX-lp.x, t.clientY-lp.y)>10){ clearTimeout(lpT); lp=null; }
+    },{passive:true});
+    const lpEnd=e=>{ clearTimeout(lpT); if(lp && lp.on){ if(e.cancelable) e.preventDefault(); peekHide(); } lp=null; };
+    card.addEventListener('touchend',lpEnd); card.addEventListener('touchcancel',lpEnd);
+    card.addEventListener('contextmenu',e=>{ if(TOUCH) e.preventDefault(); });
     if(pendingDelete===l.id) cardConfirm(card, 'Supprimer ce lick', async()=>{
       pendingDelete=null;
       try{ await deleteLick(l.id); if(config.active){ config.active=config.active.filter(i=>i!==l.id); saveConfig(); } toast('Lick supprimé'); if(ed_.id===l.id) resetEditor(); }
