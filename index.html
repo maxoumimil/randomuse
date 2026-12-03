@@ -735,7 +735,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 206</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 207</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1744,7 +1744,7 @@ function go(v){
   // onglets affichés et on change de page (Jouer ↔ Mes licks) : ils restent, et les 3 s repartent de zéro
   const topWas=document.body.classList.contains('show-top');
   document.body.classList.toggle('on-play',v==='play'||v==='licks'); document.body.classList.remove('show-top');
-  if(topWas && showTopFn && (v==='play'||v==='licks')) showTopFn(true);
+  if(topWas && showTopFn && (v==='play'||v==='licks')) showTopFn(true,false);
   [['play','view-play','nav-play'],['licks','view-licks','nav-licks'],['community','view-community','nav-community'],['settings','view-settings','nav-settings']].forEach(([id,view,nav])=>{
     $(view).hidden=v!==id; if(v===id) $(nav).setAttribute('aria-current','page'); else $(nav).removeAttribute('aria-current'); });
   if(v==='play'){ renderPlay(); if(!paused) resetTimer(); }
@@ -1779,8 +1779,9 @@ if(TOUCH){
   let sy=null, sx=0;
   // les onglets remontent tout seuls après 3 s sans toucher l'en-tête
   let topT=0;
-  const showTop=on=>{ document.body.classList.toggle('show-top',on); clearTimeout(topT);
-    if(on){ setTimeout(()=>movePill(true),20); topT=setTimeout(()=>showTop(false),3000); } };
+  // pill=false : ne pas replacer la pastille d'un coup (changement de page : elle glisse déjà vers le nouvel onglet)
+  const showTop=(on,pill=true)=>{ document.body.classList.toggle('show-top',on); clearTimeout(topT);
+    if(on){ if(pill) setTimeout(()=>movePill(true),20); topT=setTimeout(()=>showTop(false),3000); } };
   showTopFn=showTop;
   // glisser vers le bas = montrer les onglets (choix de l'utilisateur ; la page Jouer, elle, reste figée), vers le haut = les cacher
   document.addEventListener('touchstart',e=>{
