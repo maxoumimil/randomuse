@@ -571,7 +571,11 @@ body[data-view="play"] .bg-fx{opacity:1}
   html.touch body[data-view="play"]{padding-bottom:calc(100px + env(safe-area-inset-bottom, 0px))}
   /* la page Jouer ne défile plus : titre, portée (et cercle) centrés dans l'écran au-dessus de la barre ; rien ne bouge sous le doigt */
   html.touch:has(body[data-view="play"]), html.touch body[data-view="play"]{overflow:hidden; overscroll-behavior:none; height:100%}
-  html.touch body[data-view="play"] #view-play{position:fixed; left:0; right:0; top:env(safe-area-inset-top, 0px); bottom:calc(84px + env(safe-area-inset-bottom, 0px));
+  /* hauteur d'écran mesurée UNE fois (--vh0, recalculée seulement si le téléphone tourne) : quand Android montre ses barres
+     un instant, la fenêtre rapetisse, mais la portée, son nom et la barre ne bougent pas */
+  html.touch body[data-view="play"] .play-btns{bottom:auto; top:calc(var(--vh0,100vh) - 10px - env(safe-area-inset-bottom, 0px)); transform:translateY(-100%)}
+  html.touch body[data-view="play"] #view-play{position:fixed; left:0; right:0; top:env(safe-area-inset-top, 0px); bottom:auto;
+    height:calc(var(--vh0,100vh) - 84px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
     display:flex; flex-direction:column; justify-content:center; padding:8px 16px; touch-action:none}
   html.touch body[data-view="play"] .play-btns{touch-action:none}
   html.touch body[data-view="play"] .lick-title{justify-content:center; text-align:center}
@@ -725,7 +729,7 @@ body[data-view="play"] .bg-fx{opacity:1}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 196</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 197</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1770,6 +1774,11 @@ if(TOUCH){
   // page Jouer sur téléphone : le doigt ne fait JAMAIS défiler ni zoomer la page (portée, nom et boutons restent fixes) ;
   // seuls le curseur du métronome et le menu de clé gardent leurs gestes
   const narrow=window.matchMedia? matchMedia('(max-width:820px)') : {matches:true};
+  // hauteur de l'écran figée (voir --vh0 dans le CSS) : on ne la change que si la largeur change (téléphone tourné)
+  // (si l'écran GRANDIT, par ex. passage en plein écran, on suit : on garde la plus grande hauteur vue pour cette largeur)
+  let vhW=0, vhH=0; const freezeVh=()=>{ const h=Math.max(innerHeight, document.documentElement.clientHeight);
+    if(innerWidth===vhW && h<=vhH) return; vhW=innerWidth; vhH=h; document.documentElement.style.setProperty('--vh0', h+'px'); };
+  freezeVh(); addEventListener('resize',freezeVh); addEventListener('orientationchange',()=>{ vhW=0; setTimeout(freezeVh,300); });
   document.addEventListener('touchmove',e=>{
     if(state.view!=='play' || !narrow.matches) return;
     if(e.target.closest && e.target.closest('#metro-pop, .clef-menu')) return;
