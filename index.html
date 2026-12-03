@@ -588,6 +588,8 @@ html.play-lock #pie-wrap{position:absolute; left:0; right:0; top:calc(100% + 14p
 html.play-lock .metro-pop{touch-action:auto}
 /* petit bouton en haut au centre (écran tactile, Jouer et Mes licks) : fait descendre les onglets */
 .top-btn{display:none}
+/* écran tactile, Communauté et Réglages : le bandeau flottant reste affiché, le contenu commence en dessous */
+html.touch body[data-view="community"] #view-community, html.touch body[data-view="settings"] #view-settings{padding-top:calc(var(--top-h,110px) - 8px)}
 html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-index:45; left:50%; top:calc(6px + env(safe-area-inset-top, 0px)); transform:translateX(-50%);
   width:44px; height:26px; align-items:center; justify-content:center; padding:0; border:1px solid var(--line); border-radius:999px;
   background:var(--glass); box-shadow:var(--shadow-1); color:var(--green)}
@@ -735,7 +737,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 208</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 209</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1743,8 +1745,13 @@ function go(v){
   state.view=v; document.body.dataset.view=v; playLock();
   // onglets affichés et on change de page (Jouer ↔ Mes licks) : ils restent, et les 3 s repartent de zéro
   const topWas=document.body.classList.contains('show-top');
-  document.body.classList.toggle('on-play',v==='play'||v==='licks'); document.body.classList.remove('show-top');
-  if(topWas && showTopFn && (v==='play'||v==='licks')) showTopFn(true,false);
+  // écran tactile : le bandeau est le même (flottant en haut) sur toutes les pages, donc il ne change jamais de place ;
+  // sur Communauté et Réglages il reste affiché en permanence
+  const pinTop=TOUCH && (v==='community'||v==='settings');
+  document.body.classList.toggle('on-play',v==='play'||v==='licks'||TOUCH); document.body.classList.remove('show-top');
+  if(pinTop && showTopFn) showTopFn(true,false,true);
+  else if(topWas && showTopFn && (v==='play'||v==='licks')) showTopFn(true,false);
+  if(TOUCH){ const tp=document.querySelector('.top'); if(tp) document.documentElement.style.setProperty('--top-h', tp.offsetHeight+'px'); }
   [['play','view-play','nav-play'],['licks','view-licks','nav-licks'],['community','view-community','nav-community'],['settings','view-settings','nav-settings']].forEach(([id,view,nav])=>{
     $(view).hidden=v!==id; if(v===id) $(nav).setAttribute('aria-current','page'); else $(nav).removeAttribute('aria-current'); });
   if(v==='play'){ renderPlay(); if(!paused) resetTimer(); }
@@ -1780,8 +1787,9 @@ if(TOUCH){
   // les onglets remontent tout seuls après 3 s sans toucher l'en-tête
   let topT=0;
   // pill=false : ne pas replacer la pastille d'un coup (changement de page : elle glisse déjà vers le nouvel onglet)
-  const showTop=(on,pill=true)=>{ document.body.classList.toggle('show-top',on); clearTimeout(topT);
-    if(on){ if(pill) setTimeout(()=>movePill(true),20); topT=setTimeout(()=>showTop(false),3000); } };
+  // pin=true : reste affiché (Communauté, Réglages), sans décompte
+  const showTop=(on,pill=true,pin=false)=>{ document.body.classList.toggle('show-top',on); clearTimeout(topT);
+    if(on){ if(pill) setTimeout(()=>movePill(true),20); if(!pin && (state.view==='play'||state.view==='licks')) topT=setTimeout(()=>showTop(false),3000); } };
   showTopFn=showTop;
   // glisser vers le bas = montrer les onglets (choix de l'utilisateur ; la page Jouer, elle, reste figée), vers le haut = les cacher
   document.addEventListener('touchstart',e=>{
