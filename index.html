@@ -633,7 +633,7 @@ div.card-open{cursor:default} div.card-open::after{content:none}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 189</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 190</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1887,8 +1887,8 @@ function renderList(){
     head.appendChild(folderActions(f,true));
     const box=$('list'); box.innerHTML='';
     const subs=f.virtual? [] : childFolders(f.id,fl);
-    // dans un dossier, on peut toujours créer un sous-dossier (carte « + » après les sous-dossiers)
-    const canAdd=!f.virtual;
+    // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
+    const canAdd=!f.virtual && !folderLicks(f.id).length;
     if((subs.length||canAdd) && folderLicks(f.id).length) cardLabel('Sous-dossiers', box);
     renderFolders(subs, box);
     if(canAdd) addCard(box, f.id);
