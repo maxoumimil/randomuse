@@ -735,7 +735,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 205</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 206</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1741,7 +1741,10 @@ function go(v){
   // en quittant Jouer, le changement automatique se met en pause (on relance avec ▶ au retour)
   if(state.view==='play' && v!=='play' && !paused && config.interval){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
   state.view=v; document.body.dataset.view=v; playLock();
+  // onglets affichés et on change de page (Jouer ↔ Mes licks) : ils restent, et les 3 s repartent de zéro
+  const topWas=document.body.classList.contains('show-top');
   document.body.classList.toggle('on-play',v==='play'||v==='licks'); document.body.classList.remove('show-top');
+  if(topWas && showTopFn && (v==='play'||v==='licks')) showTopFn(true);
   [['play','view-play','nav-play'],['licks','view-licks','nav-licks'],['community','view-community','nav-community'],['settings','view-settings','nav-settings']].forEach(([id,view,nav])=>{
     $(view).hidden=v!==id; if(v===id) $(nav).setAttribute('aria-current','page'); else $(nav).removeAttribute('aria-current'); });
   if(v==='play'){ renderPlay(); if(!paused) resetTimer(); }
@@ -1752,6 +1755,7 @@ function go(v){
 /* téléphone, page Jouer : page figée et centrée (voir html.play-lock dans le CSS) */
 // téléphone = écran tactile dont l'écran OU la fenêtre est étroit (certains téléphones annoncent une fenêtre plus large que l'écran)
 const phoneLike=()=>TOUCH && (Math.min(screen.width, screen.height)<=600 || innerWidth<=820);
+let showTopFn=null;   // montre / cache les onglets (écran tactile), défini plus bas
 function playLock(){ document.documentElement.classList.toggle('play-lock', phoneLike() && state.view==='play'); diagUpd(); }
 /* petite ligne d'infos dans Réglages (pour comprendre ce que le téléphone annonce) */
 function diagUpd(){ const d=document.getElementById('app-diag'); if(!d) return; const vv=window.visualViewport;
@@ -1777,6 +1781,7 @@ if(TOUCH){
   let topT=0;
   const showTop=on=>{ document.body.classList.toggle('show-top',on); clearTimeout(topT);
     if(on){ setTimeout(()=>movePill(true),20); topT=setTimeout(()=>showTop(false),3000); } };
+  showTopFn=showTop;
   // glisser vers le bas = montrer les onglets (choix de l'utilisateur ; la page Jouer, elle, reste figée), vers le haut = les cacher
   document.addEventListener('touchstart',e=>{
     if((state.view!=='play'&&state.view!=='licks') || e.touches.length!==1){ sy=null; return; }
