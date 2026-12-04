@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -765,7 +765,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 221</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 222</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1905,33 +1905,54 @@ if(TOUCH){
   const PAGES=[['play','nav-play','view-play'],['licks','nav-licks','view-licks'],['community','nav-community','view-community'],['settings','nav-settings','view-settings']];
   // v221 : PROGRESSIF — la page suit les doigts (et la pastille verte avance entre les onglets) ;
   // on lâche après un quart d'écran (ou un geste rapide) = la page change, sinon elle revient en place
-  let t2=null, t2busy=false; const mid=e=>({x:(e.touches[0].clientX+e.touches[1].clientX)/2, y:(e.touches[0].clientY+e.touches[1].clientY)/2});
+  // v222 : FLUIDE — positions des onglets lues UNE fois au début, page mise sur sa propre couche (will-change),
+  // une seule mise à jour par image (requestAnimationFrame), animations de départ/arrivée faites par la carte graphique (WAAPI),
+  // et la nouvelle page est dessinée pendant qu'elle est invisible, son arrivée ne démarre qu'ensuite
+  let t2=null, t2busy=false, t2raf=0; const mid=e=>({x:(e.touches[0].clientX+e.touches[1].clientX)/2, y:(e.touches[0].clientY+e.touches[1].clientY)/2});
   const pill=()=>document.querySelector('.nav-pill');
-  const pillAt=(i,j,p)=>{ const P=pill(), a=$(PAGES[i][1]), b=j!=null&&$(PAGES[j][1]); if(!P||!a) return;
-    const L=b? a.offsetLeft+(b.offsetLeft-a.offsetLeft)*p : a.offsetLeft, W=b? a.offsetWidth+(b.offsetWidth-a.offsetWidth)*p : a.offsetWidth;
-    P.style.transition='none'; P.style.width=W+'px'; P.style.transform='translateX('+L+'px)'; };
-  const t2drag=dx=>{ const g=t2, W=innerWidth, dir=dx<0?1:-1, j=g.i+dir, has=j>=0&&j<PAGES.length;
+  const EASE='cubic-bezier(.2,.8,.2,1)';
+  const tabBox=k=>{ const b=$(PAGES[k][1]); return b? {l:b.offsetLeft, w:b.offsetWidth} : null; };
+  const t2paint=()=>{ t2raf=0; const g=t2; if(!g||!g.on) return;
+    const dx=g.dx, W=g.W, dir=dx<0?1:-1, j=g.i+dir, has=j>=0&&j<PAGES.length;
     const x=has? dx : dx*0.22;                       // au bout : résistance (effet élastique)
-    g.v.style.transition='none'; g.v.style.transform='translateX('+x+'px)';
-    g.v.style.opacity=has? String(1-Math.min(.55,Math.abs(dx)/W*.8)) : '';
-    pillAt(g.i, has?j:null, Math.min(1,Math.abs(dx)/(W*.5))); };
-  const t2end=()=>{ const g=t2; t2=null; if(!g||!g.on) return;
-    const W=innerWidth, dx=g.dx, dir=dx<0?1:-1, j=g.i+dir, has=j>=0&&j<PAGES.length, v=g.v;
+    g.v.style.transform='translate3d('+x+'px,0,0)';
+    g.v.style.opacity=has? String(1-Math.min(.55,Math.abs(dx)/W*.8)) : '1';
+    if(g.P && g.a){ const b=has? g.tabs[j] : null, p=Math.min(1,Math.abs(dx)/(W*.5));
+      const l=b? g.a.l+(b.l-g.a.l)*p : g.a.l, w=b? g.a.w+(b.w-g.a.w)*p : g.a.w;
+      g.P.style.width=w+'px'; g.P.style.transform='translateX('+l+'px)'; } };
+  const t2begin=g=>{ g.W=innerWidth; g.P=pill(); g.tabs=PAGES.map((_,k)=>tabBox(k)); g.a=g.tabs[g.i];
+    if(g.P) g.P.style.transition='none';
+    g.v.style.transition='none'; g.v.style.willChange='transform, opacity'; };
+  const t2clear=v=>{ v.style.transform=''; v.style.opacity=''; v.style.transition=''; v.style.willChange=''; };
+  const t2end=()=>{ const g=t2; t2=null; if(t2raf){ cancelAnimationFrame(t2raf); t2raf=0; } if(!g||!g.on) return;
+    const W=g.W, dx=g.dx, dir=dx<0?1:-1, j=g.i+dir, has=j>=0&&j<PAGES.length, v=g.v, P=g.P;
     const fast=Math.abs(g.vx)>0.45 && Math.sign(g.vx)===Math.sign(dx) && Math.abs(dx)>30;
-    const P=pill();
+    const curX=has? dx : dx*0.22, curO=has? 1-Math.min(.55,Math.abs(dx)/W*.8) : 1;
     if(has && (Math.abs(dx)>W*.25 || fast)){
-      // la page finit de partir du côté du geste, puis la nouvelle arrive de l'autre côté
-      t2busy=true; v.style.transition='transform .16s ease-in, opacity .16s ease-in';
-      v.style.transform='translateX('+(-dir*W*.6)+'px)'; v.style.opacity='0';
-      setTimeout(()=>{ if(P) P.style.transition='';
-        $(PAGES[j][1]).click();
-        v.style.transition=''; v.style.transform=''; v.style.opacity='';
-        const n=$(PAGES[j][2]); if(n&&n.animate) n.animate([{transform:'translateX('+(dir*W*.35)+'px)',opacity:0},{transform:'none',opacity:1}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
-        showTop(true,false); t2busy=false; },160);
+      // la page finit de partir du côté du geste (animation sur la carte graphique)
+      t2busy=true;
+      const out=v.animate([{transform:'translate3d('+curX+'px,0,0)',opacity:curO},{transform:'translate3d('+(-dir*W*.6)+'px,0,0)',opacity:0}],{duration:150,easing:'ease-in',fill:'forwards'});
+      let done=false; const next=()=>{ if(done) return; done=true;
+        const n=$(PAGES[j][2]);
+        if(P) P.style.transition='';
+        $(PAGES[j][1]).click();                       // dessine la nouvelle page (peut prendre un peu de temps)…
+        out.cancel(); t2clear(v);
+        if(n){ n.style.opacity='0'; n.style.willChange='transform, opacity'; }
+        showTop(true,false);
+        // …et son arrivée ne commence qu'une fois ce dessin affiché, pour ne pas perdre d'images
+        // (secours si les images ne viennent pas : on démarre quand même après 90 ms)
+        let go2=false; const arrive=()=>{ if(go2) return; go2=true;
+          if(!n){ t2busy=false; return; }
+          const a=n.animate([{transform:'translate3d('+(dir*W*.35)+'px,0,0)',opacity:0},{transform:'translate3d(0,0,0)',opacity:1}],{duration:260,easing:EASE});
+          n.style.opacity='';
+          const fin=()=>{ n.style.willChange=''; t2busy=false; }; a.onfinish=fin; setTimeout(fin,320); };
+        requestAnimationFrame(()=>requestAnimationFrame(arrive)); setTimeout(arrive,90); };
+      out.onfinish=next; setTimeout(next,190);
     } else {
       // pas assez loin : retour en place
-      v.style.transition='transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s'; v.style.transform=''; v.style.opacity='';
-      setTimeout(()=>{ v.style.transition=''; },240);
+      const back=v.animate([{transform:'translate3d('+curX+'px,0,0)',opacity:curO},{transform:'translate3d(0,0,0)',opacity:1}],{duration:220,easing:EASE});
+      t2clear(v); v.style.willChange='transform, opacity';
+      const fin=()=>{ v.style.willChange=''; }; back.onfinish=fin; setTimeout(fin,280);
       if(P) P.style.transition=''; movePill(); showTop(true,false);
     }
   };
@@ -1945,9 +1966,9 @@ if(TOUCH){
     if(e.cancelable) e.preventDefault();   // pas de zoom du navigateur pendant le geste à deux doigts
     const m=mid(e), dx=m.x-t2.x, dy=m.y-t2.y, now=performance.now();
     if(!t2.on){ if(Math.abs(dx)<12 || Math.abs(dx)<Math.abs(dy)*1.2) return;
-      t2.on=true; t2.x=m.x; showTop(true,false,true); }   // le geste commence : onglets affichés (sans décompte) pendant le glissement
+      t2.on=true; t2.x=m.x; t2begin(t2); showTop(true,false,true); }   // le geste commence : onglets affichés (sans décompte) pendant le glissement
     const d=m.x-t2.x, dt=now-t2.lt; if(dt>0) t2.vx=t2.vx*.5+((m.x-t2.lx)/dt)*.5; t2.lx=m.x; t2.lt=now;
-    t2.dx=d; t2drag(d);
+    t2.dx=d; if(!t2raf) t2raf=requestAnimationFrame(t2paint);
   },{passive:false});
   // un doigt se lève = fin du geste
   document.addEventListener('touchend',e=>{ if(t2 && e.touches.length<2) t2end(); },{passive:true});
