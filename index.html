@@ -591,12 +591,16 @@ html.play-lock #pie-wrap{position:absolute; left:0; right:0; top:calc(100% + 14p
 html.play-lock .metro-pop{touch-action:auto}
 /* téléphone en PAYSAGE (html.land) : portée à gauche, cercle à droite, côte à côte ; barre de boutons centrée en bas */
 html.play-lock.land #view-play{padding:6px max(20px, env(safe-area-inset-right, 0px)) 6px max(20px, env(safe-area-inset-left, 0px))}
-html.play-lock.land .play-row{flex-direction:row; align-items:center; justify-content:center; gap:22px}
-html.play-lock.land .play-main{flex:1 1 auto; width:auto; max-width:620px; margin:0; gap:10px}
+/* la portée garde son bord gauche fixe : quand le cercle arrive, elle rétrécit seulement par la droite */
+html.play-lock.land .play-row{flex-direction:row; align-items:center; justify-content:flex-start; gap:22px}
+html.play-lock.land .play-main{flex:1 1 0; width:auto; max-width:none; margin:0; gap:10px}
 html.play-lock.land .lick-title{min-height:34px}
 html.play-lock.land .lick-title h2{font-size:24px}
+/* pendant que le cadre change de largeur, la portée se réduit avec lui au lieu de déborder */
+html.play-lock.land #score>svg{max-width:100%}
 html.play-lock.land .score{height:clamp(110px, calc(var(--vh0,100vh) - 175px), 176px)}
-html.play-lock.land #pie-wrap{position:static; flex:none; width:auto !important; padding:0}
+/* cercle centré sur le cadre de la portée : on compense le titre au-dessus (34px + 10px d'écart) */
+html.play-lock.land #pie-wrap{position:static; flex:none; width:auto !important; padding:44px 0 0}
 html.play-lock.land .pie-cell{width:auto !important}
 html.play-lock.land #pie{width:clamp(140px, calc(var(--vh0,100vh) - 130px), 230px)}
 html.play-lock.land .play-btns{left:50%; right:auto; width:min(560px, calc(100% - 16px)); transform:translate(-50%,-100%)}
@@ -751,7 +755,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 212</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 213</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1496,7 +1500,7 @@ function drawPie(){
   wrap.getAnimations && wrap.getAnimations({subtree:true}).forEach(a=>{ if(!(typeof CSSTransition!=='undefined' && a instanceof CSSTransition)) a.cancel(); });
   // côte à côte : on anime la largeur du camembert, la feuille (flex:1) glisse pour occuper la place
   const rowEl=wrap.parentElement, cs=rowEl&&getComputedStyle(rowEl), row=!!cs&&cs.flexDirection==='row', gap=row?(parseFloat(cs.columnGap)||0):0;
-  const PIE_MS=450, PIE_EASE='cubic-bezier(.4,0,.2,1)';
+  const PIE_MS=document.documentElement.classList.contains('land')?280:450, PIE_EASE='cubic-bezier(.4,0,.2,1)';
   // seul le bouton camembert décide, en mode portée comme en mode courbe
   const pieOff=()=>state.hidePie;
   if(pieOff()){
