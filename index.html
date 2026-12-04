@@ -423,6 +423,17 @@ button.crumb:hover{background:var(--green-soft)}
 /* grille de cartes : dossiers et licks */
 .cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:10px}
 .cards>.empty,.cards>.cards-label{grid-column:1/-1}
+/* v223 : Mes licks en PAGES sur écran tactile (glisser un doigt vers le haut = page suivante), numéros de page dessous */
+#list{position:relative}
+#list-vp.paged{overflow:hidden; margin:0 -6px; touch-action:none}
+#list.paged{display:block; will-change:transform}
+#list.paged>.lpage{height:var(--pg-h); overflow:hidden; padding:4px 6px; align-content:start}
+html.pg-lock, html.pg-lock body{overflow:hidden}
+#pg-nums{display:flex; justify-content:center; gap:8px; padding-top:4px}
+#pg-nums[hidden]{display:none}
+#pg-nums button{min-width:34px; height:34px; padding:0 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface);
+  color:var(--muted); font-weight:700; font-size:14px; transition:background .25s, color .25s, border-color .25s, transform .25s}
+#pg-nums button[aria-current="true"]{background:var(--green); border-color:var(--green); color:#fff; transform:scale(1.1)}
 .cards-label{margin:6px 0 -4px 4px}
 .cards>.cards-label:first-child{margin-top:0}
 .card{position:relative; display:flex; flex-direction:column; min-height:118px; padding:11px 12px 9px; border-radius:14px;
@@ -765,7 +776,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 222</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 223</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -778,7 +789,8 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
       </div>
       <p style="margin:0;color:var(--muted)" id="fold-help"></p>
       <div class="chips" id="fold-tools"><button class="disp-btn" id="write-in" aria-label="Écrire un lick" title="Écrire un lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.25V20h2.75L17.8 8.94l-2.75-2.75zM20.7 6.04a1 1 0 0 0 0-1.41l-1.34-1.34a1 1 0 0 0-1.41 0l-1.13 1.13 2.75 2.75z" fill="currentColor"/></svg></button><button class="disp-btn" id="sel-toggle" aria-pressed="false" aria-label="Tout cocher" title="Tout cocher"></button></div>
-      <div class="cards" id="list"></div>
+      <div id="list-vp"><div class="cards" id="list"></div></div>
+      <div id="pg-nums" hidden></div>
     </section>
 
     <section class="group" id="editor-sec">
@@ -1824,6 +1836,7 @@ function go(v){
   // en quittant Jouer, le changement automatique se met en pause (on relance avec ▶ au retour)
   if(state.view==='play' && v!=='play' && !paused && config.interval){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
   state.view=v; document.body.dataset.view=v; playLock();
+  if(v!=='licks') document.documentElement.classList.remove('pg-lock');
   // onglets affichés et on change de page (Jouer ↔ Mes licks) : ils restent, et les 3 s repartent de zéro
   const topWas=document.body.classList.contains('show-top');
   // écran tactile : le bandeau est le même (flottant en haut) sur toutes les pages, donc il ne change jamais de place ;
@@ -1881,7 +1894,7 @@ if(TOUCH){
     sy=e.touches[0].clientY; sx=e.touches[0].clientX;
   },{passive:true});
   document.addEventListener('touchmove',e=>{
-    if(sy===null) return;
+    if(sy===null || pgOwns()) return;   // le doigt tourne les pages de Mes licks : pas les onglets
     const dy=e.touches[0].clientY-sy, dx=e.touches[0].clientX-sx;
     if(Math.abs(dy)<45 || Math.abs(dy)<Math.abs(dx)*1.3) return;
     const shown=document.body.classList.contains('show-top');
@@ -2249,6 +2262,86 @@ function renderList(){
     renderFolders(top, box);
     addCard(box, null);
   }
+  pageList();
+}
+/* ---------- Mes licks en pages (écran tactile, éditeur fermé) ----------
+   les cartes sont rangées en pages de la hauteur de l'écran ; glisser UN doigt vers le haut / le bas = page suivante / précédente,
+   la page suit le doigt ; numéros de page en dessous (touchables). Sur ordinateur : liste normale. */
+let pg=0, pgN=1, pgH=0, pgFolder, pgDrag=null, pgRaf=0, pgNoClick=0;
+function pgOwns(){ return !!(pgDrag && pgDrag.on); }
+function pagerOn(){ return TOUCH && state.view==='licks' && $('editor-sec').hidden; }
+function pageList(){
+  const vp=$('list-vp'), box=$('list'), nums=$('pg-nums');
+  if(state.folder!==pgFolder){ pg=0; pgFolder=state.folder; }
+  pgDrag=null; vp.classList.remove('paged'); box.classList.remove('paged'); box.style.transform=''; box.style.transition=''; vp.style.height='';
+  const off=()=>{ nums.hidden=true; pgN=1; document.documentElement.classList.remove('pg-lock'); };
+  if(!pagerOn()) return off();
+  const top=vp.getBoundingClientRect().top+scrollY;
+  const vh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight;
+  const H=Math.max(150, Math.floor(vh-top-56));          // 56 = numéros de page + petite marge en bas
+  if(box.offsetHeight<=H) return off();                   // tout tient sur un écran : pas de pages
+  // rangées de cartes (même hauteur dans la grille), puis pages = rangées qui tiennent dans H
+  const rows=[];
+  [...box.children].forEach(k=>{ const t=k.offsetTop; let r=rows.find(r=>Math.abs(r.t-t)<3);
+    if(!r){ r={t, b:0, els:[], label:true}; rows.push(r); } r.els.push(k); r.b=Math.max(r.b, t+k.offsetHeight);
+    if(!k.classList.contains('cards-label')) r.label=false; });
+  rows.sort((a,b)=>a.t-b.t);
+  const pages=[]; let cur=null;
+  rows.forEach(r=>{
+    if(!cur || r.b-cur.t>H-10){
+      const nx={t:r.t, rows:[]};
+      // un titre (« Licks ») tout seul en bas de page passe sur la page suivante
+      if(cur && cur.rows.length>1 && cur.rows[cur.rows.length-1].label){ const lb=cur.rows.pop(); nx.t=lb.t; nx.rows.push(lb); }
+      cur=nx; pages.push(cur); }
+    cur.rows.push(r); });
+  pgH=H; pgN=pages.length; pg=Math.min(pg, pgN-1);
+  vp.classList.add('paged'); box.classList.add('paged'); vp.style.height=H+'px'; box.style.setProperty('--pg-h', H+'px');
+  pages.forEach(p=>{ const d=document.createElement('div'); d.className='cards lpage'; p.rows.forEach(r=>r.els.forEach(e=>d.appendChild(e))); box.appendChild(d); });
+  document.documentElement.classList.add('pg-lock'); scrollTo(0,0);
+  nums.innerHTML='';
+  for(let i=0;i<pgN;i++){ const b=document.createElement('button'); b.textContent=i+1; b.setAttribute('aria-label','Page '+(i+1)); b.onclick=()=>pgSet(i,true); nums.appendChild(b); }
+  nums.hidden=false; pgSet(pg,false);
+}
+function pgSet(i, anim){
+  pg=Math.max(0, Math.min(pgN-1, i)); const box=$('list');
+  box.style.transition=anim? 'transform .34s cubic-bezier(.2,.8,.2,1)' : 'none';
+  box.style.transform='translate3d(0,'+(-pg*pgH)+'px,0)';
+  [...$('pg-nums').children].forEach((b,k)=>b.setAttribute('aria-current', k===pg? 'true':'false'));
+}
+if(TOUCH){
+  const vp=$('list-vp');
+  const paint=()=>{ pgRaf=0; const g=pgDrag; if(!g||!g.on) return; let d=g.dy;
+    if((pg===0 && d>0) || (pg===pgN-1 && d<0)) d*=0.25;      // au bout : effet élastique
+    $('list').style.transform='translate3d(0,'+(-pg*pgH+d)+'px,0)'; };
+  const end=cancel=>{ const g=pgDrag; pgDrag=null; if(pgRaf){ cancelAnimationFrame(pgRaf); pgRaf=0; } if(!g||!g.on) return;
+    pgNoClick=performance.now();
+    let i=pg; if(!cancel){ const fast=Math.abs(g.vy)>0.4 && Math.sign(g.vy)===Math.sign(g.dy) && Math.abs(g.dy)>25;
+      if(Math.abs(g.dy)>pgH*0.2 || fast) i=pg+(g.dy<0?1:-1); }
+    pgSet(i,true); };
+  vp.addEventListener('touchstart',e=>{
+    if(!vp.classList.contains('paged')) return;
+    if(e.touches.length!==1){ end(true); return; }
+    if(e.target.closest && e.target.closest('input, textarea, select, .card-confirm')) return;
+    const t=e.touches[0]; pgDrag={x:t.clientX, y:t.clientY, dy:0, vy:0, ly:t.clientY, lt:performance.now(), on:false};
+  },{passive:true});
+  vp.addEventListener('touchmove',e=>{
+    const g=pgDrag; if(!g) return;
+    if(e.touches.length!==1 || (lp && lp.on)){ end(true); return; }   // 2e doigt, ou aperçu d'un lick ouvert : on laisse faire
+    const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y, now=performance.now();
+    if(!g.on){
+      if(Math.abs(dy)<10) return;
+      if(Math.abs(dx)>Math.abs(dy)){ pgDrag=null; return; }
+      if(dy>0 && pg===0){ pgDrag=null; return; }              // 1re page, vers le bas : ça montre les onglets (comme avant)
+      g.on=true; g.y=t.clientY; $('list').style.transition='none'; }
+    if(e.cancelable) e.preventDefault();
+    const d=t.clientY-g.y, dt=now-g.lt; if(dt>0) g.vy=g.vy*.5+((t.clientY-g.ly)/dt)*.5; g.ly=t.clientY; g.lt=now;
+    g.dy=d; if(!pgRaf) pgRaf=requestAnimationFrame(paint);
+  },{passive:false});
+  vp.addEventListener('touchend',e=>{ if(e.touches.length===0) end(false); },{passive:true});
+  vp.addEventListener('touchcancel',()=>end(true),{passive:true});
+  // après un glissement, le doigt levé ne doit pas cocher / ouvrir la carte dessous
+  vp.addEventListener('click',e=>{ if(performance.now()-pgNoClick<350){ e.preventDefault(); e.stopPropagation(); } },true);
+  let rzT=0; addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(state.view==='licks' && $('list-vp').classList.contains('paged')) renderList(); },200); });
 }
 /* ---------- présentation en cartes (dossiers et licks) ---------- */
 const ICO_NOTE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.2V5.6l11-2.1v12.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.4" cy="18.3" rx="2.9" ry="2.3" fill="currentColor"/><ellipse cx="17.4" cy="15.8" rx="2.9" ry="2.3" fill="currentColor"/></svg>';
