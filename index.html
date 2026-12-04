@@ -755,7 +755,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 214</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 215</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1322,15 +1322,16 @@ function landPie(){
   }
   const dx=(t0.left+t0.width/2)-(t1.left+t1.width/2);
   if(Math.abs(dx)>.5) anims.push(ttl.animate([{transform:'translateX('+dx+'px)'},{transform:'none'}],{duration:D,easing:E}));
-  wrap.style.willChange='transform,opacity';
-  const off={opacity:0, transform:'translateX(28px) scale(.86)'}, on={opacity:1, transform:'none'};
+  // le cercle apparaît en ZOOM depuis son centre (choix de l'utilisateur), et repart en dézoomant
+  wrap.style.willChange='transform,opacity'; wrap.style.transformOrigin='50% calc(50% + 22px)';
+  const off={opacity:0, transform:'scale(.15)'}, on={opacity:1, transform:'none'};
   if(show) anims.push(wrap.animate([off,on],{duration:D,easing:'cubic-bezier(.2,.8,.2,1)'}));
   else if(pr) anims.push(wrap.animate([on,off],{duration:D-60,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}));
   let done=false;
   const end=landPieEnd=()=>{ if(done) return; done=true; landPieEnd=null; clearTimeout(tm);
     anims.forEach(a=>{ try{ a.cancel(); }catch(_){} });
     [sheet,inner,lb,cm].forEach(el=>{ el.style.transformOrigin=''; el.style.willChange=''; });
-    sheet.style.overflow=''; wrap.style.willChange='';
+    sheet.style.overflow=''; wrap.style.willChange=''; wrap.style.transformOrigin='';
     if(pr){ ['position','left','top','width','margin'].forEach(p=>wrap.style[p]=''); if(state.hidePie) wrap.hidden=true; }
     metroPlace(); };
   const tm=setTimeout(end, D+60); // fin (secours si l'animation ne signale pas sa fin)
