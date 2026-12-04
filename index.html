@@ -426,8 +426,9 @@ button.crumb:hover{background:var(--green-soft)}
 /* v223 : Mes licks en PAGES sur écran tactile (glisser un doigt vers le haut = page suivante), numéros de page dessous */
 #list{position:relative}
 #list-vp.paged{overflow:hidden; margin:0 -6px; touch-action:none}
-#list.paged{display:block; will-change:transform}
-#list.paged>.lpage{height:var(--pg-h); overflow:hidden; padding:4px 6px; align-content:start}
+/* v224 : pages côte à côte, on les tourne à l'HORIZONTALE (glisser vers la gauche = page suivante) */
+#list.paged{display:flex; flex-wrap:nowrap; gap:0; will-change:transform}
+#list.paged>.lpage{flex:0 0 100%; min-width:0; height:var(--pg-h); overflow:hidden; padding:4px 6px; align-content:start}
 html.pg-lock, html.pg-lock body{overflow:hidden}
 #pg-nums{display:flex; justify-content:center; gap:8px; padding-top:4px}
 #pg-nums[hidden]{display:none}
@@ -776,7 +777,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 223</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 224</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2305,37 +2306,37 @@ function pageList(){
 function pgSet(i, anim){
   pg=Math.max(0, Math.min(pgN-1, i)); const box=$('list');
   box.style.transition=anim? 'transform .34s cubic-bezier(.2,.8,.2,1)' : 'none';
-  box.style.transform='translate3d(0,'+(-pg*pgH)+'px,0)';
+  box.style.transform='translate3d('+(-pg*100)+'%,0,0)';
   [...$('pg-nums').children].forEach((b,k)=>b.setAttribute('aria-current', k===pg? 'true':'false'));
 }
 if(TOUCH){
   const vp=$('list-vp');
-  const paint=()=>{ pgRaf=0; const g=pgDrag; if(!g||!g.on) return; let d=g.dy;
+  // v224 : à l'horizontale — la page suit le doigt vers la gauche (suivante) ou la droite (précédente)
+  const paint=()=>{ pgRaf=0; const g=pgDrag; if(!g||!g.on) return; let d=g.dx;
     if((pg===0 && d>0) || (pg===pgN-1 && d<0)) d*=0.25;      // au bout : effet élastique
-    $('list').style.transform='translate3d(0,'+(-pg*pgH+d)+'px,0)'; };
+    $('list').style.transform='translate3d(calc('+(-pg*100)+'% + '+d+'px),0,0)'; };
   const end=cancel=>{ const g=pgDrag; pgDrag=null; if(pgRaf){ cancelAnimationFrame(pgRaf); pgRaf=0; } if(!g||!g.on) return;
     pgNoClick=performance.now();
-    let i=pg; if(!cancel){ const fast=Math.abs(g.vy)>0.4 && Math.sign(g.vy)===Math.sign(g.dy) && Math.abs(g.dy)>25;
-      if(Math.abs(g.dy)>pgH*0.2 || fast) i=pg+(g.dy<0?1:-1); }
+    let i=pg; if(!cancel){ const W=$('list-vp').clientWidth||innerWidth, fast=Math.abs(g.vx)>0.4 && Math.sign(g.vx)===Math.sign(g.dx) && Math.abs(g.dx)>25;
+      if(Math.abs(g.dx)>W*0.2 || fast) i=pg+(g.dx<0?1:-1); }
     pgSet(i,true); };
   vp.addEventListener('touchstart',e=>{
     if(!vp.classList.contains('paged')) return;
     if(e.touches.length!==1){ end(true); return; }
     if(e.target.closest && e.target.closest('input, textarea, select, .card-confirm')) return;
-    const t=e.touches[0]; pgDrag={x:t.clientX, y:t.clientY, dy:0, vy:0, ly:t.clientY, lt:performance.now(), on:false};
+    const t=e.touches[0]; pgDrag={x:t.clientX, y:t.clientY, dx:0, vx:0, lx:t.clientX, lt:performance.now(), on:false};
   },{passive:true});
   vp.addEventListener('touchmove',e=>{
     const g=pgDrag; if(!g) return;
     if(e.touches.length!==1 || (lp && lp.on)){ end(true); return; }   // 2e doigt, ou aperçu d'un lick ouvert : on laisse faire
     const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y, now=performance.now();
     if(!g.on){
-      if(Math.abs(dy)<10) return;
-      if(Math.abs(dx)>Math.abs(dy)){ pgDrag=null; return; }
-      if(dy>0 && pg===0){ pgDrag=null; return; }              // 1re page, vers le bas : ça montre les onglets (comme avant)
-      g.on=true; g.y=t.clientY; $('list').style.transition='none'; }
+      if(Math.abs(dx)<10) return;
+      if(Math.abs(dy)>=Math.abs(dx)){ pgDrag=null; return; }   // geste vertical : onglets (bas / haut), comme avant
+      g.on=true; g.x=t.clientX; $('list').style.transition='none'; }
     if(e.cancelable) e.preventDefault();
-    const d=t.clientY-g.y, dt=now-g.lt; if(dt>0) g.vy=g.vy*.5+((t.clientY-g.ly)/dt)*.5; g.ly=t.clientY; g.lt=now;
-    g.dy=d; if(!pgRaf) pgRaf=requestAnimationFrame(paint);
+    const d=t.clientX-g.x, dt=now-g.lt; if(dt>0) g.vx=g.vx*.5+((t.clientX-g.lx)/dt)*.5; g.lx=t.clientX; g.lt=now;
+    g.dx=d; if(!pgRaf) pgRaf=requestAnimationFrame(paint);
   },{passive:false});
   vp.addEventListener('touchend',e=>{ if(e.touches.length===0) end(false); },{passive:true});
   vp.addEventListener('touchcancel',()=>end(true),{passive:true});
