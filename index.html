@@ -755,7 +755,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 213</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 214</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1283,12 +1283,58 @@ $('pie-btn').onclick=()=>{
   state.hidePie=!state.hidePie;
   try{ localStorage.setItem('gl-hidepie',state.hidePie?'1':'0'); }catch(_){}
   updatePieBtn();
+  // téléphone en paysage : animation fluide (uniquement des transformations, rien n'est recalculé pendant le mouvement)
+  { const de=document.documentElement; if(de.classList.contains('play-lock') && de.classList.contains('land')){ landPie(); return; } }
   // cercle SOUS la portée (téléphone) : la portée ne change pas de largeur, on ne la redessine pas et le son continue
   const rowEl=$('pie-wrap').parentElement, row=rowEl && getComputedStyle(rowEl).flexDirection==='row';
   if(!row){ pieFade=true; drawPie(); pieFade=false; metroPlace(); return; }
   stop(); pieFade=true; renderPlay(); pieFade=false;
 };
 updatePieBtn();
+/* téléphone en paysage : le cercle apparaît / disparaît à droite de la portée.
+   La mise en page passe d'un coup à l'état final (portée redessinée à sa nouvelle largeur), puis on ANIME seulement des
+   transformations : le cadre part de son ancienne largeur (scaleX depuis son bord gauche, qui ne bouge pas) et son contenu
+   est contre-étiré pour ne pas être déformé ; le cercle glisse en fondu. Rien n'est recalculé pendant l'animation. */
+let landPieEnd=null;
+function landPie(){
+  if(landPieEnd) landPieEnd();
+  const sheet=document.querySelector('#view-play .sheet'), wrap=$('pie-wrap'), ttl=$('lick-title'), row=wrap.parentElement;
+  const inner=sheet.querySelector('.score-wrap'), lb=$('listen-btn'), cm=$('check-msg');
+  const show=!state.hidePie, D=280, E='cubic-bezier(.4,0,.2,1)';
+  const r0=sheet.getBoundingClientRect(), t0=ttl.getBoundingClientRect();
+  // disparition : le cercle sort du flux (position absolue à sa place) pour rester visible pendant son fondu
+  let pr=null; if(!show && !wrap.hidden){ pr=wrap.getBoundingClientRect(); }
+  stop(); renderPlay();
+  if(pr){ const rr=row.getBoundingClientRect(); wrap.hidden=false;
+    Object.assign(wrap.style,{position:'absolute', left:(pr.left-rr.left)+'px', top:(pr.top-rr.top)+'px', width:pr.width+'px', margin:'0'}); }
+  const r1=sheet.getBoundingClientRect(), t1=ttl.getBoundingClientRect();
+  const s0=r1.width? r0.width/r1.width : 1;
+  const anims=[];
+  if(Math.abs(s0-1)>.005){
+    const N=12, S=[...Array(N+1)].map((_,i)=>s0+(1-s0)*i/N);
+    const lbr=lb.getBoundingClientRect(), c=r1.right-lbr.left; // distance du bouton d'écoute au bord droit
+    sheet.style.transformOrigin='0 50%'; sheet.style.overflow='hidden'; sheet.style.willChange='transform';
+    inner.style.transformOrigin='0 50%'; inner.style.willChange='transform'; lb.style.transformOrigin='0 50%'; cm.style.transformOrigin='0 50%';
+    anims.push(sheet.animate(S.map(s=>({transform:'scaleX('+s+')'})),{duration:D,easing:E}));
+    anims.push(inner.animate(S.map(s=>({transform:'scaleX('+(1/s)+')'})),{duration:D,easing:E}));
+    anims.push(cm.animate(S.map(s=>({transform:'scaleX('+(1/s)+')'})),{duration:D,easing:E}));
+    anims.push(lb.animate(S.map(s=>({transform:'translateX('+(c*(1-1/s))+'px) scaleX('+(1/s)+')'})),{duration:D,easing:E}));
+  }
+  const dx=(t0.left+t0.width/2)-(t1.left+t1.width/2);
+  if(Math.abs(dx)>.5) anims.push(ttl.animate([{transform:'translateX('+dx+'px)'},{transform:'none'}],{duration:D,easing:E}));
+  wrap.style.willChange='transform,opacity';
+  const off={opacity:0, transform:'translateX(28px) scale(.86)'}, on={opacity:1, transform:'none'};
+  if(show) anims.push(wrap.animate([off,on],{duration:D,easing:'cubic-bezier(.2,.8,.2,1)'}));
+  else if(pr) anims.push(wrap.animate([on,off],{duration:D-60,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}));
+  let done=false;
+  const end=landPieEnd=()=>{ if(done) return; done=true; landPieEnd=null; clearTimeout(tm);
+    anims.forEach(a=>{ try{ a.cancel(); }catch(_){} });
+    [sheet,inner,lb,cm].forEach(el=>{ el.style.transformOrigin=''; el.style.willChange=''; });
+    sheet.style.overflow=''; wrap.style.willChange='';
+    if(pr){ ['position','left','top','width','margin'].forEach(p=>wrap.style[p]=''); if(state.hidePie) wrap.hidden=true; }
+    metroPlace(); };
+  const tm=setTimeout(end, D+60); // fin (secours si l'animation ne signale pas sa fin)
+}
 $('disp-btn').onclick=()=>{
   state.display=state.display==='curve'?'staff':'curve';
   try{ localStorage.setItem('gl-display',state.display); }catch(_){}
