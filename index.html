@@ -296,7 +296,7 @@ h1 span{color:var(--green)}
 .score .ok, .score .ok *{fill:#F2B600 !important; stroke:#D9A200} /* note juste = jaune */
 .score .bad, .score .bad *{fill:#C62828 !important; stroke:#C62828}
 /* courbe : segments des notes, invisibles sauf au déchiffrage */
-.score path.cseg{fill:none; stroke:transparent; stroke-width:7; stroke-linecap:round}
+.score path.cseg{fill:none; stroke:transparent; stroke-width:9; stroke-linecap:round}
 .score path.cseg.ok{fill:none !important; stroke:#F2B600 !important}
 .score path.cseg.bad{fill:none !important; stroke:#C62828 !important}
 /* panneau du métronome : sort en zoomant sous le camembert (ou sous son bouton si le camembert est caché / écran étroit).
@@ -552,7 +552,7 @@ body[data-view="play"] .bg-fx{opacity:1}
 #score .vf-stavenote.on, #score .vf-stavenote.on *{fill:#1E8A4C !important; stroke:#1E8A4C}
 #score .vf-stavenote.on{filter:drop-shadow(0 0 4px rgba(43,190,105,.85)) drop-shadow(0 0 10px rgba(43,190,105,.45))}
 #score .vf-stavenote.on .vf-notehead{transform:scale(1.28)}
-#score path.cseg.on{fill:none !important; stroke:#7CF0AE !important; stroke-width:9; filter:drop-shadow(0 0 6px rgba(43,190,105,.9))}
+#score path.cseg.on{fill:none !important; stroke:#7CF0AE !important; stroke-width:11; filter:drop-shadow(0 0 6px rgba(43,190,105,.9))}
 /* 4. courbe : point lumineux qui suit la lecture */
 #score .cdot{fill:#fff; stroke:#1E8A4C; stroke-width:3; filter:drop-shadow(0 0 5px rgba(43,190,105,.95)) drop-shadow(0 0 12px rgba(43,190,105,.6)); transition:opacity .15s}
 #score .cdot.off{opacity:0}
@@ -765,7 +765,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 218</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 219</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1407,7 +1407,7 @@ function curveMorph(){
   const real=[...svg.querySelectorAll('path')]; real.forEach(p=>p.style.opacity='0');
   const NS='http://www.w3.org/2000/svg';
   const line=document.createElementNS(NS,'path'); line.dataset.morph='1';
-  for(const [a,v] of Object.entries({fill:'none',stroke:'url(#cgrad)','stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'})) line.setAttribute(a,v);
+  for(const [a,v] of Object.entries({fill:'none',stroke:'url(#cgrad)','stroke-width':CW,'stroke-linecap':'round','stroke-linejoin':'round'})) line.setAttribute(a,v);
   svg.appendChild(line);
   const token=++morphToken, t0=performance.now(), D=1000;
   function frame(now){
@@ -1444,11 +1444,13 @@ function spanPts(P){
   out[0].y=P[0].y; out[MORPH_N].y=P[P.length-1].y;
   return out;
 }
+const CW=8; // épaisseur du trait de la courbe
 function drawCurve(box, lick, keyId){
   box.innerHTML='';
   const k=keyObj(keyId), evs=events(lick,k), notes=evs.filter(e=>e.midi!==null);
   if(!notes.length){ box.innerHTML='<div class="score-msg">Ce lick ne contient que des silences.</div>'; return []; }
-  const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, L=18, R=18, T=9, B=9;
+  const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, L=12, R=12, T=9, B=9;
+  const CR=15; // demi-largeur maximale de l'arrondi entre deux notes (angles plus doux)
   const allM=notes.flatMap(e=>[e.midi].concat(e.xs.map(y=>y.midi)));   // notes des accords comprises
   // la courbe occupe le plus de place possible : marge d'un demi-ton seulement, écart minimum de 10 demi-tons (un lick très plat ne devient pas énorme)
   let lo=Math.min(...allM)-.4, hi=Math.max(...allM)+.4;
@@ -1475,7 +1477,7 @@ function drawCurve(box, lick, keyId){
   if(g.length) groups.push(g);
   const f=v=>v.toFixed(1);
   groups.forEach(ns=>{
-    const tw=i=>Math.min(10,(ns[i].x1-ns[i].x0)*0.36); // demi-largeur de l'arrondi entre deux notes
+    const tw=i=>Math.min(CR,(ns[i].x1-ns[i].x0)*0.42); // demi-largeur de l'arrondi entre deux notes
     let d='M'+f(ns[0].x0+3)+','+f(ns[0].y);
     ns.forEach((n,i)=>{
       const nx=ns[i+1];
@@ -1483,16 +1485,16 @@ function drawCurve(box, lick, keyId){
       const a=Math.min(tw(i),tw(i+1));
       d+=' L'+f(n.x1-a)+','+f(n.y)+' C'+f(n.x1)+','+f(n.y)+' '+f(n.x1)+','+f(nx.y)+' '+f(n.x1+a)+','+f(nx.y);
     });
-    el('path',{d,fill:'none',stroke:'url(#cgrad)','stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'});
+    el('path',{d,fill:'none',stroke:'url(#cgrad)','stroke-width':CW,'stroke-linecap':'round','stroke-linejoin':'round'});
   });
   // accords : les autres notes = paliers parallèles à leur hauteur, pendant la durée de l'accord
   const xd=e=>e.xs.map(y=>'M'+f(X(e.pos)+3)+','+f(Y(y.midi))+' L'+f(X(e.pos+e.d)-3)+','+f(Y(y.midi))).join(' ');
-  evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'url(#cgrad)','stroke-width':6,'stroke-linecap':'round'}); });
+  evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'url(#cgrad)','stroke-width':CW,'stroke-linecap':'round'}); });
   // les mêmes courbes en points calculés directement (pour la transformation d'une courbe à l'autre) :
   // bien plus rapide que de les relire dans le dessin, qui figeait l'écran un instant au changement de lick
   const cpts=[];
   groups.forEach((ns,k)=>{
-    const tw=i=>Math.min(10,(ns[i].x1-ns[i].x0)*0.36);
+    const tw=i=>Math.min(CR,(ns[i].x1-ns[i].x0)*0.42);
     cpts.push({x:ns[0].x0+3, y:ns[0].y, k});
     ns.forEach((n,i)=>{
       const nx=ns[i+1];
@@ -1509,7 +1511,7 @@ function drawCurve(box, lick, keyId){
   // la transition arrondie qui vient de la note précédente + le palier de la note, donc le trait se remplit sans trou
   const segs=evs.map(()=>null);
   groups.forEach(ns=>{
-    const tw=i=>Math.min(10,(ns[i].x1-ns[i].x0)*0.36); // demi-largeur de l'arrondi entre deux notes
+    const tw=i=>Math.min(CR,(ns[i].x1-ns[i].x0)*0.42); // demi-largeur de l'arrondi entre deux notes
     ns.forEach((n,i)=>{
       const pv=ns[i-1], nx=ns[i+1];
       let d;
