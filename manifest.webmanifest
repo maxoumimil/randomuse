@@ -1,13 +1,13 @@
-{
+﻿{
   "name": "RandoMuse",
   "short_name": "RandoMuse",
-  "description": "Travaille tes licks dans toutes les tonalités.",
+  "description": "Travaille tes licks dans toutes les tonalitÃ©s.",
   "lang": "fr",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#ECF0EE",
   "theme_color": "#ECF0EE",
   "icons": [

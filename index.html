@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -37,7 +37,10 @@
   var de=document.documentElement;
   // (sur écran tactile, seul le doigt qui se LÈVE autorise le plein écran : pointerup / touchend / click, pas pointerdown)
   if(de.requestFullscreen && window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches){
-    var goFs=function(){ if(!document.fullscreenElement) de.requestFullscreen({navigationUI:'hide'}).catch(function(){}); };
+    // téléphone : l'appli reste toujours en PAYSAGE (le verrou ne marche qu'en plein écran)
+    var land=function(){ try{ if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){}); }catch(_){} };
+    var goFs=function(){ if(!document.fullscreenElement) de.requestFullscreen({navigationUI:'hide'}).then(land).catch(function(){}); else land(); };
+    if(document.fullscreenElement) land();
     ['pointerup','touchend','click'].forEach(function(t){ document.addEventListener(t,goFs,true); });
   }
 })();
@@ -586,6 +589,17 @@ html.play-lock .sheet{padding:16px 10px 9px}
 html.play-lock .play-row{position:relative}
 html.play-lock #pie-wrap{position:absolute; left:0; right:0; top:calc(100% + 14px); z-index:5}
 html.play-lock .metro-pop{touch-action:auto}
+/* téléphone en PAYSAGE (html.land) : portée à gauche, cercle à droite, côte à côte ; barre de boutons centrée en bas */
+html.play-lock.land #view-play{padding:6px max(20px, env(safe-area-inset-right, 0px)) 6px max(20px, env(safe-area-inset-left, 0px))}
+html.play-lock.land .play-row{flex-direction:row; align-items:center; justify-content:center; gap:22px}
+html.play-lock.land .play-main{flex:1 1 auto; width:auto; max-width:620px; margin:0; gap:10px}
+html.play-lock.land .lick-title{min-height:34px}
+html.play-lock.land .lick-title h2{font-size:24px}
+html.play-lock.land .score{height:clamp(110px, calc(var(--vh0,100vh) - 175px), 176px)}
+html.play-lock.land #pie-wrap{position:static; flex:none; width:auto !important; padding:0}
+html.play-lock.land .pie-cell{width:auto !important}
+html.play-lock.land #pie{width:clamp(140px, calc(var(--vh0,100vh) - 130px), 230px)}
+html.play-lock.land .play-btns{left:50%; right:auto; width:min(560px, calc(100% - 16px)); transform:translate(-50%,-100%)}
 /* petit bouton en haut au centre (écran tactile, Jouer et Mes licks) : fait descendre les onglets */
 .top-btn{display:none}
 /* écran tactile, Communauté et Réglages : le bandeau flottant reste affiché, le contenu commence en dessous */
@@ -737,7 +751,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 211</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 212</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1462,7 +1476,8 @@ let pieFade=false, pieKey=null;
 function alignPie(){
   const wrap=$('pie-wrap'), nav=document.querySelector('.nav'), rowEl=wrap.parentElement;
   if(!nav||!rowEl) return;
-  const row=getComputedStyle(rowEl).flexDirection==='row';
+  // téléphone en paysage : le cercle garde sa propre taille (pas la largeur des onglets, qui sont cachés)
+  const row=getComputedStyle(rowEl).flexDirection==='row' && !document.documentElement.classList.contains('play-lock');
   // écran large : boutons de clé hors de la colonne ; sinon on ajoute leur place (32px + 10px d'écart)
   let wide=false; try{ wide=matchMedia('(min-width:1121px)').matches; }catch(_){}
   wrap.style.width=row? (nav.offsetWidth+(wide?0:42))+'px' : '';
@@ -1762,7 +1777,8 @@ function go(v){
 // téléphone = écran tactile dont l'écran OU la fenêtre est étroit (certains téléphones annoncent une fenêtre plus large que l'écran)
 const phoneLike=()=>TOUCH && (Math.min(screen.width, screen.height)<=600 || innerWidth<=820);
 let showTopFn=null;   // montre / cache les onglets (écran tactile), défini plus bas
-function playLock(){ document.documentElement.classList.toggle('play-lock', phoneLike() && state.view==='play'); diagUpd(); }
+function playLock(){ const de=document.documentElement; de.classList.toggle('play-lock', phoneLike() && state.view==='play');
+  de.classList.toggle('land', phoneLike() && innerWidth>innerHeight); diagUpd(); }
 /* petite ligne d'infos dans Réglages (pour comprendre ce que le téléphone annonce) */
 function diagUpd(){ const d=document.getElementById('app-diag'); if(!d) return; const vv=window.visualViewport;
   d.textContent='écran '+screen.width+'×'+screen.height+' · fenêtre '+innerWidth+'×'+innerHeight+' · zoom '+(vv?vv.scale.toFixed(2):'?')+' · tactile '+(TOUCH?'oui':'non')+' · figé '+(phoneLike()?'oui':'non'); }
