@@ -564,7 +564,10 @@ body[data-view="play"] .bg-fx{opacity:1}
 #score .vf-stavenote.on, #score .vf-stavenote.on *{fill:#1E8A4C !important; stroke:#1E8A4C}
 #score .vf-stavenote.on{filter:drop-shadow(0 0 4px rgba(43,190,105,.85)) drop-shadow(0 0 10px rgba(43,190,105,.45))}
 #score .vf-stavenote.on .vf-notehead{transform:scale(1.28)}
-#score path.cseg.on{fill:none !important; stroke:#7CF0AE !important; stroke-width:11; filter:drop-shadow(0 0 6px rgba(43,190,105,.9))}
+/* v227 (demande de l'utilisateur) : pendant la lecture, la partie de courbe de la note entendue s'éclaire en JAUNE ;
+   elle s'allume et s'éteint vite mais progressivement (même durée), plus de point qui se déplace */
+#score path.cseg{transition:stroke .16s ease-out, stroke-width .16s ease-out, filter .16s ease-out}
+#score path.cseg.on{fill:none !important; stroke:#FFC21A !important; stroke-width:11; filter:drop-shadow(0 0 6px rgba(255,190,20,.85))}
 /* 4. courbe : point lumineux qui suit la lecture */
 #score .cdot{fill:#fff; stroke:#1E8A4C; stroke-width:3; filter:drop-shadow(0 0 5px rgba(43,190,105,.95)) drop-shadow(0 0 12px rgba(43,190,105,.6)); transition:opacity .15s}
 #score .cdot.off{opacity:0}
@@ -777,7 +780,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 226</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 227</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1137,7 +1140,7 @@ function frame(){
     if(m.status==='you') setStatus('À toi, rejoue le lick','you');
     if(m.status==='listen') setStatus('Écoute','');
   }
-  dotFrame();
+  // v227 : plus de point lumineux sur la courbe (c'est la note entendue qui s'éclaire en jaune, voir path.cseg.on)
   rafId=requestAnimationFrame(frame);
 }
 /* courbe : point lumineux qui glisse sur la courbe au rythme de la lecture (caché pendant les silences) */
