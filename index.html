@@ -777,7 +777,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 224</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 225</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -971,15 +971,14 @@ function drawScore(box, lick, keyId, pick){
   const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(W,H);
   const ctx=r.getContext(); ctx.setFillStyle('#121212'); ctx.setStrokeStyle('#121212');
   // la 1re mesure reçoit la place de la clé, de l'armure et du chiffrage, puis autant de place pour les notes que la 2e
-  const s1=new VF.Stave(10,40,W-20); s1.addClef(CLEF).addKeySignature(k.id).addTimeSignature('4/4');
-  let head=Math.round((W-20)*0.08); try{ head=s1.getNoteStartX()-10; }catch(_){}
-  const first=Math.round(Math.max((W-20)*0.54, head+(W-20-head)/2));
-  s1.setWidth(first); s1.setContext(ctx).draw();
-  const s2=new VF.Stave(10+first,40,W-20-first); s2.setEndBarType(VF.Barline.type.END); s2.setContext(ctx).draw();
+  // v225 (demande de l'utilisateur) : JUSTE une portée et la clé (sol ou fa) — ni barres de mesure, ni chiffrage, ni armure.
+  // Une seule portée continue et une seule voix : les altérations sont écrites devant les notes et valent jusqu'au bout du lick
+  const NOBAR=VF.Barline.type.NONE;
+  const s1=new VF.Stave(10,40,W-20); s1.addClef(CLEF); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
   const labels={};
   (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
-  [s1,s2].forEach((stave,b)=>{
-    const idxs=evs.map((e,i)=>i).filter(i=>Math.floor(evs[i].pos/8)===b);
+  [s1].forEach((stave,b)=>{
+    const idxs=evs.map((e,i)=>i);
     if(!idxs.length) return;
     const notes=idxs.map(i=>{
       const e=evs[i], rest=e.midi===null;
@@ -997,8 +996,8 @@ function drawScore(box, lick, keyId, pick){
       else if(grp.length){ groups.push(grp); grp=[]; sum=0; } });
     if(grp.length) groups.push(grp);
     const tuplets=groups.map(g=>new VF.Tuplet(g,{num_notes:3, notes_occupied:2}));
-    const voice=new VF.Voice({num_beats:4,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
-    VF.Accidental.applyAccidentals([voice], k.id);
+    const voice=new VF.Voice({num_beats:8,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
+    VF.Accidental.applyAccidentals([voice], 'C');   // pas d'armure : chaque dièse / bémol est écrit devant sa note
     const beams=VF.Beam.generateBeams(notes.filter(x=>!x.isRest()));
     // espacement plus régulier : les croches serrées prennent plus de place
     new VF.Formatter({softmaxFactor:4}).joinVoices([voice]).formatToStave([voice], stave);
