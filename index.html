@@ -883,6 +883,16 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 :root.th-pads:not(#_) #sel-toggle{color:#2C2C33}
 :root.th-pads:not(#_) #sel-toggle::before{background:var(--key-lit)}
 :root.th-pads:not(#_) #sel-toggle[aria-pressed="true"]{color:#fff; box-shadow:var(--lit-shadow)}
+/* v244 (demande de l'utilisateur) : quand on coche une carte, sa lumière s'allume PROGRESSIVEMENT (et s'éteint de même), un peu lentement.
+   Le dégradé allumé est sur une couche ::before dont seule l'opacité change (un dégradé ne peut pas s'animer directement). */
+:root.th-pads:not(#_) .card{isolation:isolate; transition:color .6s ease, transform .08s}
+:root.th-pads:not(#_) .card::before{content:""; position:absolute; inset:-2px; z-index:-1; border-radius:inherit; pointer-events:none;
+  background:var(--key-hot); box-shadow:var(--hot-shadow); opacity:0; transition:opacity .6s ease}
+:root.th-pads:not(#_) .lcard.on, :root.th-pads:not(#_) .fcard.on, :root.th-pads:not(#_) .fcard.some{background:var(--key); box-shadow:var(--key-shadow)}
+:root.th-pads:not(#_) .lcard.on::before, :root.th-pads:not(#_) .fcard.on::before{opacity:1}
+:root.th-pads:not(#_) .fcard.some::before{background:var(--key-lit); box-shadow:var(--lit-shadow); opacity:1}
+:root.th-pads:not(#_) .card-ico, :root.th-pads:not(#_) .card-sub, :root.th-pads:not(#_) .card-state{transition:background .6s ease, color .6s ease}
+:root.th-pads:not(#_) .card-cb{transition:background .6s ease, border-color .6s ease, box-shadow .6s ease}
 /* ===== FIN THÈME PADS ===== */
 </style>
 
@@ -998,7 +1008,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 243</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 244</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
