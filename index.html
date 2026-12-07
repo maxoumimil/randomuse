@@ -818,6 +818,71 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 /* numéros de page : petites touches, la page affichée est allumée en bleu */
 :root.th-pads:not(#_) #pg-nums button{background:var(--key); border:1px solid #17181A; color:#fff; border-radius:6px; box-shadow:var(--key-shadow)}
 :root.th-pads:not(#_) #pg-nums button[aria-current="true"]{background:var(--key-lit); border-color:#0F5E94; transform:none; box-shadow:var(--key-shadow), 0 0 10px rgba(58,168,255,.6)}
+/* ---- v242 (photo d'un contrôleur à pads envoyée par l'utilisateur) : cartes ET boutons = pads en silicone translucide,
+   éclairés de l'intérieur (centre plus clair), reflet en haut, tranche épaisse visible en bas (relief 3D), lueur colorée quand ils sont allumés.
+   éteint = gris clair ; allumé = violet ; « chaud » (lick en rotation, bouton du milieu) = rose ---- */
+:root.th-pads:not(#_){
+  --green:#8A5CF6; --green-soft:rgba(138,92,246,.16); --led:#FF5A93;
+  /* v242b « au plus près de la photo » : reflet brillant le long du haut, lumière plus forte au centre (un peu à gauche),
+     bande plus sombre en bas de la face, TRANCHE épaisse (5 px) de la même matière, ombre portée, lueur colorée autour */
+  --gloss:linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.12) 16%, rgba(255,255,255,0) 34%, rgba(0,0,0,0) 78%, rgba(0,0,0,.10) 100%);
+  --key:var(--gloss), radial-gradient(120% 95% at 40% 34%, #FAFAFC 0%, #DEDEE3 50%, #C5C5CD 100%);
+  --key-lit:var(--gloss), radial-gradient(120% 95% at 40% 34%, #C9B2FF 0%, #9468FF 50%, #7446F0 100%);
+  --key-hot:var(--gloss), radial-gradient(120% 95% at 40% 34%, #FFA3C2 0%, #FF5C8F 50%, #EE3A72 100%);
+  --pad:var(--key);
+  --key-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 12px rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.06),
+    0 5px 0 #A3A4AC, 0 5px 0 1px rgba(0,0,0,.25), 0 10px 14px -3px rgba(0,0,0,.55);
+  --lit-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 14px rgba(255,255,255,.22), inset 0 -2px 0 rgba(40,0,110,.15),
+    0 5px 0 #5833CC, 0 5px 0 1px rgba(0,0,0,.25), 0 10px 14px -3px rgba(0,0,0,.55), 0 0 26px 2px rgba(150,104,255,.55);
+  --hot-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 14px rgba(255,255,255,.22), inset 0 -2px 0 rgba(120,0,40,.15),
+    0 5px 0 #C72A5E, 0 5px 0 1px rgba(0,0,0,.25), 0 10px 14px -3px rgba(0,0,0,.55), 0 0 26px 2px rgba(255,92,143,.55);
+}
+/* les pads ont maintenant une tranche de 5 px : un peu plus d'espace sous chaque rangée */
+:root.th-pads:not(#_) #list.cat-grid:not(.paged), :root.th-pads:not(#_) #list.cat-grid>.lpage, :root.th-pads:not(#_) .cards{row-gap:12px}
+:root.th-pads:not(#_){--pg-pb:14px}
+:root.th-pads:not(#_) #list>.lpage, :root.th-pads:not(#_) #list:not(.paged){padding-bottom:var(--pg-pb)}
+:root.th-pads:not(#_) .disp-btn:active, :root.th-pads:not(#_) .card:active{transform:translateY(4px)}
+/* toutes les touches : pad gris éteint, icônes foncées ; on l'enfonce (la tranche disparaît) quand on appuie */
+:root.th-pads:not(#_) .disp-btn, :root.th-pads:not(#_) .play-btns .disp-btn:not(.clef-opt), :root.th-pads:not(#_) #pg-nums button{
+  background:var(--key); border-color:transparent; color:#2C2C33; box-shadow:var(--key-shadow); border-radius:9px; transition:transform .08s, box-shadow .08s}
+:root.th-pads:not(#_) .disp-btn svg{color:#2C2C33}
+:root.th-pads:not(#_) .disp-btn:hover, :root.th-pads:not(#_) .play-btns .disp-btn:not(.clef-opt):hover{background:var(--key); border-color:transparent; box-shadow:var(--key-shadow)}
+:root.th-pads:not(#_) .disp-btn:active, :root.th-pads:not(#_) .play-btns .disp-btn:not(.clef-opt):active, :root.th-pads:not(#_) #pg-nums button:active{
+  transform:translateY(4px); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 1px 0 #A3A4AC, 0 2px 4px rgba(0,0,0,.4)}
+/* allumé (bouton activé, page affichée) = violet */
+:root.th-pads:not(#_) .disp-btn[aria-pressed="true"]:not(#sel-toggle), :root.th-pads:not(#_) .play-btns .disp-btn[aria-pressed="true"]:not(.clef-opt),
+:root.th-pads:not(#_) #pg-nums button[aria-current="true"]{background:var(--key-lit); border-color:transparent; color:#fff; box-shadow:var(--lit-shadow)}
+:root.th-pads:not(#_) .disp-btn[aria-pressed="true"] svg{color:#fff}
+/* bouton du milieu de Jouer = rose allumé */
+:root.th-pads:not(#_) .play-btns>#disp-btn, :root.th-pads:not(#_) .play-btns>#disp-btn:hover{background:var(--key-hot); border-color:transparent; box-shadow:var(--hot-shadow)}
+:root.th-pads:not(#_) .play-btns>#disp-btn svg{color:#fff}
+:root.th-pads:not(#_) #restart-btn{background:var(--key) !important}
+:root.th-pads:not(#_) .disp-btn.danger svg{color:#D62E5C}
+/* logo et onglet actif : violets allumés */
+:root.th-pads:not(#_) h1::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 15h3.5c1.5 0 1.5-6 3-6s1.5 8 3 8 1.5-10 3-10 1.5 8 3 8H21' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), var(--key-lit);
+  background-size:24px, 100% 100%, 100% 100%; background-position:center; background-repeat:no-repeat;
+  box-shadow:var(--lit-shadow); border-radius:9px}
+:root.th-pads:not(#_) .nav-pill{background:var(--key-lit); box-shadow:var(--lit-shadow); border-radius:8px}
+:root.th-pads:not(#_) #score .vf-stavenote.on, :root.th-pads:not(#_) #score .vf-stavenote.on *{fill:#8A5CF6 !important; stroke:#8A5CF6}
+:root.th-pads:not(#_) #score .vf-stavenote.on{filter:drop-shadow(0 0 4px rgba(161,120,255,.85)) drop-shadow(0 0 10px rgba(161,120,255,.45))}
+/* cartes = pads : gris éteint ; en rotation = rose allumé ; dossier en partie en rotation = violet */
+:root.th-pads:not(#_) .card{background:var(--key); border:2px solid transparent; border-radius:10px; color:#26262C; box-shadow:var(--key-shadow)}
+:root.th-pads:not(#_) .card:hover{border-color:transparent}
+:root.th-pads:not(#_) .lcard.on, :root.th-pads:not(#_) .fcard.on{background:var(--key-hot); border-color:transparent; color:#fff; box-shadow:var(--hot-shadow)}
+:root.th-pads:not(#_) .fcard.some{background:var(--key-lit); border-color:transparent; color:#fff; box-shadow:var(--lit-shadow)}
+:root.th-pads:not(#_) .lcard.on .card-sub, :root.th-pads:not(#_) .lcard.on .card-state{color:rgba(255,255,255,.88)}
+:root.th-pads:not(#_) .card-ico{background:rgba(40,40,48,.82); color:#fff}
+:root.th-pads:not(#_) .lcard.on .card-ico{background:rgba(255,255,255,.28)}
+:root.th-pads:not(#_) .card-cb{background:rgba(40,40,48,.35); border-color:rgba(0,0,0,.25)}
+:root.th-pads:not(#_) .card-cb:checked{background:#fff; border-color:#fff; box-shadow:0 0 8px rgba(255,255,255,.9)}
+:root.th-pads:not(#_) .card-cb:checked::after{border-color:#E8346F}
+:root.th-pads:not(#_) .add-card, :root.th-pads:not(#_) .add-card:hover{background:var(--key); border:2px solid transparent; color:#55555E; box-shadow:var(--key-shadow); opacity:.85}
+:root.th-pads:not(#_) .fcard.cat .cat-ico{background:var(--key-lit); box-shadow:var(--lit-shadow)}
+:root.th-pads:not(#_) .fcard.cat.on .cat-ico, :root.th-pads:not(#_) .fcard.cat.some .cat-ico{background:rgba(255,255,255,.25); box-shadow:none}
+/* « tout cocher » : pad gris, il s'allume en violet depuis le centre */
+:root.th-pads:not(#_) #sel-toggle{color:#2C2C33}
+:root.th-pads:not(#_) #sel-toggle::before{background:var(--key-lit)}
+:root.th-pads:not(#_) #sel-toggle[aria-pressed="true"]{color:#fff; box-shadow:var(--lit-shadow)}
 /* ===== FIN THÈME PADS ===== */
 </style>
 
@@ -933,7 +998,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 241</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 242</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2474,10 +2539,12 @@ function pageList(){
     const vh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight;
     // hauteur d'une rangée : 82 px, ou moins si l'écran est petit (3 rangées doivent tenir au-dessus des numéros)
     // v234 : les 3 rangées remplissent toute la hauteur disponible (jusqu'aux numéros de page)
-    const avail=(TOUCH? vh : innerHeight)-top-56-8-12, rh=Math.max(44, Math.min(220, Math.floor(avail/3)));
+    // écart entre rangées et marge du bas d'une page : lus dans le CSS (le thème Pads les agrandit pour la tranche des pads)
+    const rg=parseFloat(getComputedStyle(box).rowGap)||6, pb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pg-pb'))||4;
+    const avail=(TOUCH? vh : innerHeight)-top-56-4-pb-2*rg, rh=Math.max(44, Math.min(220, Math.floor(avail/3)));
     box.style.setProperty('--cat-rh', rh+'px');
     if(kids.length<=12) return off();
-    const H=3*rh+12+8;
+    const H=3*rh+2*rg+4+pb;
     pgH=H; pgN=Math.ceil(kids.length/12); pg=Math.min(pg, pgN-1);
     vp.classList.add('paged'); box.classList.add('paged'); vp.style.height=H+'px'; box.style.setProperty('--pg-h', H+'px');
     for(let p=0;p<pgN;p++){ const d=document.createElement('div'); d.className='cards lpage'; kids.slice(p*12,p*12+12).forEach(e=>d.appendChild(e)); box.appendChild(d); }
