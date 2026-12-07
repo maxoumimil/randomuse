@@ -931,7 +931,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 239</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 240</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1048,6 +1048,10 @@ const SEED={
     {id:'251-min', name:'2-5-1 mineur', parent:null},
     {id:'gammes-maj', name:'Gammes majeures', parent:'gammes'},
     {id:'gammes-min', name:'Gammes mineures', parent:'gammes'},
+    // v240 : dans le gros dossier « Accords et intervalles » (parent = l'id fixe 'cat-acc')
+    {id:'acc-accords', name:'Accords', parent:'cat-acc'},
+    {id:'acc-cadences', name:'Cadences', parent:'cat-acc'},
+    {id:'acc-intervalles', name:'Intervalles', parent:'cat-acc'},
   ],
   licks:[
     // licks mineur 7 (écrits dans l'appli en ligne)
@@ -2227,7 +2231,8 @@ function seedLocal(){
   const norm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
   let changed=false;
   for(const f of SEED.folders){
-    const parent=f.parent? (map[f.parent]||null) : null;
+    // parent = un des 2 gros dossiers fixes (id gardé tel quel) ou un dossier du SEED déjà placé
+    const parent=f.parent? (CATS.some(c=>c.id===f.parent)? f.parent : (map[f.parent]||null)) : null;
     if(f.parent && !parent){ map[f.id]=null; continue; }   // parent supprimé : on n'insiste pas
     let ex=folders.find(x=>norm(x.name)===norm(f.name) && (x.parent||null)===parent);
     if(!ex && !done.has('f:'+f.id)){
