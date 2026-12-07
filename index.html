@@ -424,7 +424,7 @@ button.crumb:hover{background:var(--green-soft)}
 .cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:10px}
 .cards>.empty,.cards>.cards-label{grid-column:1/-1}
 /* v229 : entrée de Mes licks = 2 gros dossiers côte à côte */
-.cards.root-cats{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px}
+.cards.root-cats{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-content:center; max-width:760px; margin:0 auto; width:100%}
 .fcard.cat{min-height:170px; border-radius:20px}
 .fcard.cat .card-open{flex-direction:column; gap:10px}
 .fcard.cat .card-name{font-family:var(--font-display); font-size:clamp(17px, 2.6vw, 24px); font-weight:800; line-height:1.15}
@@ -794,7 +794,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 234</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 235</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2303,6 +2303,15 @@ function pageList(){
   // (sur tous les appareils ; au doigt on glisse, à la souris on touche les numéros)
   const fc=state.folder!=null && folderList().find(x=>x.id===state.folder), inCat=!!(fc && fc.cat);
   box.classList.toggle('cat-grid', inCat);
+  // v235 : entrée de Mes licks — les 2 gros dossiers sont centrés dans l'écran (en hauteur et en largeur)
+  box.style.minHeight='';
+  if(state.folder==null){
+    const top=vp.getBoundingClientRect().top+scrollY;
+    const vh=TOUCH? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight) : innerHeight;
+    // bloc de « top » jusqu'à « écran − top » : son milieu = le milieu de l'écran
+    box.style.minHeight=Math.max(0, Math.floor(vh-2*top-20))+'px';   // −20 : pas de petit défilement de page
+    return off();   // pas de pages à l'entrée (il n'y a que 2 dossiers)
+  }
   if(inCat){
     const kids=[...box.children], top=vp.getBoundingClientRect().top+scrollY;
     const vh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight;
