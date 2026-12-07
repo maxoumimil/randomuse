@@ -423,6 +423,14 @@ button.crumb:hover{background:var(--green-soft)}
 /* grille de cartes : dossiers et licks */
 .cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:10px}
 .cards>.empty,.cards>.cards-label{grid-column:1/-1}
+/* v229 : entrée de Mes licks = 2 gros dossiers côte à côte */
+.cards.root-cats{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px}
+.fcard.cat{min-height:170px; border-radius:20px}
+.fcard.cat .card-open{flex-direction:column; gap:10px}
+.fcard.cat .card-name{font-family:var(--font-display); font-size:clamp(17px, 2.6vw, 24px); font-weight:800; line-height:1.15}
+.fcard.cat .cat-ico{display:grid; place-items:center; width:54px; height:54px; border-radius:16px; background:var(--green); color:#fff}
+.fcard.cat .cat-ico svg{width:30px; height:30px}
+html.land .fcard.cat{min-height:130px}
 /* v223 : Mes licks en PAGES sur écran tactile (glisser un doigt vers le haut = page suivante), numéros de page dessous */
 #list{position:relative}
 #list-vp.paged{overflow:hidden; margin:0 -6px; touch-action:none}
@@ -780,7 +788,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 228</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 229</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -918,8 +926,12 @@ let folders=[];            // dossiers créés : {id, name, createdAt, parent} (
 function parseConfig(c){ return {active:Array.isArray(c.active)?c.active:null, interval:Number.isInteger(c.interval)&&c.interval>=1&&c.interval<=60?c.interval:20,
   builtinName:typeof c.builtinName==='string'?c.builtinName:'', hideBuiltin:!!c.hideBuiltin}; }
 const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
+/* v229 (demande de l'utilisateur) : l'entrée de Mes licks = 2 GROS dossiers fixes (pas enregistrés, ni renommables ni supprimables).
+   Un dossier sans parent est rangé dans « Mélodies » ; parent 'cat-acc' = dans « Accords et intervalles ».
+   (pour revenir en arrière : enlever CATS ici et dans effParent, rien n'a été changé dans les données) */
+const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords et intervalles', cat:true}];
 function folderList(){
-  const out=[]; if(!config.hideBuiltin && BUILTIN.length) out.push({id:'builtin', name:config.builtinName||'Licks de départ', builtin:true});
+  const out=CATS.slice(); if(!config.hideBuiltin && BUILTIN.length) out.push({id:'builtin', name:config.builtinName||'Licks de départ', builtin:true});
   folders.slice().sort((a,b)=>a.createdAt-b.createdAt).forEach(f=>out.push(f));
   const known=new Set(out.map(f=>f.id));
   if(custom.some(l=>!known.has(l.folder))) out.push({id:'_none', name:'Non classés', virtual:true});
@@ -931,10 +943,11 @@ function folderLicks(fid){
 }
 /* sous-dossiers : parent effectif (null si le parent n'existe plus ou en cas de boucle) */
 function effParent(f, fl){
+  if(f && f.cat) return null;                    // les 2 gros dossiers sont à la racine
   fl=fl||folderList(); const byF=id=>fl.find(x=>x.id===id&&!x.virtual);
-  if(!f||!f.parent||!byF(f.parent)) return null;
+  if(!f||!f.parent||!byF(f.parent)) return f? 'cat-mel' : null;   // sans parent : dans « Mélodies »
   const seen=new Set([f.id]); let p=byF(f.parent);
-  while(p){ if(seen.has(p.id)) return null; seen.add(p.id); p=p.parent? byF(p.parent) : null; }
+  while(p){ if(seen.has(p.id)) return 'cat-mel'; seen.add(p.id); p=p.parent? byF(p.parent) : null; }
   return f.parent;
 }
 function childFolders(pid, fl){ fl=fl||folderList(); return fl.filter(f=>effParent(f,fl)===(pid||null)); }
@@ -2147,7 +2160,7 @@ function iconBtn(svg, label, onclick, extra){
 function folderActions(f, inside){
   const acts=document.createElement('div'); acts.className='acts';
   if(!inside){ acts.appendChild(iconBtn(ICO_OPEN,'Ouvrir « '+f.name+' »',()=>openFolder(f.id))); }
-  if(f.virtual) return acts;
+  if(f.virtual || f.cat) return acts;
   acts.appendChild(iconBtn(ICO_RENAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; renderList(); }));
   const n=treeLicks(f.id).length, ns=descIds(f.id).length-1;
   const what=[ns?plural(ns,'sous-dossier'):'', n?plural(n,'lick'):''].filter(Boolean).join(' et ');
@@ -2233,7 +2246,8 @@ function renderList(){
   if(!f) state.folder=null;
   const head=$('fold-head'); head.innerHTML='';
   $('crumbs').hidden=!f; $('fold-tools').hidden=!f; $('fold-help').hidden=true; $('fold-create').hidden=!!f;
-  $('write-in').hidden=!f || !!f.virtual;
+  $('write-in').hidden=!f || !!f.virtual || !!f.cat;   // les 2 gros dossiers contiennent des dossiers, pas de licks
+  $('list').classList.toggle('root-cats', !f);
   if(f){ // fil d'Ariane : Mes licks › parent › … › dossier courant
     const path=[]; let cur=f, guard=0;
     while(cur && guard++<50){ path.unshift(cur); const pid=effParent(cur,fl); cur=pid? fl.find(x=>x.id===pid) : null; }
@@ -2262,8 +2276,7 @@ function renderList(){
     $('fold-help').textContent='';   // racine : ni titre « Dossiers » ni phrase d'aide (demande de l'utilisateur)
     const box=$('list'); box.innerHTML='';
     const top=childFolders(null,fl);
-    renderFolders(top, box);
-    addCard(box, null);
+    renderFolders(top, box);   // seulement « Mélodies » et « Accords et intervalles » (pas de carte « + » ici)
   }
   pageList();
 }
@@ -2364,16 +2377,17 @@ function renderFolders(fl, box){
     const ls=treeLicks(f.id), on=ls.filter(l=>act.includes(l.id)).length, ns=f.virtual?0:childFolders(f.id).length;
     // couleur de la carte = licks du dossier (sous-dossiers compris) en rotation : tous (on) / une partie (some)
     const st=ls.length&&on===ls.length?'on':on?'some':'';
-    const card=document.createElement('div'); card.className='card fcard'+(st?' '+st:''); card.id='fold-'+f.id;
+    const card=document.createElement('div'); card.className='card fcard'+(f.cat?' cat':'')+(st?' '+st:''); card.id='fold-'+f.id;
     // corps : un bouton qui couvre toute la carte et ouvre le dossier (sauf pendant le renommage)
     const body=document.createElement(renaming===f.id?'div':'button'); body.className='card-open';
     // la carte n'affiche que le nom du dossier
     if(renaming===f.id) body.appendChild(nameInput(f));
-    else { const n=document.createElement('span'); n.className='card-name'; n.textContent=f.name; body.appendChild(n);
+    else { if(f.cat) body.insertAdjacentHTML('beforeend','<span class="cat-ico">'+FOLDER_SVG+'</span>');
+      const n=document.createElement('span'); n.className='card-name'; n.textContent=f.name; body.appendChild(n);
       body.setAttribute('aria-label','Ouvrir « '+f.name+' »'); body.onclick=()=>openFolder(f.id); }
     card.appendChild(body);
     // actions (coin haut droit) : renommer, supprimer
-    if(!f.virtual){
+    if(!f.virtual && !f.cat){
       const acts=document.createElement('div'); acts.className='card-acts';
       acts.appendChild(iconBtn(ICO_RENAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; pendingFolderDel=null; renderList(); }));
       acts.appendChild(iconBtn(ICO_TRASH,'Supprimer « '+f.name+' »',()=>{ pendingFolderDel=f.id; pendingDelete=null; renderList();
@@ -3128,7 +3142,7 @@ function chkFinish(){
 /* ---------- exporter / importer ---------- */
 $('export-btn').onclick=async()=>{
   const data={app:'Randomuse', format:1, exportedAt:new Date().toISOString(),
-    folders:folderList().filter(f=>!f.virtual).map(f=>({id:f.id, name:f.name, parent:effParent(f)})),
+    folders:folderList().filter(f=>!f.virtual&&!f.cat).map(f=>({id:f.id, name:f.name, parent:(p=>p==='cat-mel'?null:p)(effParent(f))})),
     licks:custom.map(l=>({name:l.name, folder:l.folder, tip:l.tip||'', key:l.key||null, notes:l.notes, chords:l.chords||[]}))};
   if(!data.licks.length && !data.folders.some(f=>f.id!=='builtin')){ toast('Tu n\'as encore créé aucun lick ni dossier à exporter.'); return; }
   const text=JSON.stringify(data), filename='randomuse-licks.json';
@@ -3169,7 +3183,7 @@ $('import-file').onchange=async e=>{
   const hasFolders=Array.isArray(data.folders) && data.folders.some(f=>f&&f.id!=='builtin'&&typeof f.name==='string');
   if(!licks.length && !hasFolders){ toast('Aucun lick ni dossier valide dans ce fichier.'); return; }
   try{
-    const map={}, fl=()=>folderList().filter(f=>!f.virtual);
+    const map={}, fl=()=>folderList().filter(f=>!f.virtual&&!f.cat);
     // les parents d'abord, pour recréer les sous-dossiers au bon endroit
     let todo=(Array.isArray(data.folders)?data.folders:[]).filter(f=>f&&typeof f.name==='string').slice(0,300);
     const ids=new Set(todo.map(f=>f.id));
