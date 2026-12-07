@@ -49,7 +49,7 @@ try{ var th=JSON.parse(localStorage.getItem('gl-theme')||'null'); document.docum
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&family=Outfit:wght@400;500;600;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
 <script src="piano.js" async></script>
 <style>
@@ -729,6 +729,8 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
    Tout le thème est dans CE bloc : pour revenir en arrière, supprimer le bloc (jusqu'à « FIN THÈME PADS »).
    ===================================================================================================== */
 :root.th-pads:not(#_){ color-scheme:light;
+  /* v241 : écriture moderne pour le thème Pads */
+  --font-display:"Outfit","Segoe UI",system-ui,sans-serif; --font-body:"Outfit","Segoe UI",system-ui,sans-serif;
   --bg:#D9D8D3; --surface:#E7E6E2; --surface-2:#CDCCC7; --ink:#1D1F22; --muted:#5A5D61; --line:#B5B4AF;
   --paper:#FDFDFB; --paper-ink:#121212; --paper-line:#D9D8D3;
   --green:#1E8FD8; --green-ink:#FFFFFF; --green-soft:rgba(30,143,216,.14);
@@ -931,7 +933,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 240</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 241</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
