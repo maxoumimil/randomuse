@@ -439,9 +439,13 @@ html.land .fcard.cat{min-height:130px}
 #list.paged>.lpage{flex:0 0 100%; min-width:0; height:var(--pg-h); overflow:hidden; padding:4px 6px; align-content:start}
 html.pg-lock, html.pg-lock body{overflow:hidden}
 /* v233 : dans les 2 gros dossiers, grille de 4 colonnes, 3 rangées par page */
-#list.cat-grid:not(.paged), #list.cat-grid>.lpage{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px}
-/* v236 : cartes plus larges — sur écran tactile, marges des côtés réduites de moitié */
-html.touch #list-vp:has(> #list.cat-grid){margin-left:-10px; margin-right:-10px}
+#list.cat-grid:not(.paged), #list.cat-grid>.lpage{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px}
+/* v236-237 : cartes plus larges — sur écran tactile, marges des côtés presque supprimées */
+html.touch #list-vp:has(> #list.cat-grid){margin-left:-13px; margin-right:-13px}
+/* v237 : chemin + bouton ✓ sur la même ligne */
+.crumb-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.crumb-row #sel-toggle{flex:none; margin-left:auto}   /* tout à droite */
+.crumb-row #sel-toggle[hidden]{display:none}
 html.touch #list-vp:has(> #list.cat-grid.paged)>#list>.lpage{padding:4px 4px}
 #fold-head:empty{display:none}
 #list.cat-grid .fcard, #list.cat-grid .add-card{min-height:0; height:var(--cat-rh, 82px)}
@@ -798,13 +802,13 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 236</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 237</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
   <div id="view-licks" class="wrap" style="max-width:none" hidden>
     <section class="group">
-      <nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav>
+      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav></div>
       <div class="section-head">
         <div id="fold-head" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"></div>
         <span class="sync" id="sync">Chargement de tes licks…</span>
@@ -2257,6 +2261,8 @@ function renderList(){
   const f=state.folder!=null? fl.find(x=>x.id===state.folder) : null;
   if(!f) state.folder=null;
   const head=$('fold-head'); head.innerHTML='';
+  // v237 : le bouton « tout cocher » (✓) est à côté du chemin, en haut
+  { const st=$('sel-toggle'), row=document.querySelector('.crumb-row'); if(row && st.parentElement!==row) row.appendChild(st); st.hidden=!f; }
   $('crumbs').hidden=!f; $('fold-tools').hidden=!f; $('fold-help').hidden=true; $('fold-create').hidden=!!f;
   $('write-in').hidden=!f || !!f.virtual || !!f.cat;   // les 2 gros dossiers contiennent des dossiers, pas de licks
   $('list').classList.toggle('root-cats', !f);
@@ -2274,7 +2280,9 @@ function renderList(){
     if(renaming===f.id) head.appendChild(nameInput(f));
     // v236 (demande de l'utilisateur) : plus de titre (icône dossier + nom) — le chemin en petit en haut suffit
     // renommer / supprimer le dossier : sur la même ligne que le crayon et ✓ (plus de ligne de titre)
-    { const tools=$('fold-tools'); tools.querySelectorAll('.acts').forEach(a=>a.remove()); tools.appendChild(folderActions(f,true)); }
+    { const tools=$('fold-tools'); tools.querySelectorAll('.acts').forEach(a=>a.remove()); tools.appendChild(folderActions(f,true));
+      // ligne de boutons cachée si elle est vide (ex. dans Mélodies : ✓ est maintenant à côté du chemin)
+      tools.hidden=![...tools.children].some(c=>!c.hidden && (c.tagName==='BUTTON' || c.children.length)); }
     const box=$('list'); box.innerHTML='';
     const subs=f.virtual? [] : childFolders(f.id,fl);
     // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
@@ -2322,10 +2330,10 @@ function pageList(){
     const vh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight;
     // hauteur d'une rangée : 82 px, ou moins si l'écran est petit (3 rangées doivent tenir au-dessus des numéros)
     // v234 : les 3 rangées remplissent toute la hauteur disponible (jusqu'aux numéros de page)
-    const avail=(TOUCH? vh : innerHeight)-top-56-8-16, rh=Math.max(44, Math.min(220, Math.floor(avail/3)));
+    const avail=(TOUCH? vh : innerHeight)-top-56-8-12, rh=Math.max(44, Math.min(220, Math.floor(avail/3)));
     box.style.setProperty('--cat-rh', rh+'px');
     if(kids.length<=12) return off();
-    const H=3*rh+16+8;
+    const H=3*rh+12+8;
     pgH=H; pgN=Math.ceil(kids.length/12); pg=Math.min(pg, pgN-1);
     vp.classList.add('paged'); box.classList.add('paged'); vp.style.height=H+'px'; box.style.setProperty('--pg-h', H+'px');
     for(let p=0;p<pgN;p++){ const d=document.createElement('div'); d.className='cards lpage'; kids.slice(p*12,p*12+12).forEach(e=>d.appendChild(e)); box.appendChild(d); }
