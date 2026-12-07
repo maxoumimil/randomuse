@@ -704,6 +704,101 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
   .card-acts{top:6px; right:6px; gap:2px}
   .card-state{display:none}
 }
+/* =====================================================================================================
+   v238 — THÈME « PADS » (inspiré d'une photo de machine à pads envoyée par l'utilisateur)
+   plastique gris clair, touches rectangulaires foncées à texte blanc, touches allumées en bleu,
+   cartes = pads gris en caoutchouc sur un cadre noir, liseré LED bleu quand le lick est en rotation.
+   Tout le thème est dans CE bloc : pour revenir en arrière, supprimer le bloc (jusqu'à « FIN THÈME PADS »).
+   ===================================================================================================== */
+:root:not(#_){ color-scheme:light;
+  --bg:#D9D8D3; --surface:#E7E6E2; --surface-2:#CDCCC7; --ink:#1D1F22; --muted:#5A5D61; --line:#B5B4AF;
+  --paper:#FDFDFB; --paper-ink:#121212; --paper-line:#D9D8D3;
+  --green:#1E8FD8; --green-ink:#FFFFFF; --green-soft:rgba(30,143,216,.14);
+  --glow-1:rgba(255,255,255,.35); --glow-2:rgba(0,0,0,.04);
+  --glass:rgba(222,221,216,.94);
+  --key:linear-gradient(180deg,#4A4C50 0%,#36383C 55%,#2C2E31 100%);
+  --key-lit:linear-gradient(180deg,#3BA6EE 0%,#1E8FD8 55%,#1679BC 100%);
+  --key-hot:linear-gradient(180deg,#FF8A5C 0%,#F2643A 55%,#D9512B 100%);
+  --key-shadow:0 2px 0 #18191B, 0 4px 8px -2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14);
+  --pad:linear-gradient(180deg,#B3B3B0 0%,#A4A4A1 100%);
+  --led:#3AA8FF;
+  --shadow-1:0 1px 2px rgba(0,0,0,.10), 0 3px 8px rgba(0,0,0,.08);
+  --shadow-2:0 2px 6px rgba(0,0,0,.12), 0 18px 36px -16px rgba(0,0,0,.30);
+}
+/* boîtier : plastique gris clair, très léger dégradé ; plus de halos colorés */
+:root:not(#_) body, :root:not(#_).touch{background:linear-gradient(180deg,#E3E2DE 0%,#D6D5D0 100%) fixed; background-color:#D9D8D3}
+:root:not(#_).touch body{background:transparent}
+:root:not(#_) .bg-fx{display:none}
+/* titre : carré du logo = touche foncée, « Muse » en bleu */
+:root:not(#_) h1::before{background-color:#2E3034; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 15h3.5c1.5 0 1.5-6 3-6s1.5 8 3 8 1.5-10 3-10 1.5 8 3 8H21' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), var(--key);
+  background-position:center; background-size:24px, cover; background-repeat:no-repeat; border-radius:8px; box-shadow:var(--key-shadow)}
+:root:not(#_) h1 span{color:var(--green)}
+/* onglets : bande foncée, libellés blancs en petites capitales, onglet actif = touche bleue allumée */
+:root:not(#_) .nav{background:#2A2C2F; border:1px solid #17181A; border-radius:10px; box-shadow:var(--key-shadow); -webkit-backdrop-filter:none; backdrop-filter:none}
+:root:not(#_) .nav button{color:#D6D7D9; text-transform:uppercase; letter-spacing:.06em; font-size:12px; font-weight:800; border-radius:7px}
+:root:not(#_) .nav button[aria-current="page"]{color:#fff}
+:root:not(#_) .nav-pill{background:var(--key-lit); border-radius:7px; box-shadow:0 0 10px rgba(58,168,255,.55), inset 0 1px 0 rgba(255,255,255,.3)}
+:root:not(#_) #nav-settings svg{color:#D6D7D9}
+:root:not(#_).touch body.on-play .top{background:var(--glass); border-radius:0 0 14px 14px}
+/* toutes les touches : rectangles foncés en relief, icônes blanches ; on les enfonce quand on appuie */
+:root:not(#_) .disp-btn{background:var(--key); border:1px solid #17181A; color:#fff; border-radius:8px; box-shadow:var(--key-shadow);
+  -webkit-backdrop-filter:none; backdrop-filter:none}
+:root:not(#_) .disp-btn svg{color:#fff}
+:root:not(#_) .disp-btn:hover{border-color:#17181A; transform:none; box-shadow:var(--key-shadow)}
+:root:not(#_) .disp-btn:active{transform:translateY(1px); box-shadow:0 1px 0 #18191B, inset 0 1px 0 rgba(255,255,255,.1)}
+:root:not(#_) .disp-btn[aria-pressed="true"]:not(#sel-toggle){background:var(--key-lit); border-color:#0F5E94; box-shadow:var(--key-shadow), 0 0 12px rgba(58,168,255,.6)}
+:root:not(#_) .disp-btn[aria-pressed="true"] svg{color:#fff}
+:root:not(#_) .disp-btn.danger svg{color:#FF8A80}
+/* barre de boutons de Jouer : panneau gris enfoncé, touches foncées séparées ; touche du milieu orange allumée */
+:root:not(#_) .play-btns{background:#CFCEC9; border:1px solid #BAB9B4; border-radius:14px; box-shadow:inset 0 2px 4px rgba(0,0,0,.12), 0 1px 0 rgba(255,255,255,.7);
+  -webkit-backdrop-filter:none; backdrop-filter:none}
+:root:not(#_) .play-btns .disp-btn:not(.clef-opt){background:var(--key); border:1px solid #17181A; box-shadow:var(--key-shadow)}
+:root:not(#_) .play-btns .disp-btn:not(.clef-opt):hover{background:var(--key)}
+:root:not(#_) .play-btns .disp-btn[aria-pressed="true"]:not(.clef-opt){background:var(--key-lit); box-shadow:var(--key-shadow), 0 0 12px rgba(58,168,255,.6)}
+:root:not(#_) .play-btns>#disp-btn{background:var(--key-hot); border-color:#9C3418; box-shadow:var(--key-shadow), 0 0 14px rgba(242,100,58,.45)}
+:root:not(#_) .play-btns>#disp-btn:hover{background:var(--key-hot); transform:none}
+:root:not(#_) #restart-btn{background:var(--key) !important}
+:root:not(#_) .disp-btn:disabled{opacity:.45}
+/* portée : écran blanc dans un cadre noir */
+:root:not(#_) #view-play .sheet{background:#FDFDFB; border:7px solid #232528; border-radius:14px;
+  box-shadow:0 2px 0 #121315, 0 14px 30px -14px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.06)}
+:root:not(#_) #listen-btn{border-radius:6px}
+:root:not(#_) .lick-meta{background:#2E3034; color:#fff; border-radius:6px; text-transform:uppercase; letter-spacing:.06em; font-size:11px}
+:root:not(#_) #score .vf-stavenote.on, :root:not(#_) #score .vf-stavenote.on *{fill:#1E8FD8 !important; stroke:#1E8FD8}
+:root:not(#_) #score .vf-stavenote.on{filter:drop-shadow(0 0 4px rgba(58,168,255,.85)) drop-shadow(0 0 10px rgba(58,168,255,.45))}
+/* Mes licks : chemin en petites capitales ; les cartes sont des PADS posés sur un cadre noir */
+:root:not(#_) .crumb{text-transform:uppercase; letter-spacing:.06em; font-size:12px; font-weight:800}
+:root:not(#_) #list-vp{background:#1C1D20; border-radius:12px; box-shadow:inset 0 2px 6px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.6)}
+:root:not(#_) #list:not(.paged){padding:8px}
+:root:not(#_) #list-vp:has(> #list.root-cats){background:none; box-shadow:none}
+:root:not(#_) #list-vp:has(> #list.root-cats) #list{padding:0}
+:root:not(#_) .card{background:var(--pad); border:2px solid #2A2B2E; border-radius:8px; color:#1D1F22;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.12), 0 2px 3px rgba(0,0,0,.4)}
+:root:not(#_) .card:hover{transform:none; border-color:#2A2B2E}
+:root:not(#_) .card-sub{color:#3E4144}
+:root:not(#_) .card-ico{background:#2E3034; color:#fff; border-radius:6px}
+/* pad « allumé » (lick ou dossier en rotation) : liseré LED bleu qui brille */
+:root:not(#_) .lcard.on, :root:not(#_) .fcard.on{background:var(--pad); border-color:var(--led);
+  box-shadow:0 0 0 1px var(--led), 0 0 12px rgba(58,168,255,.75), inset 0 0 10px rgba(58,168,255,.45), 0 2px 3px rgba(0,0,0,.4)}
+:root:not(#_) .fcard.some{border-color:var(--led)}
+:root:not(#_) .lcard.on .card-ico{background:var(--key-lit)}
+:root:not(#_) .card-state{color:#0F5E94}
+/* case ronde du lick = petit voyant : éteint (gris foncé) / allumé (bleu) */
+:root:not(#_) .card-cb{background:#3A3C40; border-color:#1A1B1D}
+:root:not(#_) .card-cb:checked{background:var(--led); border-color:#0F5E94; box-shadow:0 0 8px rgba(58,168,255,.9)}
+:root:not(#_) .add-card{background:#8F8F8C; border:2px solid #2A2B2E; color:#fff}
+:root:not(#_) .add-card:hover{background:#9A9A97; border-color:#2A2B2E}
+/* les 2 gros dossiers de l'entrée = gros pads, icône sur une touche foncée */
+:root:not(#_) .fcard.cat{border-radius:10px}
+:root:not(#_) .fcard.cat .cat-ico{background:var(--key); border-radius:8px; box-shadow:var(--key-shadow)}
+/* « tout cocher » : touche foncée, bleue allumée quand tout est coché */
+:root:not(#_) #sel-toggle{border-radius:8px; color:#fff}
+:root:not(#_) #sel-toggle::before{border-radius:8px; background:var(--key-lit)}
+:root:not(#_) #sel-toggle[aria-pressed="true"]{box-shadow:var(--key-shadow), 0 0 12px rgba(58,168,255,.6)}
+/* numéros de page : petites touches, la page affichée est allumée en bleu */
+:root:not(#_) #pg-nums button{background:var(--key); border:1px solid #17181A; color:#fff; border-radius:6px; box-shadow:var(--key-shadow)}
+:root:not(#_) #pg-nums button[aria-current="true"]{background:var(--key-lit); border-color:#0F5E94; transform:none; box-shadow:var(--key-shadow), 0 0 10px rgba(58,168,255,.6)}
+/* ===== FIN THÈME PADS ===== */
 </style>
 
 <div class="bg-fx" id="bg-fx" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
@@ -802,7 +897,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 237</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 238</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
