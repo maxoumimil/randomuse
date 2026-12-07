@@ -788,7 +788,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 231</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 232</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1216,6 +1216,8 @@ function renderPlay(){
   $('rot-count').textContent=ids.length+' lick'+(ids.length>1?'s':'')+' en rotation';
   if(!ids.length){
     stop(); vfNotes=[];
+    // v232 : même sans lick coché, le bouton du milieu garde son symbole et le cercle des tonalités s'affiche
+    drawPie(); metroPlace(); updateDispBtn();
     $('score').innerHTML='<div class="empty">Aucun lick en rotation. Coche-en au moins un dans <button class="link" id="empty-go">Mes licks</button>.</div>';
     $('empty-go').onclick=()=>go('licks');
     $('lick-name').textContent='Aucun lick'; $('lick-meta').textContent=''; $('tip').textContent=''; return;
