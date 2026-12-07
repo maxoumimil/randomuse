@@ -439,7 +439,11 @@ html.land .fcard.cat{min-height:130px}
 #list.paged>.lpage{flex:0 0 100%; min-width:0; height:var(--pg-h); overflow:hidden; padding:4px 6px; align-content:start}
 html.pg-lock, html.pg-lock body{overflow:hidden}
 /* v233 : dans les 2 gros dossiers, grille de 4 colonnes, 3 rangées par page */
-#list.cat-grid:not(.paged), #list.cat-grid>.lpage{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px}
+#list.cat-grid:not(.paged), #list.cat-grid>.lpage{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px}
+/* v236 : cartes plus larges — sur écran tactile, marges des côtés réduites de moitié */
+html.touch #list-vp:has(> #list.cat-grid){margin-left:-10px; margin-right:-10px}
+html.touch #list-vp:has(> #list.cat-grid.paged)>#list>.lpage{padding:4px 4px}
+#fold-head:empty{display:none}
 #list.cat-grid .fcard, #list.cat-grid .add-card{min-height:0; height:var(--cat-rh, 82px)}
 #list.cat-grid .card-name{font-size:clamp(14px, 2vw, 18px); line-height:1.2; overflow-wrap:anywhere}
 /* v234 (demande de l'utilisateur) : plus de texte « Mode local… / Synchronisé… » en haut de Mes licks */
@@ -794,7 +798,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 235</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 236</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2268,8 +2272,9 @@ function renderList(){
   if($('editor-sec').hidden && mic && mic.owner!=='play') micStop();
   if(f){
     if(renaming===f.id) head.appendChild(nameInput(f));
-    else { const h=document.createElement('h3'); h.innerHTML=FOLDER_SVG; h.appendChild(document.createTextNode(f.name)); head.appendChild(h); }
-    head.appendChild(folderActions(f,true));
+    // v236 (demande de l'utilisateur) : plus de titre (icône dossier + nom) — le chemin en petit en haut suffit
+    // renommer / supprimer le dossier : sur la même ligne que le crayon et ✓ (plus de ligne de titre)
+    { const tools=$('fold-tools'); tools.querySelectorAll('.acts').forEach(a=>a.remove()); tools.appendChild(folderActions(f,true)); }
     const box=$('list'); box.innerHTML='';
     const subs=f.virtual? [] : childFolders(f.id,fl);
     // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
@@ -2317,10 +2322,10 @@ function pageList(){
     const vh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight;
     // hauteur d'une rangée : 82 px, ou moins si l'écran est petit (3 rangées doivent tenir au-dessus des numéros)
     // v234 : les 3 rangées remplissent toute la hauteur disponible (jusqu'aux numéros de page)
-    const avail=(TOUCH? vh : innerHeight)-top-56-8-20, rh=Math.max(44, Math.min(220, Math.floor(avail/3)));
+    const avail=(TOUCH? vh : innerHeight)-top-56-8-16, rh=Math.max(44, Math.min(220, Math.floor(avail/3)));
     box.style.setProperty('--cat-rh', rh+'px');
     if(kids.length<=12) return off();
-    const H=3*rh+20+8;
+    const H=3*rh+16+8;
     pgH=H; pgN=Math.ceil(kids.length/12); pg=Math.min(pg, pgN-1);
     vp.classList.add('paged'); box.classList.add('paged'); vp.style.height=H+'px'; box.style.setProperty('--pg-h', H+'px');
     for(let p=0;p<pgN;p++){ const d=document.createElement('div'); d.className='cards lpage'; kids.slice(p*12,p*12+12).forEach(e=>d.appendChild(e)); box.appendChild(d); }
