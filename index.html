@@ -438,6 +438,10 @@ html.land .fcard.cat{min-height:130px}
 #list.paged{display:flex; flex-wrap:nowrap; gap:0; will-change:transform}
 #list.paged>.lpage{flex:0 0 100%; min-width:0; height:var(--pg-h); overflow:hidden; padding:4px 6px; align-content:start}
 html.pg-lock, html.pg-lock body{overflow:hidden}
+/* v233 : dans les 2 gros dossiers, grille de 4 colonnes, 3 rangées par page */
+#list.cat-grid:not(.paged), #list.cat-grid>.lpage{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px}
+#list.cat-grid .fcard, #list.cat-grid .add-card{min-height:0; height:var(--cat-rh, 82px)}
+#list.cat-grid .card-name{font-size:14px; line-height:1.2; overflow-wrap:anywhere}
 #pg-nums{display:flex; justify-content:center; gap:8px; padding-top:4px}
 #pg-nums[hidden]{display:none}
 #pg-nums button{min-width:34px; height:34px; padding:0 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface);
@@ -788,7 +792,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 232</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 233</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2293,6 +2297,26 @@ function pageList(){
   if(state.folder!==pgFolder){ pg=0; pgFolder=state.folder; }
   pgDrag=null; vp.classList.remove('paged'); box.classList.remove('paged'); box.style.transform=''; box.style.transition=''; vp.style.height='';
   const off=()=>{ nums.hidden=true; pgN=1; document.documentElement.classList.remove('pg-lock'); };
+  // v233 (demande de l'utilisateur) : dans « Mélodies » / « Accords et intervalles », 12 dossiers par page = 3 rangées de 4
+  // (sur tous les appareils ; au doigt on glisse, à la souris on touche les numéros)
+  const fc=state.folder!=null && folderList().find(x=>x.id===state.folder), inCat=!!(fc && fc.cat);
+  box.classList.toggle('cat-grid', inCat);
+  if(inCat){
+    const kids=[...box.children], top=vp.getBoundingClientRect().top+scrollY;
+    const vh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight;
+    // hauteur d'une rangée : 82 px, ou moins si l'écran est petit (3 rangées doivent tenir au-dessus des numéros)
+    const fit=TOUCH? Math.floor((vh-top-56-8-20)/3) : 82, rh=Math.max(44, Math.min(82, fit));
+    box.style.setProperty('--cat-rh', rh+'px');
+    if(kids.length<=12) return off();
+    const H=3*rh+20+8;
+    pgH=H; pgN=Math.ceil(kids.length/12); pg=Math.min(pg, pgN-1);
+    vp.classList.add('paged'); box.classList.add('paged'); vp.style.height=H+'px'; box.style.setProperty('--pg-h', H+'px');
+    for(let p=0;p<pgN;p++){ const d=document.createElement('div'); d.className='cards lpage'; kids.slice(p*12,p*12+12).forEach(e=>d.appendChild(e)); box.appendChild(d); }
+    if(TOUCH){ document.documentElement.classList.add('pg-lock'); scrollTo(0,0); }
+    nums.innerHTML='';
+    for(let i=0;i<pgN;i++){ const b=document.createElement('button'); b.textContent=i+1; b.setAttribute('aria-label','Page '+(i+1)); b.onclick=()=>pgSet(i,true); nums.appendChild(b); }
+    nums.hidden=false; pgSet(pg,false); return;
+  }
   if(!pagerOn()) return off();
   const top=vp.getBoundingClientRect().top+scrollY;
   const vh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight;
