@@ -780,7 +780,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 227</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 228</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1954,7 +1954,7 @@ if(TOUCH){
         $(PAGES[j][1]).click();                       // dessine la nouvelle page (peut prendre un peu de temps)…
         out.cancel(); t2clear(v);
         if(n){ n.style.opacity='0'; n.style.willChange='transform, opacity'; }
-        showTop(true,false);
+        // v228 (demande de l'utilisateur) : le geste à deux doigts ne fait PAS apparaître le bandeau
         // …et son arrivée ne commence qu'une fois ce dessin affiché, pour ne pas perdre d'images
         // (secours si les images ne viennent pas : on démarre quand même après 90 ms)
         let go2=false; const arrive=()=>{ if(go2) return; go2=true;
@@ -1969,7 +1969,7 @@ if(TOUCH){
       const back=v.animate([{transform:'translate3d('+curX+'px,0,0)',opacity:curO},{transform:'translate3d(0,0,0)',opacity:1}],{duration:220,easing:EASE});
       t2clear(v); v.style.willChange='transform, opacity';
       const fin=()=>{ v.style.willChange=''; }; back.onfinish=fin; setTimeout(fin,280);
-      if(P) P.style.transition=''; movePill(); showTop(true,false);
+      if(P) P.style.transition=''; movePill();
     }
   };
   document.addEventListener('touchstart',e=>{
@@ -1982,7 +1982,7 @@ if(TOUCH){
     if(e.cancelable) e.preventDefault();   // pas de zoom du navigateur pendant le geste à deux doigts
     const m=mid(e), dx=m.x-t2.x, dy=m.y-t2.y, now=performance.now();
     if(!t2.on){ if(Math.abs(dx)<12 || Math.abs(dx)<Math.abs(dy)*1.2) return;
-      t2.on=true; t2.x=m.x; t2begin(t2); showTop(true,false,true); }   // le geste commence : onglets affichés (sans décompte) pendant le glissement
+      t2.on=true; t2.x=m.x; t2begin(t2); }   // le geste commence (le bandeau reste caché)
     const d=m.x-t2.x, dt=now-t2.lt; if(dt>0) t2.vx=t2.vx*.5+((m.x-t2.lx)/dt)*.5; t2.lx=m.x; t2.lt=now;
     t2.dx=d; if(!t2raf) t2raf=requestAnimationFrame(t2paint);
   },{passive:false});
