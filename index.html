@@ -1150,7 +1150,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 257</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 258</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2624,6 +2624,22 @@ function goWrite(){
 $('write-in').onclick=goWrite; $('write-root').onclick=goWrite;
 $('ed-close').onclick=()=>{ writeRoot=false; edClosed=true; resetEditor(); renderList(); };
 function openFolder(id){ writeRoot=false; edClosed=true; state.folder=id; renaming=null; pendingFolderDel=null; resetEditor(); renderList(); window.scrollTo({top:0}); }
+/* v258 (demande de l'utilisateur) : ouvrir un dossier en touchant sa carte = la nouvelle page « sort » de la carte en zoomant
+   (elle part du rectangle de la carte et s'agrandit jusqu'à la partie visible de la page Mes licks) */
+function zoomOpen(card, id){
+  const r=card.getBoundingClientRect();
+  openFolder(id);
+  const v=$('view-licks'); if(!v || !v.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t=v.getBoundingClientRect(), top=Math.max(t.top,0), bot=Math.min(t.bottom, innerHeight), vh=Math.max(1,bot-top);
+  if(!r.width || !t.width) return;
+  const sx=r.width/t.width, sy=r.height/vh, oy=top-t.top;
+  v.style.transformOrigin='0 '+oy+'px';
+  const a=v.animate([
+    {transform:'translate('+(r.left-t.left)+'px,'+(r.top-top)+'px) scale('+sx+','+sy+')', opacity:0.15, borderRadius:'14px'},
+    {transform:'none', opacity:1, borderRadius:'0px'}
+  ],{duration:360, easing:'cubic-bezier(.2,.8,.2,1)'});
+  const done=()=>{ v.style.transformOrigin=''; }; a.onfinish=done; setTimeout(done,420);
+}
 /* carte « + » à la fin des dossiers : crée un dossier (ou un sous-dossier du dossier ouvert) */
 function addCard(box, parent){
   const b=document.createElement('button'); b.className='card add-card'; b.id='add-folder';
@@ -2851,7 +2867,7 @@ function renderFolders(fl, box){
     if(renaming===f.id) body.appendChild(nameInput(f));
     else { if(f.cat) body.insertAdjacentHTML('beforeend','<span class="cat-ico">'+FOLDER_SVG+'</span>');
       const n=document.createElement('span'); n.className='card-name'; n.textContent=f.name; body.appendChild(n);
-      body.setAttribute('aria-label','Ouvrir « '+f.name+' »'); body.onclick=()=>openFolder(f.id); }
+      body.setAttribute('aria-label','Ouvrir « '+f.name+' »'); body.onclick=()=>zoomOpen(card, f.id); }
     card.appendChild(body);
     // actions (coin haut droit) : renommer, supprimer
     if(!f.virtual && !f.cat){
