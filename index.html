@@ -15,7 +15,11 @@
 <meta name="apple-mobile-web-app-title" content="RandoMuse">
 <script>
 // thème choisi dans Réglages (avant l'affichage, pour éviter un éclair de l'autre thème) ; par défaut « pads »
-try{ var th=JSON.parse(localStorage.getItem('gl-theme')||'null'); document.documentElement.classList.add('th-'+(th==='classic'?'classic':'pads')); }catch(_){ document.documentElement.classList.add('th-pads'); }
+try{ var th=JSON.parse(localStorage.getItem('gl-theme')||'null');
+  /* v247 : thème « Or » ajouté et montré une fois à tout le monde (ensuite le choix des Réglages est respecté) */
+  if(!localStorage.getItem('gl-theme-or')){ th='gold'; localStorage.setItem('gl-theme','"gold"'); localStorage.setItem('gl-theme-or','1'); }
+  var cl=document.documentElement.classList; if(th==='classic') cl.add('th-classic'); else if(th==='pads') cl.add('th-pads'); else cl.add('th-pads','th-gold'); }
+catch(_){ document.documentElement.classList.add('th-pads','th-gold'); }
 (function(){ var hosted=location.protocol==='https:' && window.top===window.self && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
   if(!hosted) return;
   var h=document.head, l;
@@ -894,6 +898,110 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 :root.th-pads:not(#_) .card-ico, :root.th-pads:not(#_) .card-sub, :root.th-pads:not(#_) .card-state{transition:background .6s ease, color .6s ease}
 :root.th-pads:not(#_) .card-cb{transition:background .6s ease, border-color .6s ease, box-shadow .6s ease}
 /* ===== FIN THÈME PADS ===== */
+/* =====================================================================================================
+   v247 — THÈME « OR » (style inspiré d'une photo de machine à pads dorée envoyée par l'utilisateur ; aucune marque/logo repris)
+   html = th-pads + th-gold : toute la mécanique des pads (reliefs, allumage progressif v244…) est réutilisée,
+   ce bloc change les matières : boîtier en aluminium anodisé DORÉ satiné (nuances claires/ambrées, pas de stries),
+   pads en caoutchouc GRIS éclairés en VERT par-dessous, petits boutons en caoutchouc foncé, bouton du milieu orange.
+   Préfixe :not(#_):not(#__) pour passer devant le bloc Pads. Pour l'enlever : supprimer ce bloc + la carte « Or » des Réglages.
+   ===================================================================================================== */
+.theme-opts{grid-template-columns:repeat(3,1fr)}
+.th-prev-gold{background:linear-gradient(135deg,#F2D98E,#D2A64B 40%,#B8892F 75%,#DDB862); box-shadow:inset 0 0 0 4px rgba(0,0,0,0)}
+.th-prev-gold i{background:linear-gradient(180deg,#A3A89F,#8A9087); border-radius:4px; box-shadow:0 2px 0 #4FE06A, 0 0 7px rgba(100,255,130,.8)}
+.th-prev-gold b{background:linear-gradient(180deg,#F5A25A,#D9702A)}
+:root.th-gold:not(#_):not(#__){
+  --bg:#D2A84E; --surface:#E4C57C; --surface-2:#C99D45; --ink:#2A1D05; --muted:#5E4613; --line:#A8812F;
+  --green:#1E8A3A; --green-ink:#FFFFFF; --green-soft:rgba(60,220,100,.18); --led:#5CFF7E;
+  --glass:rgba(214,172,82,.95);
+  /* aluminium anodisé doré : plusieurs lumières douces + ombres ambrées, satiné (comme la photo) */
+  --gold:radial-gradient(70% 55% at 22% 8%, rgba(255,244,205,.75), rgba(255,244,205,0) 70%),
+         radial-gradient(60% 50% at 85% 95%, rgba(120,78,10,.35), rgba(120,78,10,0) 70%),
+         linear-gradient(160deg,#EBCD84 0%,#D9B25E 28%,#C79A43 55%,#D6AE5A 72%,#B98B33 100%);
+  --gold-sunk:radial-gradient(80% 80% at 30% 0%, rgba(255,236,180,.45), rgba(255,236,180,0) 70%), linear-gradient(180deg,#BF9440,#CDA352 60%,#D7B163);
+  /* pad gris éteint : caoutchouc mat, un peu plus clair en haut, tranche grise foncée */
+  --gloss:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,.06) 18%, rgba(255,255,255,0) 40%, rgba(0,0,0,0) 80%, rgba(0,0,0,.07) 100%);
+  --key:var(--gloss), radial-gradient(120% 100% at 45% 30%, #AEB3AA 0%, #9CA198 55%, #8C9188 100%);
+  --key-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 3px rgba(0,0,0,.12),
+    0 3px 0 #5D625A, 0 3px 0 1px rgba(0,0,0,.25), 0 6px 9px -3px rgba(40,25,0,.45);
+  /* pad allumé : même dessus gris (légèrement teinté), la lumière VERTE vient du dessous : bord bas lumineux, tranche verte, halo */
+  --key-hot:linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 35%, rgba(110,255,140,0) 62%, rgba(110,255,140,.38) 100%),
+    radial-gradient(120% 100% at 45% 30%, #B2BDAE 0%, #A0AE9C 55%, #90A08C 100%);
+  --hot-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -3px 6px rgba(120,255,150,.55), inset 0 0 0 1px rgba(140,255,165,.55),
+    0 3px 0 #48E065, 0 3px 0 1px rgba(30,120,50,.45), 0 0 6px 1px rgba(110,255,140,.85), 0 0 22px 4px rgba(80,240,110,.45);
+  /* éléments « allumés » plus petits (onglet actif, numéro de page, logo…) : voyant vert plein */
+  --key-lit:linear-gradient(180deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,0) 40%), radial-gradient(120% 100% at 45% 30%, #8CF59D 0%, #42D25F 55%, #23A945 100%);
+  --lit-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,60,20,.2), 0 3px 0 #1B8A36, 0 3px 0 1px rgba(0,0,0,.18),
+    0 6px 9px -3px rgba(40,25,0,.4), 0 0 16px 2px rgba(80,240,110,.55);
+  /* petits boutons : caoutchouc foncé */
+  --rub:linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 45%), linear-gradient(180deg,#4A4B48 0%,#363734 60%,#2C2D2A 100%);
+  --rub-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 3px 0 #1B1B19, 0 3px 0 1px rgba(0,0,0,.2), 0 6px 9px -3px rgba(40,25,0,.5);
+  --orange:linear-gradient(180deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 45%), radial-gradient(120% 100% at 45% 30%, #FFB878 0%, #F28A3C 55%, #D96D22 100%);
+  --orange-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 3px 0 #A9501A, 0 3px 0 1px rgba(0,0,0,.2), 0 6px 9px -3px rgba(40,25,0,.45), 0 0 16px rgba(255,140,60,.5);
+}
+/* boîtier doré */
+:root.th-gold:not(#_):not(#__) body, :root.th-gold:not(#_):not(#__).touch{background:var(--gold); background-attachment:fixed,fixed,fixed; background-color:#D2A84E}
+:root.th-gold:not(#_):not(#__).touch{background:var(--gold); background-attachment:scroll; background-color:#D2A84E; min-height:100%}
+:root.th-gold:not(#_):not(#__).touch body{background:transparent}
+:root.th-gold:not(#_):not(#__).touch body.on-play .top{background:var(--gold); box-shadow:0 6px 16px -6px rgba(60,40,0,.5)}
+:root.th-gold:not(#_):not(#__) h1, :root.th-gold:not(#_):not(#__) h1 span{color:#2A1D05; text-shadow:0 1px 0 rgba(255,240,200,.6)}
+:root.th-gold:not(#_):not(#__) h1 span{color:#5A3E08}
+/* onglets : bande en caoutchouc foncé, onglet actif = voyant vert */
+:root.th-gold:not(#_):not(#__) .nav{background:#2E2F2C; border-color:#1A1A18; box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 2px 0 rgba(255,238,190,.55), 0 6px 12px -6px rgba(60,40,0,.6)}
+:root.th-gold:not(#_):not(#__) .nav button[aria-current="page"]{color:#0D2E15}
+/* petits boutons : caoutchouc foncé, icônes claires ; activés = voyant vert */
+:root.th-gold:not(#_):not(#__) .disp-btn, :root.th-gold:not(#_):not(#__) .play-btns .disp-btn:not(.clef-opt), :root.th-gold:not(#_):not(#__) #pg-nums button,
+:root.th-gold:not(#_):not(#__) .disp-btn:hover, :root.th-gold:not(#_):not(#__) .play-btns .disp-btn:not(.clef-opt):hover{background:var(--rub); color:#ECEBE6; box-shadow:var(--rub-shadow)}
+:root.th-gold:not(#_):not(#__) .disp-btn svg{color:#ECEBE6}
+:root.th-gold:not(#_):not(#__) .disp-btn:active, :root.th-gold:not(#_):not(#__) .play-btns .disp-btn:not(.clef-opt):active, :root.th-gold:not(#_):not(#__) #pg-nums button:active{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 1px 0 #1B1B19, 0 2px 4px rgba(0,0,0,.35)}
+:root.th-gold:not(#_):not(#__) .disp-btn[aria-pressed="true"]:not(#sel-toggle), :root.th-gold:not(#_):not(#__) .play-btns .disp-btn[aria-pressed="true"]:not(.clef-opt),
+:root.th-gold:not(#_):not(#__) #pg-nums button[aria-current="true"]{background:var(--key-lit); color:#0D2E15; box-shadow:var(--lit-shadow)}
+:root.th-gold:not(#_):not(#__) .disp-btn[aria-pressed="true"] svg{color:#0D2E15}
+:root.th-gold:not(#_):not(#__) .play-btns>#disp-btn, :root.th-gold:not(#_):not(#__) .play-btns>#disp-btn:hover{background:var(--orange); box-shadow:var(--orange-shadow)}
+:root.th-gold:not(#_):not(#__) .play-btns>#disp-btn svg{color:#fff}
+:root.th-gold:not(#_):not(#__) #restart-btn{background:var(--rub) !important}
+:root.th-gold:not(#_):not(#__) .disp-btn.danger svg{color:#FF8A70}
+/* barre de Jouer : creux dans le boîtier doré */
+:root.th-gold:not(#_):not(#__) .play-btns{background:var(--gold-sunk); border-color:#A8812F;
+  box-shadow:inset 0 2px 5px rgba(80,50,0,.35), inset 0 -1px 0 rgba(255,240,200,.4), 0 1px 0 rgba(255,240,200,.7)}
+/* portée : écran dans un cadre noir (comme l'écran de la machine) */
+:root.th-gold:not(#_):not(#__) #view-play .sheet{border-color:#1E1F1D; box-shadow:0 2px 0 rgba(255,238,190,.6), 0 14px 30px -14px rgba(60,35,0,.6), inset 0 0 0 1px rgba(0,0,0,.06)}
+:root.th-gold:not(#_):not(#__) #score .vf-stavenote.on, :root.th-gold:not(#_):not(#__) #score .vf-stavenote.on *{fill:#1E9A3E !important; stroke:#1E9A3E}
+:root.th-gold:not(#_):not(#__) #score .vf-stavenote.on{filter:drop-shadow(0 0 4px rgba(80,240,110,.85)) drop-shadow(0 0 10px rgba(80,240,110,.45))}
+/* Mes licks : les pads sont posés dans un creux noir ; texte foncé sur le dessus gris (éteint ou allumé) */
+:root.th-gold:not(#_):not(#__) #list-vp{background:#1A1B19; box-shadow:inset 0 3px 8px rgba(0,0,0,.6), 0 1px 0 rgba(255,238,190,.7)}
+:root.th-gold:not(#_):not(#__) .card, :root.th-gold:not(#_):not(#__) .lcard.on, :root.th-gold:not(#_):not(#__) .fcard.on, :root.th-gold:not(#_):not(#__) .fcard.some{color:#1F231E}
+:root.th-gold:not(#_):not(#__) .lcard.on .card-sub, :root.th-gold:not(#_):not(#__) .lcard.on .card-state{color:#2E3A2C}
+:root.th-gold:not(#_):not(#__) .card-ico{background:rgba(30,32,28,.82); color:#fff}
+:root.th-gold:not(#_):not(#__) .lcard.on .card-ico{background:rgba(30,32,28,.82)}
+/* dossier en partie en rotation : pad gris avec un liseré vert faible */
+:root.th-gold:not(#_):not(#__) .fcard.some::before{background:var(--key); box-shadow:var(--key-shadow), inset 0 0 0 1px rgba(110,255,140,.6), 0 0 10px rgba(90,250,120,.45)}
+:root.th-gold:not(#_):not(#__) .card-cb{background:rgba(30,32,28,.35); border-color:rgba(0,0,0,.3)}
+:root.th-gold:not(#_):not(#__) .card-cb:checked{background:#6CFF86; border-color:#2FB84A; box-shadow:0 0 8px rgba(110,255,140,.9)}
+:root.th-gold:not(#_):not(#__) .card-cb:checked::after{border-color:#0D2E15}
+:root.th-gold:not(#_):not(#__) .add-card, :root.th-gold:not(#_):not(#__) .add-card:hover{color:#3A4038}
+/* les 2 gros dossiers de l'entrée : gros pads posés directement sur l'or */
+:root.th-gold:not(#_):not(#__) .fcard.cat .cat-ico{background:var(--rub); box-shadow:var(--rub-shadow)}
+:root.th-gold:not(#_):not(#__) .fcard.cat.on .cat-ico, :root.th-gold:not(#_):not(#__) .fcard.cat.some .cat-ico{background:rgba(30,32,28,.82); box-shadow:none}
+/* « tout cocher » */
+:root.th-gold:not(#_):not(#__) #sel-toggle{color:#ECEBE6}
+:root.th-gold:not(#_):not(#__) #sel-toggle[aria-pressed="true"]{color:#0D2E15}
+/* textes posés sur l'or */
+:root.th-gold:not(#_):not(#__) .crumb, :root.th-gold:not(#_):not(#__) .label{color:#4A3609}
+:root.th-gold:not(#_):not(#__) .lick-meta{background:#2E2F2C}
+:root.th-gold:not(#_):not(#__) .panel{background:var(--gold-sunk); border-color:#A8812F; box-shadow:inset 0 2px 5px rgba(80,50,0,.3), 0 1px 0 rgba(255,240,200,.7)}
+/* cercle des tonalités : parts = pads gris sur fond noir, choisie = éclairée en vert, centre = bouton doré */
+:root.th-gold:not(#_):not(#__) #pie .wedge path{fill:url(#pg-pad); stroke:#1A1B19; stroke-width:3.5}
+:root.th-gold:not(#_):not(#__) #pie .wedge:hover path, :root.th-gold:not(#_):not(#__) #pie .wedge:focus-visible path{fill:url(#pg-pad); filter:brightness(1.08)}
+:root.th-gold:not(#_):not(#__) #pie .wedge text{fill:#1F231E}
+:root.th-gold:not(#_):not(#__) #pie .wedge.on path{fill:url(#pg-led); stroke:#1A1B19}
+:root.th-gold:not(#_):not(#__) #pie .wedge.on{filter:drop-shadow(0 0 5px rgba(110,255,140,.9)) drop-shadow(0 0 14px rgba(80,240,110,.5))}
+:root.th-gold:not(#_):not(#__) #pie .wedge.on text{fill:#0D2E15}
+:root.th-gold:not(#_):not(#__) #pie .hub{fill:url(#pg-knob); stroke:#8A6418; stroke-width:1.5; filter:drop-shadow(0 3px 4px rgba(60,35,0,.5))}
+:root.th-gold:not(#_):not(#__) #pie .hub-k{fill:#2A1D05}
+:root.th-gold:not(#_):not(#__) #pie .hub-t{fill:#5E4613}
+:root.th-gold:not(#_):not(#__) #pie{filter:drop-shadow(0 10px 18px rgba(60,35,0,.4))}
+/* ===== FIN THÈME OR ===== */
 </style>
 
 <div class="bg-fx" id="bg-fx" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
@@ -1004,11 +1112,15 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
               <span class="th-prev th-prev-pads" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
               <span class="th-name">Pads</span>
             </button>
+            <button class="theme-opt" data-theme-id="gold" aria-pressed="false">
+              <span class="th-prev th-prev-gold" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+              <span class="th-name">Or</span>
+            </button>
           </div>
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 246</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 247</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1849,6 +1961,10 @@ function drawPie(){
     +'<radialGradient id="pg-off" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" style="stop-color:var(--surface-2)"/><stop offset="1" style="stop-color:var(--surface)"/></radialGradient>'
     +'<radialGradient id="pg-hov" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" style="stop-color:var(--surface-2)"/><stop offset="1" style="stop-color:var(--green-soft)"/></radialGradient>'
     +'<radialGradient id="pg-on" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" stop-color="#E58F1C"/><stop offset=".75" stop-color="#F2A93B"/><stop offset="1" stop-color="#FFC861"/></radialGradient>'
+    // v247 thème Or : parts = pads gris, part choisie = pad éclairé en vert, centre = bouton doré
+    +'<radialGradient id="pg-pad" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" stop-color="#868C83"/><stop offset=".8" stop-color="#9DA299"/><stop offset="1" stop-color="#AAAFA6"/></radialGradient>'
+    +'<radialGradient id="pg-led" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" stop-color="#8FA38C"/><stop offset=".72" stop-color="#A9BFA4"/><stop offset=".9" stop-color="#9BEBA6"/><stop offset="1" stop-color="#6CFF86"/></radialGradient>'
+    +'<radialGradient id="pg-knob" gradientUnits="userSpaceOnUse" cx="124" cy="120" r="62"><stop offset="0" stop-color="#FFF0BE"/><stop offset=".45" stop-color="#E3BE68"/><stop offset=".85" stop-color="#B98B2F"/><stop offset="1" stop-color="#9A7020"/></radialGradient>'
     +'</defs>';
   // la part choisie « saute » seulement quand la tonalité vient de changer (pas à chaque nouveau lick)
   const pop=pieKey!==null && pieKey!==state.key; pieKey=state.key;
@@ -2242,9 +2358,11 @@ $('nav-play').onclick=()=>go('play'); $('nav-licks').onclick=()=>{ // toujours l
 let db=null, writeChain=Promise.resolve(), readOnly=false;
 const LS={get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(_){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(_){} }};
 /* v239 : thèmes (Réglages) — « classic » = l'apparence verte d'origine, « pads » = touches foncées et pads (bloc CSS html.th-pads) */
-function curTheme(){ return document.documentElement.classList.contains('th-classic')? 'classic' : 'pads'; }
+// v247 : « gold » = thème Or = les classes th-pads + th-gold (il réutilise toute la mécanique des pads, le bloc th-gold change les couleurs)
+function curTheme(){ const c=document.documentElement.classList; return c.contains('th-classic')? 'classic' : c.contains('th-gold')? 'gold' : 'pads'; }
 function setTheme(t){
-  const de=document.documentElement; de.classList.remove('th-pads','th-classic'); de.classList.add('th-'+t); LS.set('gl-theme',t);
+  const de=document.documentElement; de.classList.remove('th-pads','th-classic','th-gold');
+  if(t==='gold') de.classList.add('th-pads','th-gold'); else de.classList.add('th-'+t); LS.set('gl-theme',t);
   document.querySelectorAll('.theme-opt').forEach(b=>b.setAttribute('aria-pressed', b.dataset.themeId===t));
   requestAnimationFrame(()=>movePill(true));   // les onglets n'ont pas la même largeur d'un thème à l'autre
 }
