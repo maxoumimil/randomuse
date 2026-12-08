@@ -487,6 +487,10 @@ div.card-open{cursor:default} div.card-open::after{content:none}
 .card-acts{position:absolute; top:7px; right:7px; z-index:2; display:flex; gap:3px; opacity:0; transition:opacity .15s}
 .card:hover .card-acts,.card:focus-within .card-acts{opacity:1}
 @media (hover:none){ .card-acts{opacity:1} }
+/* v249 : tactile : boutons des dossiers cachés, ils sortent (petit zoom) après un appui long sur le dossier */
+html.touch .fcard .card-acts{opacity:0; pointer-events:none; transform:scale(.6); transform-origin:top right; transition:opacity .16s, transform .16s}
+html.touch .fcard.acts-on .card-acts{opacity:1; pointer-events:auto; transform:none}
+html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .foot-acts{display:flex; gap:4px}
 .card .disp-btn.icon-btn{width:27px; height:27px}
 .card .disp-btn.icon-btn svg{width:13px; height:13px}
@@ -1120,7 +1124,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 248</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 249</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2783,6 +2787,22 @@ function renderFolders(fl, box){
       acts.appendChild(iconBtn(ICO_TRASH,'Supprimer « '+f.name+' »',()=>{ pendingFolderDel=f.id; pendingDelete=null; renderList();
         setTimeout(()=>{ if(pendingFolderDel===f.id){ pendingFolderDel=null; renderList(); } },6000); },'danger'));
       card.appendChild(acts);
+      // v249 : écran tactile : les boutons renommer/supprimer sont cachés ; doigt appuyé ~0,45 s sur le dossier = ils apparaissent
+      // (le dossier ne s'ouvre pas à ce moment-là) ; toucher ailleurs les cache
+      if(TOUCH){
+        let fp=null, fpT=0;
+        card.addEventListener('touchstart',e=>{
+          if(e.touches.length!==1 || (e.target.closest && e.target.closest('.card-acts, .card-confirm, .name-input'))) return;
+          const t0=e.touches[0]; fp={x:t0.clientX, y:t0.clientY, on:false};
+          clearTimeout(fpT); fpT=setTimeout(()=>{ if(!fp) return; fp.on=true;
+            document.querySelectorAll('.fcard.acts-on').forEach(c=>{ if(c!==card) c.classList.remove('acts-on'); });
+            card.classList.add('acts-on'); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} },450);
+        },{passive:true});
+        card.addEventListener('touchmove',e=>{ if(fp && !fp.on){ const t=e.touches[0]; if(Math.hypot(t.clientX-fp.x, t.clientY-fp.y)>10){ clearTimeout(fpT); fp=null; } } },{passive:true});
+        const fpEnd=e=>{ clearTimeout(fpT); if(fp && fp.on && e.cancelable) e.preventDefault(); fp=null; };   // pas d'ouverture du dossier après l'appui long
+        card.addEventListener('touchend',fpEnd); card.addEventListener('touchcancel',fpEnd);
+        card.addEventListener('contextmenu',e=>e.preventDefault());
+      }
       if(pendingFolderDel===f.id){
         const nl=ls.length, nd=descIds(f.id).length-1, what=[nd?plural(nd,'sous-dossier'):'', nl?plural(nl,'lick'):''].filter(Boolean).join(' et ');
         cardConfirm(card, what?'Supprimer avec '+what:'Supprimer', async()=>{
@@ -2794,6 +2814,11 @@ function renderFolders(fl, box){
     box.appendChild(card);
   });
 }
+// v249 : toucher ailleurs que sur le dossier « ouvert » par appui long cache ses boutons
+document.addEventListener('touchstart',e=>{
+  const c=e.target.closest && e.target.closest('.fcard.acts-on');
+  document.querySelectorAll('.fcard.acts-on').forEach(x=>{ if(x!==c) x.classList.remove('acts-on'); });
+},{passive:true, capture:true});
 function renderFolderLicks(box, hasSubs){
   const act=activeIds();
   const ls=folderLicks(state.folder);
