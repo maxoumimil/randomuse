@@ -893,6 +893,27 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 :root.th-pads:not(#_) .fcard.some::before{background:var(--key-lit); box-shadow:var(--lit-shadow); opacity:1}
 :root.th-pads:not(#_) .card-ico, :root.th-pads:not(#_) .card-sub, :root.th-pads:not(#_) .card-state{transition:background .6s ease, color .6s ease}
 :root.th-pads:not(#_) .card-cb{transition:background .6s ease, border-color .6s ease, box-shadow .6s ease}
+/* v245 (photo de métal brossé envoyée par l'utilisateur) : tout ce qui est GRIS clair dans le thème Pads (fond, pads/boutons éteints,
+   panneau de la barre Jouer, en-tête) = MÉTAL BROSSÉ réaliste : stries horizontales fines générées (bruit SVG feTurbulence très étiré,
+   motif répétable), traits clairs ET sombres, sur des bandes verticales de reflet (lumière anisotrope comme sur la photo).
+   Les pads allumés (violet / rose) et les cadres noirs ne changent pas. Pour annuler : supprimer ce sous-bloc v245. */
+:root.th-pads:not(#_){
+  --brush:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005 1.3' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.75 0 0 0 -0.38' result='w'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005 1.3' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.75 0 0 0 0.37' result='d'/%3E%3CfeMerge%3E%3CfeMergeNode in='w'/%3E%3CfeMergeNode in='d'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='600' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+  --metal-base:linear-gradient(90deg,#AEB0B3 0%,#C6C8CA 14%,#E2E3E4 24%,#CDCFD1 34%,#B7B9BC 50%,#C3C5C7 64%,#D8D9DB 76%,#BDBFC2 88%,#ABADB0 100%);
+  --metal:var(--brush), var(--metal-base);
+  --key:var(--gloss), var(--brush), linear-gradient(90deg,#B9BBBE 0%,#D2D4D6 20%,#ECEDEE 34%,#D4D6D8 52%,#C3C5C8 72%,#D6D8DA 88%,#BCBEC1 100%);
+  --pad:var(--key);
+}
+:root.th-pads:not(#_) body, :root.th-pads:not(#_).touch{background:var(--brush), var(--metal-base) fixed; background-color:#C4C6C8}
+:root.th-pads:not(#_).touch{background:var(--brush), var(--metal-base); background-attachment:scroll}
+:root.th-pads:not(#_).touch body{background:transparent}
+:root.th-pads:not(#_) .play-btns{background:var(--brush), linear-gradient(90deg,#A3A5A8,#BCBEC1 30%,#AFB1B4 60%,#B8BABD 85%,#A1A3A6); border-color:#9A9CA0;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.18), 0 1px 0 rgba(255,255,255,.7)}
+:root.th-pads:not(#_).touch body.on-play .top{background:var(--brush), var(--metal-base)}
+:root.th-pads:not(#_) #pie .wedge:not(.on) path, :root.th-pads:not(#_) #pie .hub{fill:url(#pg-metal)}
+:root.th-pads:not(#_) #pie .wedge:not(.on) path{stroke:#9EA1A5; stroke-width:1.5}
+:root.th-pads:not(#_) #pie .wedge:not(.on):hover path{fill:url(#pg-metal); filter:brightness(1.06)}
+:root.th-pads:not(#_) #pie .hub{stroke:#9EA1A5; stroke-width:1.5}
 /* ===== FIN THÈME PADS ===== */
 </style>
 
@@ -1008,7 +1029,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 244</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 245</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1849,6 +1870,12 @@ function drawPie(){
     +'<radialGradient id="pg-off" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" style="stop-color:var(--surface-2)"/><stop offset="1" style="stop-color:var(--surface)"/></radialGradient>'
     +'<radialGradient id="pg-hov" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" style="stop-color:var(--surface-2)"/><stop offset="1" style="stop-color:var(--green-soft)"/></radialGradient>'
     +'<radialGradient id="pg-on" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" stop-color="#E58F1C"/><stop offset=".75" stop-color="#F2A93B"/><stop offset="1" stop-color="#FFC861"/></radialGradient>'
+    // v245 : métal brossé (utilisé seulement par le thème Pads, via CSS)
+    +'<linearGradient id="pg-mbase" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#B7B9BC"/><stop offset=".22" stop-color="#D3D5D7"/><stop offset=".36" stop-color="#EDEEEF"/><stop offset=".55" stop-color="#C9CBCE"/><stop offset=".78" stop-color="#D9DADC"/><stop offset="1" stop-color="#B5B7BA"/></linearGradient>'
+    +'<filter id="pg-brush" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 1.6" numOctaves="4" seed="7" result="t"/>'
+    +'<feColorMatrix in="t" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .75 0 0 0 -.38" result="w"/><feColorMatrix in="t" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.75 0 0 0 .37" result="d"/>'
+    +'<feMerge><feMergeNode in="w"/><feMergeNode in="d"/></feMerge></filter>'
+    +'<pattern id="pg-metal" patternUnits="userSpaceOnUse" x="0" y="0" width="280" height="280"><rect width="280" height="280" fill="url(#pg-mbase)"/><rect width="280" height="280" filter="url(#pg-brush)"/></pattern>'
     +'</defs>';
   // la part choisie « saute » seulement quand la tonalité vient de changer (pas à chaque nouveau lick)
   const pop=pieKey!==null && pieKey!==state.key; pieKey=state.key;
