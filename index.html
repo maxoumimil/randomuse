@@ -1120,7 +1120,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 247</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 248</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1168,7 +1168,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         <p class="hint-ed" id="ed-hint" style="margin:0;font-size:13px;color:var(--teal);font-weight:500"></p>
         <div class="chips" style="align-items:center">
           <button class="btn small" id="midi-btn">Connecter un clavier MIDI</button>
-          <span class="sync" id="midi-status">Branche ton clavier en USB, puis clique sur le bouton.</span>
+          <span class="sync" id="midi-status">Branche ton clavier en USB : il est reconnu tout seul.</span>
         </div>
         <div class="chips" style="align-items:center">
           <button class="btn small mic-btn" id="mic-btn" aria-pressed="false"></button>
@@ -3030,8 +3030,18 @@ async function midiConnect(){
   }
   midiRefresh(); return midiNames();
 }
+let midiSeen=null;   // v248 : ids des claviers déjà signalés (pour n'afficher « connecté » qu'au branchement)
 function midiRefresh(){
   const names=midiNames();
+  // v248 : un clavier qu'on vient de brancher est annoncé et pris en compte partout tout de suite
+  const ids=midiAccess? [...midiAccess.inputs.values()].filter(i=>i.state!=='disconnected').map(i=>i.id) : [];
+  const fresh=midiSeen? ids.filter(id=>!midiSeen.has(id)) : ids;
+  const gone=midiSeen? [...midiSeen].some(id=>!ids.includes(id)) : false;
+  midiSeen=new Set(ids);
+  if(fresh.length){
+    toast('Clavier MIDI branché : '+names.join(', ')+'. Il marche dans toute l\'appli.');
+    if(mic && !mic.midi && mic.owner==='play'){ micStop(); micStart('play'); }   // déchiffrage au micro → passe au clavier
+  } else if(gone && !names.length && !(mic && mic.midi)) toast('Clavier MIDI débranché.');
   if(mic && mic.midi && !names.length){ micStop(); toast('Clavier MIDI débranché : déchiffrage arrêté.'); }
   $('midi-status').textContent=names.length? 'Connecté : '+names.join(', ')+'. Joue une note pour l\'ajouter au lick.' : 'Aucun clavier MIDI détecté. Vérifie le câble USB puis rebranche-le.';
   $('midi-btn').textContent=names.length?'Clavier MIDI connecté':'Rechercher un clavier MIDI';
@@ -3057,7 +3067,8 @@ function onMidi(e){
     if(mic && mic.midi && mic.owner==='play') chkNote(note);
     return;
   }
-  if(state.view!=='licks'||$('editor-sec').hidden){ return; }
+  // v248 : sur les autres pages (et dans Mes licks sans l'éditeur), le clavier sonne aussi
+  if(state.view!=='licks'||$('editor-sec').hidden){ ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); return; }
   const s=note-60;
   if(s<-5||s>24){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le do deux octaves au-dessus.'); return; }
   // touches jouées ensemble : elles forment un accord sur la note qu'on vient d'écrire
@@ -3074,6 +3085,18 @@ $('midi-btn').onclick=async()=>{
   try{ midiAccess=await navigator.requestMIDIAccess({sysex:false}); midiAccess.onstatechange=midiRefresh; midiRefresh(); }
   catch(_){ $('midi-status').textContent='L\'accès MIDI a été refusé ou bloqué par cette page. Essaie d\'ouvrir l\'application dans un nouvel onglet de Chrome ou Edge.'; }
 };
+/* v248 : le MIDI s'active TOUT SEUL pour toute l'appli (plus besoin du bouton) :
+   accès déjà autorisé → branché dès le chargement ; sinon la demande d'autorisation se fait au premier toucher/clic (une seule fois).
+   Ensuite, brancher/débrancher un clavier est détecté automatiquement (onstatechange → midiRefresh). */
+(function midiAuto(){
+  if(!navigator.requestMIDIAccess) return;
+  let asked=false;
+  const go=()=>{ if(asked) return; asked=true; ['pointerup','keydown'].forEach(t=>document.removeEventListener(t,go,true)); midiConnect(); };
+  const later=()=>['pointerup','keydown'].forEach(t=>document.addEventListener(t,go,true));
+  try{
+    navigator.permissions.query({name:'midi'}).then(p=>{ if(p.state==='granted') go(); else if(p.state==='prompt') later(); }, later);
+  }catch(_){ later(); }
+})();
 /* ---------- chant : détection de hauteur au micro (algorithme YIN) ---------- */
 const ICON_MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 // logo du déchiffrage : un œil dont la pupille est une note (tête + hampe + crochet)
