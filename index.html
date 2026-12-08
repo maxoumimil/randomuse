@@ -1005,6 +1005,30 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 :root.th-gold:not(#_):not(#__) #pie .hub-k{fill:#2A1D05}
 :root.th-gold:not(#_):not(#__) #pie .hub-t{fill:#5E4613}
 :root.th-gold:not(#_):not(#__) #pie{filter:drop-shadow(0 10px 18px rgba(60,35,0,.4))}
+/* v256 : ÉDITEUR au style Or : boutons en caoutchouc foncé (durées, Silence, Accord, petits boutons), choix actif = voyant vert,
+   portée dans un cadre noir comme sur Jouer, champs = creux sombres, clavier à touches allumées en vert, « Enregistrer » = bouton orange */
+:root.th-gold:not(#_):not(#__) #editor-sec .score-wrap{background:#FDFDFB; border:7px solid #1E1F1D; border-radius:14px;
+  box-shadow:0 2px 0 rgba(255,238,190,.6), 0 12px 26px -14px rgba(60,35,0,.6)}
+:root.th-gold:not(#_):not(#__) #editor-sec .chip, :root.th-gold:not(#_):not(#__) #editor-sec .btn:not(.primary){background:var(--rub); color:#ECEBE6; border:0; box-shadow:var(--rub-shadow)}
+:root.th-gold:not(#_):not(#__) #editor-sec .chip:active, :root.th-gold:not(#_):not(#__) #editor-sec .btn:active{transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 1px 0 #1B1B19}
+:root.th-gold:not(#_):not(#__) #editor-sec .chip[aria-pressed="true"], :root.th-gold:not(#_):not(#__) .trip-pop .dur-chip{background:var(--key-lit); color:#0D2E15; box-shadow:var(--lit-shadow)}
+:root.th-gold:not(#_):not(#__) #editor-sec .dur-chip{border-radius:9px}
+:root.th-gold:not(#_):not(#__) #editor-sec .btn.primary{background:var(--orange); color:#fff; border:0; box-shadow:var(--orange-shadow)}
+:root.th-gold:not(#_):not(#__) #editor-sec .seg{background:#2A2B28; border-color:#1A1A18; box-shadow:inset 0 2px 4px rgba(0,0,0,.5), 0 1px 0 rgba(255,238,190,.6)}
+:root.th-gold:not(#_):not(#__) #editor-sec .seg button{color:#CFCEC8}
+:root.th-gold:not(#_):not(#__) #editor-sec .seg button[aria-pressed="true"]{background:var(--key-lit); color:#0D2E15; box-shadow:0 0 10px rgba(80,240,110,.5)}
+:root.th-gold:not(#_):not(#__) #editor-sec .field input, :root.th-gold:not(#_):not(#__) #editor-sec .field textarea, :root.th-gold:not(#_):not(#__) #editor-sec .slot select{
+  background:#2A2B28; color:#F1EFE8; border:1px solid #1A1A18; border-radius:8px; box-shadow:inset 0 2px 4px rgba(0,0,0,.5), 0 1px 0 rgba(255,238,190,.55)}
+:root.th-gold:not(#_):not(#__) #editor-sec .field input::placeholder, :root.th-gold:not(#_):not(#__) #editor-sec .field textarea::placeholder{color:#9C9A90}
+:root.th-gold:not(#_):not(#__) #editor-sec .field input:focus, :root.th-gold:not(#_):not(#__) #editor-sec .field textarea:focus, :root.th-gold:not(#_):not(#__) #editor-sec .slot select:focus{border-color:#4FE06A; box-shadow:inset 0 2px 4px rgba(0,0,0,.5), 0 0 0 2px rgba(80,240,110,.45)}
+:root.th-gold:not(#_):not(#__) #editor-sec .slot{background:var(--gold-sunk); border-color:#A8812F; box-shadow:inset 0 1px 3px rgba(80,50,0,.3)}
+:root.th-gold:not(#_):not(#__) #ed-hint{color:#1B5E2A !important}
+:root.th-gold:not(#_):not(#__) #editor-sec .kb-wrap{background:#1A1B19; padding:6px 6px 8px; border-radius:10px; box-shadow:inset 0 3px 8px rgba(0,0,0,.6), 0 1px 0 rgba(255,238,190,.6)}
+:root.th-gold:not(#_):not(#__) #editor-sec .wk.hit{background:#7CF592} :root.th-gold:not(#_):not(#__) #editor-sec .bk.hit{background:#2FB84A}
+:root.th-gold:not(#_):not(#__) #ed-score .on, :root.th-gold:not(#_):not(#__) #ed-score .on *{fill:#1E9A3E !important; stroke:#1E9A3E}
+:root.th-gold:not(#_):not(#__) #editor-sec .toggle{background:var(--rub); color:#ECEBE6; border:0; border-radius:9px; box-shadow:var(--rub-shadow)}
+:root.th-gold:not(#_):not(#__) #editor-sec .toggle::before{background:#5A5B57; box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+:root.th-gold:not(#_):not(#__) #editor-sec .toggle[aria-pressed="true"]::before{background:#6CFF86; box-shadow:0 0 6px rgba(110,255,140,.9)}
 /* ===== FIN THÈME OR ===== */
 </style>
 
@@ -1124,7 +1148,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 255</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 256</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
