@@ -1124,7 +1124,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 254</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 255</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2923,18 +2923,11 @@ function edMsg(t){ $('ed-msg').textContent=t||''; }
 function buildEditor(){
   // durées
   const db_=$('ed-durs'); DURS.forEach(([d,lab,t],i)=>{ const b=document.createElement('button'); b.className='chip dur-chip'; b.id='dur-'+i; b.innerHTML=durIcon(d); b.dataset.ic=d;
-    const txt=lab+(t?' (appui long : triolet)':''); b.setAttribute('aria-label',txt); b.title=txt;
+    const txt=lab+(t?' (appuie encore : triolet)':''); b.setAttribute('aria-label',txt); b.title=txt;
     if(!t){ b.onclick=()=>setDur(d); db_.appendChild(b); return; }
-    // appui court = rythme simple ; appui long (380 ms) = la bulle du triolet apparaît au-dessus du bouton
-    let tm=0, long=false;
-    b.addEventListener('pointerdown',e=>{ if(e.button>0) return; long=false; clearTimeout(tm); tm=setTimeout(()=>{ long=true; tripOpen(b,t,lab); },380); });
-    b.addEventListener('pointerup',e=>{ clearTimeout(tm);
-      if(!long){ setDur(d); return; }
-      // doigt glissé jusqu'à la bulle puis relâché : le triolet est choisi
-      const el=document.elementFromPoint(e.clientX,e.clientY); if(el&&el.closest&&el.closest('.trip-pop')){ setDur(t); tripClose(); } });
-    b.addEventListener('pointercancel',()=>clearTimeout(tm));
-    b.addEventListener('contextmenu',e=>e.preventDefault());
-    b.onclick=e=>{ if(e.detail===0) setDur(d); }; // clavier (Entrée / Espace)
+    // v255 (choix de l'utilisateur) : 1er appui = rythme simple ; appuyer ENCORE sur le même bouton = triolet ; encore = simple
+    // (remplace l'appui long + bulle de v217 ; tripOpen/tripClose restent mais ne servent plus)
+    b.onclick=()=>{ const cur=ed_.dur; setDur(Math.abs(cur-d)<1e-6? t : d); };
     db_.appendChild(b); });
   // accords
   const cs=$('ed-chords');
@@ -3004,7 +2997,7 @@ function setPitch(s, silent){
   edMsg(''); renderEditor();
 }
 /* bulle du triolet (appui long sur double croche / croche / noire) */
-let tripPop=null;
+let tripPop=null, tripY=0;
 function tripClose(){ if(!tripPop) return; const p=tripPop; tripPop=null; p.classList.remove('open'); setTimeout(()=>p.remove(),160); }
 function tripOpen(btn,t,lab){
   tripClose();
@@ -3016,11 +3009,12 @@ function tripOpen(btn,t,lab){
   p.appendChild(o); document.body.appendChild(p);
   const r=btn.getBoundingClientRect();
   p.style.left=(r.left+r.width/2)+'px'; p.style.top=(r.top-8)+'px';
-  tripPop=p; void p.offsetWidth; p.classList.add('open');
+  tripPop=p; tripY=scrollY; void p.offsetWidth; p.classList.add('open');
   try{ navigator.vibrate&&navigator.vibrate(12); }catch(_){}
 }
 document.addEventListener('pointerdown',e=>{ if(tripPop && !(e.target.closest&&e.target.closest('.trip-pop'))) tripClose(); },true);
-addEventListener('scroll',()=>tripClose(),{passive:true});
+// v255 : la bulle se fermait au moindre événement de défilement (il y en a pendant l'appui long sur téléphone) → seulement si la page a vraiment bougé
+addEventListener('scroll',()=>{ if(tripPop && Math.abs(scrollY-tripY)>40) tripClose(); },{passive:true});
 function setDur(d){
   ed_.dur=d;
   if(ed_.sel!=null){
