@@ -1124,7 +1124,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 253</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 254</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2519,7 +2519,8 @@ function folderActions(f, inside){
   const acts=document.createElement('div'); acts.className='acts';
   if(!inside){ acts.appendChild(iconBtn(ICO_OPEN,'Ouvrir « '+f.name+' »',()=>openFolder(f.id))); }
   if(f.virtual || f.cat) return acts;
-  acts.appendChild(iconBtn(ICO_NAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; renderList(); }));
+  // v254 (demande de l'utilisateur) : plus de bouton « Renommer » DANS le dossier ouvert (on renomme depuis sa carte : appui long / survol)
+  if(!inside) acts.appendChild(iconBtn(ICO_NAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; renderList(); }));
   const n=treeLicks(f.id).length, ns=descIds(f.id).length-1;
   const what=[ns?plural(ns,'sous-dossier'):'', n?plural(n,'lick'):''].filter(Boolean).join(' et ');
   const confirm=pendingFolderDel===f.id, confirmTxt=what?'Supprimer avec '+what+' ?':'Confirmer la suppression';
