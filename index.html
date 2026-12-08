@@ -891,16 +891,16 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 :root.th-pads:not(#_) #sel-toggle{color:#2C2C33}
 :root.th-pads:not(#_) #sel-toggle::before{background:var(--key-lit)}
 :root.th-pads:not(#_) #sel-toggle[aria-pressed="true"]{color:#fff; box-shadow:var(--lit-shadow)}
-/* v244 (demande de l'utilisateur) : quand on coche une carte, sa lumière s'allume PROGRESSIVEMENT (et s'éteint de même), un peu lentement. v250 : 0,6 s → 0,9 s (encore un peu plus lent, demande de l'utilisateur).
+/* v244 (demande de l'utilisateur) : quand on coche une carte, sa lumière s'allume PROGRESSIVEMENT (et s'éteint de même), un peu lentement. v250 : 0,6 s → 0,9 s (encore un peu plus lent, demande de l'utilisateur). v251 : 1,2 s.
    Le dégradé allumé est sur une couche ::before dont seule l'opacité change (un dégradé ne peut pas s'animer directement). */
-:root.th-pads:not(#_) .card{isolation:isolate; transition:color .9s ease, transform .08s}
+:root.th-pads:not(#_) .card{isolation:isolate; transition:color 1.2s ease, transform .08s}
 :root.th-pads:not(#_) .card::before{content:""; position:absolute; inset:-2px; z-index:-1; border-radius:inherit; pointer-events:none;
-  background:var(--key-hot); box-shadow:var(--hot-shadow); opacity:0; transition:opacity .9s ease}
+  background:var(--key-hot); box-shadow:var(--hot-shadow); opacity:0; transition:opacity 1.2s ease}
 :root.th-pads:not(#_) .lcard.on, :root.th-pads:not(#_) .fcard.on, :root.th-pads:not(#_) .fcard.some{background:var(--key); box-shadow:var(--key-shadow)}
 :root.th-pads:not(#_) .lcard.on::before, :root.th-pads:not(#_) .fcard.on::before{opacity:1}
 :root.th-pads:not(#_) .fcard.some::before{background:var(--key-lit); box-shadow:var(--lit-shadow); opacity:1}
-:root.th-pads:not(#_) .card-ico, :root.th-pads:not(#_) .card-sub, :root.th-pads:not(#_) .card-state{transition:background .9s ease, color .9s ease}
-:root.th-pads:not(#_) .card-cb{transition:background .9s ease, border-color .9s ease, box-shadow .9s ease}
+:root.th-pads:not(#_) .card-ico, :root.th-pads:not(#_) .card-sub, :root.th-pads:not(#_) .card-state{transition:background 1.2s ease, color 1.2s ease}
+:root.th-pads:not(#_) .card-cb{transition:background 1.2s ease, border-color 1.2s ease, box-shadow 1.2s ease}
 /* ===== FIN THÈME PADS ===== */
 /* =====================================================================================================
    v247 — THÈME « OR » (style inspiré d'une photo de machine à pads dorée envoyée par l'utilisateur ; aucune marque/logo repris)
@@ -1124,7 +1124,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 250</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 251</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
