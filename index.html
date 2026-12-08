@@ -1124,7 +1124,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 252</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 253</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1136,7 +1136,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         <span class="sync" id="sync">Chargement de tes licks…</span>
       </div>
       <p style="margin:0;color:var(--muted)" id="fold-help"></p>
-      <div class="chips" id="fold-tools"><button class="disp-btn" id="write-in" aria-label="Écrire un lick" title="Écrire un lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.25V20h2.75L17.8 8.94l-2.75-2.75zM20.7 6.04a1 1 0 0 0 0-1.41l-1.34-1.34a1 1 0 0 0-1.41 0l-1.13 1.13 2.75 2.75z" fill="currentColor"/></svg></button><button class="disp-btn" id="sel-toggle" aria-pressed="false" aria-label="Tout cocher" title="Tout cocher"></button></div>
+      <div class="chips" id="fold-tools"><button class="disp-btn" id="write-in" aria-label="Écrire un lick" title="Écrire un lick"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7.5" cy="17.5" rx="3.6" ry="2.7" transform="rotate(-20 7.5 17.5)" fill="currentColor"/><path d="M10.6 16.6V4.5c1.8 1.6 4.2 2.2 5 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 13v7M15 16.5h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="disp-btn" id="sel-toggle" aria-pressed="false" aria-label="Tout cocher" title="Tout cocher"></button></div>
       <div id="list-vp"><div class="cards" id="list"></div></div>
       <div id="pg-nums" hidden></div>
     </section>
@@ -2508,6 +2508,7 @@ function nameInput(f){
 }
 /* petits boutons ronds à icône (dossiers : ouvrir, renommer, supprimer) */
 const ICO_OPEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2h6.8A1.5 1.5 0 0 1 19 9.5V11H8.2a1.5 1.5 0 0 0-1.4 1L4.6 18.3A1.5 1.5 0 0 1 3 17.5z" fill="currentColor" opacity=".55"/><path d="M6.8 12h14.3l-2.6 7H4.2z" fill="currentColor"/></svg>';
+const ICO_NAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5V5h10v1.5M8 5v13M5.5 18h5M17 4.5v15M15 4.5h4M15 19.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';   // v253 : renommer = « T » + curseur de texte (le stylo reste pour « Modifier » un lick)
 const ICO_RENAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.25V20h2.75L17.8 8.94l-2.75-2.75zM20.7 6.04a1 1 0 0 0 0-1.41l-1.34-1.34a1 1 0 0 0-1.41 0l-1.13 1.13 2.75 2.75z" fill="currentColor"/></svg>';
 const ICO_TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6M4.5 6.5h15M6.5 6.5l1 13a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-13M10 10.5v6.5M14 10.5v6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function iconBtn(svg, label, onclick, extra){
@@ -2518,7 +2519,7 @@ function folderActions(f, inside){
   const acts=document.createElement('div'); acts.className='acts';
   if(!inside){ acts.appendChild(iconBtn(ICO_OPEN,'Ouvrir « '+f.name+' »',()=>openFolder(f.id))); }
   if(f.virtual || f.cat) return acts;
-  acts.appendChild(iconBtn(ICO_RENAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; renderList(); }));
+  acts.appendChild(iconBtn(ICO_NAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; renderList(); }));
   const n=treeLicks(f.id).length, ns=descIds(f.id).length-1;
   const what=[ns?plural(ns,'sous-dossier'):'', n?plural(n,'lick'):''].filter(Boolean).join(' et ');
   const confirm=pendingFolderDel===f.id, confirmTxt=what?'Supprimer avec '+what+' ?':'Confirmer la suppression';
@@ -2783,7 +2784,7 @@ function renderFolders(fl, box){
     // actions (coin haut droit) : renommer, supprimer
     if(!f.virtual && !f.cat){
       const acts=document.createElement('div'); acts.className='card-acts';
-      acts.appendChild(iconBtn(ICO_RENAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; pendingFolderDel=null; renderList(); }));
+      acts.appendChild(iconBtn(ICO_NAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; pendingFolderDel=null; renderList(); }));
       acts.appendChild(iconBtn(ICO_TRASH,'Supprimer « '+f.name+' »',()=>{ pendingFolderDel=f.id; pendingDelete=null; renderList();
         setTimeout(()=>{ if(pendingFolderDel===f.id){ pendingFolderDel=null; renderList(); } },6000); },'danger'));
       card.appendChild(acts);
