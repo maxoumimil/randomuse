@@ -891,16 +891,16 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 :root.th-pads:not(#_) #sel-toggle{color:#2C2C33}
 :root.th-pads:not(#_) #sel-toggle::before{background:var(--key-lit)}
 :root.th-pads:not(#_) #sel-toggle[aria-pressed="true"]{color:#fff; box-shadow:var(--lit-shadow)}
-/* v244 (demande de l'utilisateur) : quand on coche une carte, sa lumière s'allume PROGRESSIVEMENT (et s'éteint de même), un peu lentement. v250 : 0,6 s → 0,9 s (encore un peu plus lent, demande de l'utilisateur). v251 : 1,2 s.
+/* v244 (demande de l'utilisateur) : quand on coche une carte, sa lumière s'allume PROGRESSIVEMENT (et s'éteint de même), un peu lentement. v250 : 0,6 s → 0,9 s (encore un peu plus lent, demande de l'utilisateur). v251 : 1,2 s. v252 : retour à 0,6 s (choix de l'utilisateur).
    Le dégradé allumé est sur une couche ::before dont seule l'opacité change (un dégradé ne peut pas s'animer directement). */
-:root.th-pads:not(#_) .card{isolation:isolate; transition:color 1.2s ease, transform .08s}
+:root.th-pads:not(#_) .card{isolation:isolate; transition:color .6s ease, transform .08s}
 :root.th-pads:not(#_) .card::before{content:""; position:absolute; inset:-2px; z-index:-1; border-radius:inherit; pointer-events:none;
-  background:var(--key-hot); box-shadow:var(--hot-shadow); opacity:0; transition:opacity 1.2s ease}
+  background:var(--key-hot); box-shadow:var(--hot-shadow); opacity:0; transition:opacity .6s ease}
 :root.th-pads:not(#_) .lcard.on, :root.th-pads:not(#_) .fcard.on, :root.th-pads:not(#_) .fcard.some{background:var(--key); box-shadow:var(--key-shadow)}
 :root.th-pads:not(#_) .lcard.on::before, :root.th-pads:not(#_) .fcard.on::before{opacity:1}
 :root.th-pads:not(#_) .fcard.some::before{background:var(--key-lit); box-shadow:var(--lit-shadow); opacity:1}
-:root.th-pads:not(#_) .card-ico, :root.th-pads:not(#_) .card-sub, :root.th-pads:not(#_) .card-state{transition:background 1.2s ease, color 1.2s ease}
-:root.th-pads:not(#_) .card-cb{transition:background 1.2s ease, border-color 1.2s ease, box-shadow 1.2s ease}
+:root.th-pads:not(#_) .card-ico, :root.th-pads:not(#_) .card-sub, :root.th-pads:not(#_) .card-state{transition:background .6s ease, color .6s ease}
+:root.th-pads:not(#_) .card-cb{transition:background .6s ease, border-color .6s ease, box-shadow .6s ease}
 /* ===== FIN THÈME PADS ===== */
 /* =====================================================================================================
    v247 — THÈME « OR » (style inspiré d'une photo de machine à pads dorée envoyée par l'utilisateur ; aucune marque/logo repris)
@@ -1124,7 +1124,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 251</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 252</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2881,6 +2881,24 @@ function updSel(){ const b=$('sel-toggle'); if(!b) return; const on=allOn(), n=t
   b.setAttribute('aria-label',lbl); b.title=lbl; b.setAttribute('aria-pressed',on); b.disabled=!n; }
 $('sel-toggle').onclick=()=>{ const ids=treeLicks(state.folder).map(l=>l.id);
   config.active=allOn()? activeIds().filter(i=>!ids.includes(i)) : [...new Set(activeIds().concat(ids))]; saveConfig(); renderList(); };
+/* v252 : quand la liste est redessinée (case « tout cocher », mise à jour en ligne…), les cartes qui changent d'état
+   repartent de leur ancien état puis passent au nouveau : la lumière s'allume / s'éteint PROGRESSIVEMENT (transition v244)
+   au lieu de changer d'un coup. Clé d'une carte : id du dossier (fold-…) ou id de sa case (rot-…). */
+function cardKey(c){ return c.id || ((c.querySelector('.card-cb')||{}).id) || null; }
+{ const _renderList=renderList;
+  renderList=function(){
+    const prev=new Map();
+    document.querySelectorAll('#list .card').forEach(c=>{ const k=cardKey(c); if(k) prev.set(k,{on:c.classList.contains('on'), some:c.classList.contains('some')}); });
+    _renderList.apply(this, arguments);
+    const ch=[];
+    document.querySelectorAll('#list .card').forEach(c=>{ const k=cardKey(c), p=k && prev.get(k); if(!p) return;
+      const on=c.classList.contains('on'), some=c.classList.contains('some'); if(on===p.on && some===p.some) return;
+      ch.push([c,on,some]); c.classList.toggle('on',p.on); c.classList.toggle('some',p.some); const cb=c.querySelector('.card-cb'); if(cb) cb.checked=p.on; });
+    if(!ch.length) return;
+    void document.body.offsetHeight;   // l'ancien état est bien appliqué avant de passer au nouveau
+    ch.forEach(([c,on,some])=>{ c.classList.toggle('on',on); c.classList.toggle('some',some); const cb=c.querySelector('.card-cb'); if(cb) cb.checked=on; });
+  };
+}
 
 /* ---------- page Mes licks : éditeur ---------- */
 // [durée, nom, durée du triolet] : le triolet s'obtient par un APPUI LONG sur le bouton (appui court = rythme simple)
