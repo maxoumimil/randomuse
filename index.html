@@ -1150,7 +1150,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 258</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 259</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2633,13 +2633,20 @@ function zoomOpen(card, id){
   const t=v.getBoundingClientRect(), top=Math.max(t.top,0), bot=Math.min(t.bottom, innerHeight), vh=Math.max(1,bot-top);
   if(!r.width || !t.width) return;
   const sx=r.width/t.width, sy=r.height/vh, oy=top-t.top;
-  v.style.transformOrigin='0 '+oy+'px';
-  const a=v.animate([
-    {transform:'translate('+(r.left-t.left)+'px,'+(r.top-top)+'px) scale('+sx+','+sy+')', opacity:0.15, borderRadius:'14px'},
-    {transform:'none', opacity:1, borderRadius:'0px'}
-  ],{duration:360, easing:'cubic-bezier(.2,.8,.2,1)'});
-  const done=()=>{ v.style.transformOrigin=''; }; a.onfinish=done; setTimeout(done,420);
+  // v259 (« un peu saccadé ») : seulement transform + opacity (rien qui oblige à redessiner : plus d'arrondi animé),
+  // la page est d'abord posée sur sa propre couche graphique à l'état de départ, puis l'animation démarre à l'image SUIVANTE
+  // (le gros travail de construction de la page est fini) → la carte graphique fait tout le zoom, sans recalcul
+  const from='translate3d('+(r.left-t.left).toFixed(1)+'px,'+(r.top-top).toFixed(1)+'px,0) scale('+sx.toFixed(4)+','+sy.toFixed(4)+')';
+  // image 1 : page invisible, à sa taille réelle, sur sa couche → la carte graphique la prépare en pleine résolution AVANT le zoom
+  v.style.transformOrigin='0 '+oy+'px'; v.style.willChange='transform, opacity'; v.style.transform='translate3d(0,0,0)'; v.style.opacity='0';
+  const tok=++zoomTok; let started=false;
+  const go2=()=>{ if(tok!==zoomTok || started) return; started=true;
+    const a=v.animate([{transform:from, opacity:0.15},{transform:'translate3d(0,0,0) scale(1,1)', opacity:1}],{duration:340, easing:'cubic-bezier(.2,.8,.2,1)'});
+    v.style.transform=''; v.style.opacity='';
+    const done=()=>{ if(tok===zoomTok){ v.style.transformOrigin=''; v.style.willChange=''; } }; a.onfinish=done; setTimeout(done,420); };
+  requestAnimationFrame(()=>requestAnimationFrame(go2)); setTimeout(go2,60);   // secours si rAF tarde
 }
+let zoomTok=0;
 /* carte « + » à la fin des dossiers : crée un dossier (ou un sous-dossier du dossier ouvert) */
 function addCard(box, parent){
   const b=document.createElement('button'); b.className='card add-card'; b.id='add-folder';
