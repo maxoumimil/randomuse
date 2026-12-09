@@ -561,6 +561,14 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 .dur-chip{width:46px; height:46px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:14px}
 .dur-chip svg{width:24px; height:35px; display:block}
 /* v260 : rangée des durées + 2 boutons-icônes (effacer la dernière note / tout effacer) juste à droite */
+/* v262 : éponge magique de l'éditeur (copie de l'ancienne partition + mousse lumineuse qui la balaie) */
+.sponge-ov{position:absolute; pointer-events:none; z-index:3}
+.sponge-ov svg{display:block; width:100%; height:100%}
+.sponge-foam{position:absolute; left:0; width:40px; pointer-events:none; z-index:4; opacity:0; border-radius:45%;
+  background:radial-gradient(closest-side at 50% 30%, rgba(255,255,255,.95), rgba(255,255,255,0) 70%),
+    radial-gradient(closest-side at 40% 75%, rgba(255,255,255,.9), rgba(255,255,255,0) 70%),
+    radial-gradient(closest-side, rgba(215,236,255,.85), rgba(170,215,255,.45) 55%, rgba(170,215,255,0) 100%);
+  filter:blur(1.2px) drop-shadow(0 0 6px rgba(150,205,255,.7))}
 .dur-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px}
 .dur-tools{gap:6px}
 .dur-chip.ed-ico svg{width:22px; height:22px}
@@ -1156,7 +1164,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 261</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 262</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3075,17 +3083,17 @@ function buildEditor(){
   $('acc-b').onclick=()=>{ ed_.acc='b'; renderEditor(); };
   $('acc-s').onclick=()=>{ ed_.acc='s'; renderEditor(); };
   $('ed-undo').onclick=()=>{
-    if(ed_.sel!=null){ ed_.notes.splice(ed_.sel,1); ed_.sel=null; }
-    else ed_.notes.pop();
-    edMsg(''); renderEditor(); };
+    if(!ed_.notes.length) return;
+    const idx=ed_.sel!=null? ed_.sel : ed_.notes.length-1;
+    spongeErase(idx, ()=>{ if(ed_.sel!=null){ ed_.notes.splice(ed_.sel,1); ed_.sel=null; } else ed_.notes.pop(); edMsg(''); renderEditor(); }); };
   $('ed-desel').onclick=()=>{ ed_.sel=null; edMsg(''); renderEditor(); };
-  $('ed-clear').onclick=()=>{ ed_.notes=[]; ed_.sel=null; edMsg(''); renderEditor(); };
+  $('ed-clear').onclick=()=>{ if(!ed_.notes.length) return; spongeErase(null, ()=>{ ed_.notes=[]; ed_.sel=null; edMsg(''); renderEditor(); }); };
   document.addEventListener('keydown',e=>{
     if(state.view!=='licks' || $('editor-sec').hidden || ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
     if(e.key==='Delete'||e.key==='Backspace'){
       e.preventDefault();
       if(ed_.sel==null){ edMsg('Clique d\'abord sur la note à supprimer dans la partition.'); return; }
-      ed_.notes.splice(ed_.sel,1); ed_.sel=null; edMsg(''); renderEditor(); return;
+      spongeErase(ed_.sel, ()=>{ ed_.notes.splice(ed_.sel,1); ed_.sel=null; edMsg(''); renderEditor(); }); return;
     }
     if(ed_.sel==null) return;
     const x=ed_.notes[ed_.sel];
@@ -3786,6 +3794,48 @@ function edChords(){
   return out;
 }
 function edLick(){ return {name:$('ed-name').value.trim()||'Nouveau lick', folder:ed_.folder||state.folder, tip:$('ed-tip').value.trim(), notes:ed_.notes.slice(), chords:edChords()}; }
+/* v262 (demande de l'utilisateur) : « éponge magique » — quand on efface une note (ou tout), une copie de l'ancienne partition
+   reste posée par-dessus et une éponge (mousse lumineuse) la balaie de gauche à droite : notes, silences et ligatures disparaissent
+   rapidement mais progressivement (bord doux). idx = note effacée, null = tout. apply() fait le vrai changement tout de suite. */
+let spongeBusy=null;
+function spongeErase(idx, apply){
+  if(spongeBusy){ spongeBusy(); }                       // une éponge déjà en cours : on la termine net
+  const box=$('ed-score'), wrap=box.parentElement, svg=box.querySelector('svg');
+  if(!svg || !wrap || matchMedia('(prefers-reduced-motion: reduce)').matches){ apply(); return; }
+  const notesEl=[...svg.querySelectorAll('.vf-stavenote')];
+  const wb=wrap.getBoundingClientRect(), sr=svg.getBoundingClientRect();
+  const wr={left:wb.left+wrap.clientLeft, top:wb.top+wrap.clientTop};   // origine = intérieur du cadre (sans sa bordure)
+  const rx=el=>{ const r=el.getBoundingClientRect(); return [r.left-wr.left, r.right-wr.left]; };
+  let x0, x1;
+  if(idx==null){ if(!notesEl.length){ apply(); return; } x0=rx(notesEl[0])[0]-8; x1=Math.max(...notesEl.map(e=>rx(e)[1]))+14; }
+  else { const el=notesEl[idx]; if(!el){ apply(); return; } [x0,x1]=rx(el); x0-=8; x1+=14; }
+  // copie de l'ancienne partition, posée exactement au même endroit (fond opaque si une seule note : les autres peuvent se re-répartir dessous)
+  const ov=document.createElement('div'); ov.className='sponge-ov';
+  const cp=svg.cloneNode(true); cp.removeAttribute('id'); ov.appendChild(cp);
+  const bg=getComputedStyle(wrap).backgroundColor;
+  Object.assign(ov.style,{left:(sr.left-wr.left)+'px', top:(sr.top-wr.top)+'px', width:sr.width+'px', height:sr.height+'px',
+    background: idx==null? 'transparent' : (bg && bg!=='rgba(0, 0, 0, 0)'? bg : '#FDFDFB')});
+  const foam=document.createElement('div'); foam.className='sponge-foam';
+  Object.assign(foam.style,{top:(sr.top-wr.top+sr.height*0.16)+'px', height:(sr.height*0.68)+'px'});
+  if(getComputedStyle(wrap).position==='static') wrap.style.position='relative';
+  wrap.append(ov, foam);
+  apply();                                               // le vrai changement (dessous)
+  const D=idx==null? 520 : 300, F=22, t0=performance.now(), ox=sr.left-wr.left;
+  const ease=u=>u<.5? 4*u*u*u : 1-Math.pow(-2*u+2,3)/2;
+  let raf=0;
+  const end=()=>{ cancelAnimationFrame(raf); ov.remove(); foam.remove(); spongeBusy=null; };
+  spongeBusy=end;
+  const step=now=>{
+    const u=Math.min(1,(now-t0)/D), e=x0+(x1+F-x0)*ease(u);  // bord de l'éponge (coordonnées du cadre)
+    const a=(x0-ox).toFixed(1), b=(e-F-ox).toFixed(1), c=(e-ox).toFixed(1);
+    const m='linear-gradient(90deg,#000 0,#000 '+a+'px,transparent '+a+'px,transparent '+b+'px,#000 '+c+'px,#000 100%)';
+    ov.style.webkitMaskImage=m; ov.style.maskImage=m;
+    foam.style.transform='translateX('+(e-F/2-20).toFixed(1)+'px) scaleY('+(1-0.08*Math.sin(u*Math.PI*6)).toFixed(3)+')';
+    foam.style.opacity=(u<.12? u/.12 : u>.85? (1-u)/.15 : 1).toFixed(2);
+    if(u<1) raf=requestAnimationFrame(step); else end();
+  };
+  step(t0); raf=requestAnimationFrame(step); setTimeout(()=>{ if(spongeBusy===end) end(); }, D+400);
+}
 function renderEdScore(){
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
   drawScore($('ed-score'), edLick(), 'C', {sel:ed_.sel, onDown:startDrag});
