@@ -560,6 +560,12 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 /* éditeur : boutons de durée en logos de notes */
 .dur-chip{width:46px; height:46px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:14px}
 .dur-chip svg{width:24px; height:35px; display:block}
+/* v260 : rangée des durées + 2 boutons-icônes (effacer la dernière note / tout effacer) juste à droite */
+.dur-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px}
+.dur-tools{gap:6px}
+.dur-chip.ed-ico svg{width:22px; height:22px}
+.dur-chip.ed-ico.danger{color:var(--danger)}
+:root.th-gold:not(#_):not(#__) #editor-sec .dur-chip.ed-ico.danger, :root.th-pads:not(#_) #editor-sec .dur-chip.ed-ico.danger{color:#FF8A70}
 .dur-chip{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:manipulation}
 /* bulle du triolet : sort en zoom au-dessus du bouton */
 .trip-pop{position:fixed; z-index:60; transform:translate(-50%,-100%) scale(.3); transform-origin:50% 100%; opacity:0; pointer-events:none;
@@ -1150,7 +1156,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 259</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 260</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1179,7 +1185,14 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
         <div class="group">
           <span class="label">Durée de la prochaine note</span>
-          <div class="chips" id="ed-durs"></div>
+          <!-- v260 : « effacer la dernière note » et « tout effacer » = 2 boutons-icônes juste à droite des durées -->
+          <div class="dur-row">
+            <div class="chips" id="ed-durs"></div>
+            <div class="chips dur-tools">
+              <button class="chip dur-chip ed-ico" id="ed-undo" aria-label="Effacer la dernière note" title="Effacer la dernière note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9.2L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+              <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
           <div class="chips">
             <button class="toggle" id="ed-rest" aria-pressed="false">Silence</button>
             <button class="toggle" id="ed-chord" aria-pressed="false" title="Activé : chaque touche s'ajoute à la dernière note (ou à la note sélectionnée) pour former un accord ; une touche déjà dans l'accord l'en retire">Accord</button>
@@ -1212,9 +1225,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         <p class="msg" id="ed-msg" role="status"></p>
         <div class="ed-actions">
           <div class="chips">
-            <button class="btn small" id="ed-undo">Effacer la dernière note</button>
             <button class="btn small" id="ed-desel" hidden>Désélectionner</button>
-            <button class="btn small" id="ed-clear">Tout effacer</button>
             <button class="btn small" id="ed-listen">Écouter</button>
           </div>
           <div class="chips">
@@ -3817,7 +3828,7 @@ function renderEditor(){
   $('ed-cancel').hidden=!ed_.id;
   $('ed-save').textContent=ed_.id?'Enregistrer les modifications':'Enregistrer le lick';
   const sel=ed_.sel!=null;
-  $('ed-undo').textContent=sel?'Supprimer la note sélectionnée':'Effacer la dernière note';
+  { const u=$('ed-undo'), l=sel?'Supprimer la note sélectionnée':'Effacer la dernière note'; u.setAttribute('aria-label',l); u.title=l; }   // v260 : bouton-icône
   $('ed-desel').hidden=!sel;
   $('ed-rest').textContent=sel?'Changer en silence':'Silence';
   $('ed-hint').textContent=ed_.chord
