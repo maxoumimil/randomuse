@@ -1156,7 +1156,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 260</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 261</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1383,15 +1383,25 @@ function drawScore(box, lick, keyId, pick){
       out[i]={n:sn}; return sn;
     });
     // triolets : notes consécutives regroupées jusqu'à remplir un temps (ou deux pour des noires)
-    const groups=[]; let grp=[], sum=0;
+    const groups=[]; let grp=[], sum=0; const tgOf=new Map();   // tgOf : note → numéro de son groupe de triolet
     idxs.forEach((i,j)=>{ const d=evs[i].d;
-      if(tripD(d)){ grp.push(notes[j]); sum=snap(sum+d); if(Number.isInteger(sum)){ groups.push(grp); grp=[]; sum=0; } }
+      if(tripD(d)){ grp.push(notes[j]); tgOf.set(j,groups.length); sum=snap(sum+d); if(Number.isInteger(sum)){ groups.push(grp); grp=[]; sum=0; } }
       else if(grp.length){ groups.push(grp); grp=[]; sum=0; } });
     if(grp.length) groups.push(grp);
     const tuplets=groups.map(g=>new VF.Tuplet(g,{num_notes:3, notes_occupied:2}));
     const voice=new VF.Voice({num_beats:8,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
     VF.Accidental.applyAccidentals([voice], k.id);
-    const beams=VF.Beam.generateBeams(notes.filter(x=>!x.isRest()));
+    // v261 (bug signalé) : les ligatures étaient calculées sur toutes les notes sans les silences, si bien qu'une croche
+    // normale se reliait aux croches d'un triolet (ou par-dessus un silence). Maintenant on relie seulement des croches /
+    // doubles croches qui se suivent SANS silence, dans le MÊME temps (notes normales) ou le MÊME groupe de triolet.
+    const beams=[]; let bcur=[], bkey=null;
+    const bflush=()=>{ if(bcur.length>=2) beams.push(new VF.Beam(bcur, true)); bcur=[]; bkey=null; };
+    idxs.forEach((i,j)=>{ const e=evs[i], tri=!!tripD(e.d);
+      const can=e.midi!==null && (tri? e.d<1 : e.d<=1);           // croche, double croche (ou leurs triolets)
+      if(!can){ bflush(); return; }
+      const key=tri? 't'+tgOf.get(j) : 'b'+Math.floor(e.pos/2+1e-9);
+      if(key!==bkey) bflush(); bkey=key; bcur.push(notes[j]); });
+    bflush();
     // espacement plus régulier : les croches serrées prennent plus de place
     new VF.Formatter({softmaxFactor:4}).joinVoices([voice]).formatToStave([voice], stave);
     voice.draw(ctx, stave); beams.forEach(bm=>bm.setContext(ctx).draw()); tuplets.forEach(t=>t.setContext(ctx).draw());
