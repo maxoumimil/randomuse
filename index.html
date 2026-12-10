@@ -1180,8 +1180,77 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 :root.th-neon:not(#_) #editor-sec .bk.hit{background:#FF5FC8; box-shadow:0 0 14px rgba(255,95,200,.8)}
 :root.th-neon:not(#_) .toast{background:#EEEDFB; color:#0A0918}
 /* ===== FIN THÈME NÉON ===== */
+/* v273 — ÉCRAN D'OUVERTURE : le trait du logo s'écrit de gauche à droite (comme la courbe des mélodies), avec un point lumineux
+   en tête, puis le nom apparaît et l'écran s'efface. Animations en transform / opacity seulement (WAAPI) : elles tournent
+   sur le compositeur, donc à 60 im/s même pendant que l'appli se charge. Toucher l'écran = passer. */
+#splash{position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
+  background:var(--bg); touch-action:none; -webkit-user-select:none; user-select:none}
+#splash .sp-box{position:relative; width:120px; height:120px; border-radius:30px; background:#1E8A4C; overflow:hidden; box-shadow:var(--shadow-2); will-change:transform}
+#splash .sp-clip{position:absolute; inset:0; overflow:hidden; will-change:transform}
+#splash .sp-in{position:absolute; inset:0; will-change:transform}
+#splash svg{position:absolute; inset:0; width:100%; height:100%; display:block}
+#splash .sp-dot{position:absolute; left:-7px; top:-7px; width:14px; height:14px; border-radius:50%; background:radial-gradient(circle,#fff 0 3px,rgba(255,255,255,.85) 4px,rgba(255,255,255,0) 7px);
+  box-shadow:0 0 10px 3px rgba(255,255,255,.75); will-change:transform,opacity; opacity:0}
+#splash .sp-name{font-family:var(--font-display); font-weight:800; font-size:34px; letter-spacing:-0.035em; color:var(--ink); opacity:0; will-change:transform,opacity}
+#splash .sp-name span{color:var(--green)}
+:root.th-pads:not(#_) #splash .sp-box{background:var(--key-lit)}
+:root.th-gold:not(#_):not(#__) #splash{background:var(--gold); background-color:#D2A84E}
+:root.th-gold:not(#_):not(#__) #splash .sp-name, :root.th-gold:not(#_):not(#__) #splash .sp-name span{color:#2A1D05}
+:root.th-neon:not(#_) #splash{background:var(--stars), var(--night); background-color:#0A0918}
+:root.th-neon:not(#_) #splash .sp-box{background:#14122A; box-shadow:0 0 0 1px rgba(255,255,255,.08), 0 0 40px rgba(183,123,255,.35)}
+:root.th-neon:not(#_) #splash .sp-name{color:#F4F3FF}
+:root.th-neon:not(#_) #splash .sp-name span{background:var(--neon); -webkit-background-clip:text; background-clip:text; color:transparent}
+:root.th-neon:not(#_) #splash .sp-dot{box-shadow:0 0 10px 3px rgba(255,95,200,.8), 0 0 24px 6px rgba(92,242,255,.45)}
 </style>
 
+<div id="splash" aria-hidden="true">
+  <div class="sp-box">
+    <div class="sp-clip"><div class="sp-in"><svg viewBox="0 0 24 24"><defs><linearGradient id="sp-g" gradientUnits="userSpaceOnUse" x1="3" y1="0" x2="21" y2="0"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".5" stop-color="#FFB347"/><stop offset="1" stop-color="#FF5FC8"/></linearGradient></defs>
+      <path id="sp-path" d="M3 15h3.5c1.5 0 1.5-6 3-6s1.5 8 3 8 1.5-10 3-10 1.5 8 3 8H21" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+    <i class="sp-dot"></i>
+  </div>
+  <div class="sp-name">Rando<span>Muse</span></div>
+</div>
+<script>
+/* v273 : écran d'ouverture animé (voir le CSS #splash). Tout est préparé ici, AVANT le gros script de l'appli :
+   les animations (transform / opacity) partent sur le compositeur et restent fluides pendant le chargement. */
+(function(){
+  var sp=document.getElementById('splash'); if(!sp) return;
+  var done=false, anims=[];
+  var close=function(fast){ if(done) return; done=true;
+    var a=sp.animate? sp.animate([{opacity:1},{opacity:0}],{duration:fast?160:380,easing:'ease-out',fill:'forwards'}) : null;
+    sp.style.pointerEvents='none';
+    var rm=function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); };
+    if(a) a.onfinish=rm; setTimeout(rm,(fast?160:380)+120); };
+  sp.addEventListener('pointerdown',function(){ close(true); });
+  try{
+    if(!sp.animate) throw 0;
+    var neon=document.documentElement.classList.contains('th-neon');
+    var path=document.getElementById('sp-path');
+    if(neon){ path.setAttribute('stroke','url(#sp-g)'); path.style.filter='drop-shadow(0 0 .6px #fff) drop-shadow(0 0 1.4px rgba(255,95,200,.9))'; }
+    var reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
+    var S=120, k=S/24, X0=3, X1=21, cap=1.2;                       // taille de la boîte, échelle du dessin (24 unités)
+    var D=reduce?1:1100, E='cubic-bezier(.45,0,.3,1)';
+    // découpe qui avance : la boîte de découpe glisse vers la droite, son contenu glisse à l'inverse (le trait ne bouge pas)
+    var px=function(x){ return (x+cap)*k; };
+    anims.push(sp.querySelector('.sp-clip').animate([{transform:'translateX('+(px(X0)-S)+'px)'},{transform:'translateX('+(px(X1)-S)+'px)'}],{duration:D,easing:E,fill:'both'}));
+    anims.push(sp.querySelector('.sp-in').animate([{transform:'translateX('+(S-px(X0))+'px)'},{transform:'translateX('+(S-px(X1))+'px)'}],{duration:D,easing:E,fill:'both'}));
+    // point lumineux en tête : positions lues sur le trait, à x régulier (même minutage que la découpe)
+    var L=path.getTotalLength(), pts=[], N=300; for(var i=0;i<=N;i++){ var p=path.getPointAtLength(L*i/N); pts.push(p); }
+    var kf=[], M=48; for(var j=0;j<=M;j++){ var x=X0+(X1-X0)*j/M, best=pts[0], bd=1e9;
+      for(var q=0;q<pts.length;q++){ var dd=Math.abs(pts[q].x-x); if(dd<bd){ bd=dd; best=pts[q]; } }
+      kf.push({transform:'translate('+(x*k).toFixed(2)+'px,'+(best.y*k).toFixed(2)+'px)', opacity:(j===0||j===M)?0:1, offset:j/M}); }
+    anims.push(sp.querySelector('.sp-dot').animate(kf,{duration:D,easing:E,fill:'both'}));
+    // le nom apparaît pendant la fin du trait
+    anims.push(sp.querySelector('.sp-name').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:reduce?1:480,delay:reduce?0:700,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'}));
+    // fin : quand le nom est affiché (+ un court instant) — compté depuis le VRAI départ de l'animation, qui peut être retardé
+    // par le chargement de l'appli ; filet de sécurité à 5 s
+    var last=anims[anims.length-1];
+    if(last.finished) last.finished.then(function(){ setTimeout(function(){ close(false); }, reduce?300:420); }, function(){});
+    setTimeout(function(){ close(false); }, 5000);
+  }catch(_){ setTimeout(function(){ close(false); }, 600); }
+})();
+</script>
 <div class="bg-fx" id="bg-fx" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
 <div class="wrap">
   <header class="top">
@@ -1302,7 +1371,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 272</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 273</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
