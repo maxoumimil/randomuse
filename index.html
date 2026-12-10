@@ -644,6 +644,10 @@ body[data-view="play"] .bg-fx{opacity:1}
 .clayer .cl-head{position:absolute; left:-.6px; top:3px; bottom:3px; width:1.2px; background:rgba(255,255,255,.55); will-change:transform}
 .clayer .cl-dot{position:absolute; left:-5.5px; top:-5.5px; width:11px; height:11px; border-radius:50%; will-change:transform;
   background:radial-gradient(circle,#fff 0 2.2px,var(--c,#fff) 2.9px); box-shadow:0 0 6px 1px var(--c,#fff), 0 0 16px 3px var(--c,#fff)}
+/* v295 : halo bref à chaque note jouée (couleur de la courbe à cet endroit), derrière le trait */
+.clayer .cl-fx{position:absolute; left:0; top:0; width:0; height:0; z-index:-1}
+.clayer .cl-flash{position:absolute; left:-40px; top:-40px; width:80px; height:80px; border-radius:50%; opacity:0; will-change:transform,opacity; pointer-events:none;
+  background:radial-gradient(circle closest-side, color-mix(in srgb, var(--c,#fff) 95%, transparent) 0, color-mix(in srgb, var(--c,#fff) 50%, transparent) 38%, color-mix(in srgb, var(--c,#fff) 14%, transparent) 70%, transparent 100%)}
 /* 4. courbe : point lumineux qui suit la lecture */
 #score .cdot{fill:#fff; stroke:#1E8A4C; stroke-width:3; filter:drop-shadow(0 0 5px rgba(43,190,105,.95)) drop-shadow(0 0 12px rgba(43,190,105,.6)); transition:opacity .15s}
 #score .cdot.off{opacity:0}
@@ -1413,7 +1417,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 294</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 295</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2271,6 +2275,18 @@ function neonFrame(){
     const y=ys[j], col=neonCol(Math.round((y-N.T)/(N.Hb-N.T)*40)/40);   // couleur arrondie : le point n'est repeint que si elle change
     if(col!==q.col){ q.d.style.setProperty('--c',col); q.col=col; }
     const v='translate3d('+pc.toFixed(2)+'px,'+(N.oy+y*s).toFixed(2)+'px,0)'; if(q.d._tx!==v){ q.d.style.transform=v; q.d._tx=v; } });
+  // v295 : à chaque nouvelle note jouée, un halo de la couleur de la courbe s'allume vite puis s'éteint progressivement
+  if(inNote && N.hn!==P[c] && now-P[c].t<0.12){ N.hn=P[c]; ys.forEach(y=>neonFlash(N, pc, N.oy+y*s, neonCol(Math.round((y-N.T)/(N.Hb-N.T)*40)/40))); }
+  else if(!inNote && c<0) N.hn=null;
+}
+function neonFlash(N,x,y,col){
+  if(!N.L || !N.L.animate) return;
+  let fx=N.fx; if(!fx || fx.parentNode!==N.L){ fx=N.fx=document.createElement('div'); fx.className='cl-fx'; N.L.appendChild(fx); }
+  if(fx.childElementCount>6) fx.firstChild.remove();
+  const h=document.createElement('i'); h.className='cl-flash'; h.style.setProperty('--c',col); fx.appendChild(h);
+  const tr=s=>'translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) scale('+s+')';
+  const a=h.animate([{opacity:0, transform:tr(.35)},{opacity:1, transform:tr(1), offset:.16},{opacity:0, transform:tr(1.45)}],{duration:560, easing:'cubic-bezier(.2,.6,.4,1)', fill:'forwards'});
+  const rm=()=>h.remove(); a.onfinish=rm; a.oncancel=rm;
 }
 function neonHide(){ const s=$('score').querySelector('svg'), N=s && s._neon; if(!N) return;
   if(N.L && N.on) clFadeOut(N.L);
