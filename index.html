@@ -733,6 +733,8 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 :root.th-pads .pie-cell{--pie-glow:rgba(58,168,255,.26)}
 :root.th-gold .pie-cell{--pie-glow:rgba(255,246,214,.85)}
 :root.th-neon .pie-cell{--pie-glow:rgba(150,104,255,.40)}
+/* v282 : plus de trait entre les parts : l'espace laisse voir l'éclairage */
+:root:not(#_):not(#__):not(#___) #pie .wedge:not(:focus-visible) path{stroke:none}
 #pie .hub-k.pop{animation:hub-pop .4s cubic-bezier(.2,.9,.3,1.3); transform-box:fill-box; transform-origin:center}
 @keyframes hub-pop{from{transform:scale(.6); opacity:.3}}
 @media (prefers-reduced-motion: reduce){ .bg-fx i{animation:none} .lick-title.swap, #pie .wedge.on.pop, #pie .hub-k.pop{animation:none} }
@@ -1396,7 +1398,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 281</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 282</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2542,7 +2544,13 @@ function drawPie(){
     g.setAttribute('role','button'); g.setAttribute('tabindex','0'); g.setAttribute('aria-pressed',k.id===state.key);
     g.setAttribute('aria-label','Tonalité de '+k.label);
     const p=document.createElementNS(NS,'path');
-    p.setAttribute('d','M'+C+','+C+' L'+x0.toFixed(2)+','+y0.toFixed(2)+' A'+R+','+R+' 0 0 1 '+x1.toFixed(2)+','+y1.toFixed(2)+' Z');
+    // v282 : un vrai espace (largeur constante PG) entre les parts : on voit l'éclairage tamisé à travers
+    // chaque bord droit est décalé de PG/2 vers l'intérieur de la part (parallèle au rayon)
+    const PG=4.5, h=PG/2, s=Math.sqrt(R*R-h*h);
+    const e0=[C+Math.cos(a0)*s-Math.sin(a0)*h, C+Math.sin(a0)*s+Math.cos(a0)*h];
+    const e1=[C+Math.cos(a1)*s+Math.sin(a1)*h, C+Math.sin(a1)*s-Math.cos(a1)*h];
+    const ap=h/Math.sin((a1-a0)/2), apx=C+Math.cos(am)*ap, apy=C+Math.sin(am)*ap;   // pointe (cachée par le centre)
+    p.setAttribute('d','M'+apx.toFixed(2)+','+apy.toFixed(2)+' L'+e0[0].toFixed(2)+','+e0[1].toFixed(2)+' A'+R+','+R+' 0 0 1 '+e1[0].toFixed(2)+','+e1[1].toFixed(2)+' Z');
     const t=document.createElementNS(NS,'text'); t.setAttribute('x',lx.toFixed(1)); t.setAttribute('y',(ly+7).toFixed(1)); t.setAttribute('text-anchor','middle'); t.textContent=k.label;
     g.append(p,t);
     const pick=()=>{
