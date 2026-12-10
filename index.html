@@ -1381,7 +1381,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 274</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 275</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2100,7 +2100,7 @@ function curveMorph(){
   // v268 (fluidité sur téléphone) : la courbe qui se transforme est dessinée sur une TOILE (canvas) posée sur le dessin,
   // dans son propre calque : chaque image ne redessine que ce trait (avant : tout le cadre avec son fond était repeint
   // à chaque image). Le chronomètre démarre à la 1re image vraiment affichée : pas de saut si la préparation a pris du temps.
-  if(morphCanvas(box, svg, real, PA, PB)) return;
+  if(morphCanvas(box, svg, real, PA, PB, oldSvg._xpts||[])) return;
   real.forEach(p=>p.style.opacity='0');
   const NS='http://www.w3.org/2000/svg';
   const line=document.createElementNS(NS,'path'); line.dataset.morph='1';
@@ -2126,7 +2126,7 @@ function curveMorph(){
   }
   frame(t0); // 1re image dessinée tout de suite : pas d'image vide avant l'animation
 }
-function morphCanvas(box, svg, real, PA, PB){
+function morphCanvas(box, svg, real, PA, PB, XA){
   const S=svg._neon||svg._hl, base=real.find(p=>p.classList.contains('cbase')), g=svg.querySelector('#cgrad');
   const wrap=svg.parentNode;
   if(!S || !base || !g || !wrap || !wrap.classList.contains('cwrap')) return false;
@@ -2145,11 +2145,20 @@ function morphCanvas(box, svg, real, PA, PB){
   const cs=getComputedStyle(base), alpha=parseFloat(cs.strokeOpacity)||1;
   ctx.setTransform(cv.width/S.W, 0, 0, cv.height/(h/s), 0, 0); ctx.strokeStyle=grad; ctx.lineWidth=parseFloat(base.getAttribute('stroke-width'))||CW;
   ctx.lineCap='round'; ctx.lineJoin='round'; ctx.globalAlpha=alpha;
+  // v275 : les autres notes des accords (brins) se transforment AVEC la courbe :
+  // brin de la nouvelle courbe = sort de l'ancienne courbe principale (même colonne) et s'écarte jusqu'à sa place ;
+  // brin de l'ancienne courbe = se replie sur la nouvelle courbe principale. Rien n'apparaît ni ne disparaît d'un coup.
+  const col=(P,x)=>{ const a=P[0].x, b=P[MORPH_N].x; return Math.max(0,Math.min(MORPH_N,Math.round(b>a? (x-a)/(b-a)*MORPH_N : 0))); };
+  const strands=[];
+  (svg._xpts||[]).forEach(s=>strands.push(s.map(p=>{ const q=PA[col(PB,p.x)]; return [q.x,q.y,p.x,p.y]; })));   // naissent de l'ancienne courbe
+  (XA||[]).forEach(s=>strands.push(s.map(p=>{ const q=PB[col(PA,p.x)]; return [p.x,p.y,q.x,q.y]; })));          // rentrent dans la nouvelle
   const draw=e=>{ ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.restore(); ctx.beginPath(); let open=false;
     for(let j=0;j<=MORPH_N;j++){ const a=PA[j], b=PB[j];
       if((e<0.5? a.gap : b.gap)){ open=false; continue; }
       const x=a.x+(b.x-a.x)*e, y=a.y+(b.y-a.y)*e;
       if(open) ctx.lineTo(x,y); else { ctx.moveTo(x,y); open=true; } }
+    // brins dans le même tracé (un seul coup de pinceau : pas de surépaisseur là où ils se confondent avec la courbe)
+    strands.forEach(s=>{ s.forEach((p,i)=>{ const x=p[0]+(p[2]-p[0])*e, y=p[1]+(p[3]-p[1])*e; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); });
     ctx.stroke(); };
   draw(0);
   wrap.appendChild(cv);  real.forEach(p=>p.style.opacity='0');
@@ -2288,20 +2297,30 @@ function drawCurve(box, lick, keyId){
   // sans note après : elles finissent séparément.
   const where={}; groups.forEach(ns=>ns.forEach((n,j)=>{ where[n.i]={ns,j}; }));
   const twOf=(ns,i)=>Math.min(CR,(ns[i].x1-ns[i].x0)*0.42);
-  const xd=e=>{ const w=where[evs.indexOf(e)]; if(!w) return '';
+  // chaque autre note de l'accord = un « brin » : liste de segments ['M',x,y] ['C',x1,y1,x2,y2,x,y] ['L',x,y]
+  // (sert au dessin ET, en points, à la transformation d'une courbe à l'autre — v275)
+  const xdSegs=e=>{ const w=where[evs.indexOf(e)]; if(!w) return [];
     const {ns,j}=w, n=ns[j], pv=ns[j-1], nx=ns[j+1];
     // largeur de l'éventail : douce (jusqu'à 26 px) mais au plus 30 % de la note, pour garder un palier (la durée) bien visible
     const F=Math.max(6, Math.min(26, (n.x1-n.x0)*0.3));
-    return e.xs.map(y=>{ const Ye=Y(y.midi); let d;
-      if(pv){ const jx=pv.x1, jy=(pv.y+n.y)/2;
-        d='M'+f(jx)+','+f(jy)+' C'+f(jx+F*.4)+','+f(jy)+' '+f(jx+F*.5)+','+f(Ye)+' '+f(jx+F)+','+f(Ye); }
-      else { const sx=n.x0+3;
-        d='M'+f(sx)+','+f(n.y)+' C'+f(sx+F*.4)+','+f(n.y)+' '+f(sx+F*.5)+','+f(Ye)+' '+f(sx+F)+','+f(Ye); }
-      if(nx){ const jx=n.x1, jy=(n.y+nx.y)/2;
-        d+=' L'+f(jx-F)+','+f(Ye)+' C'+f(jx-F*.5)+','+f(Ye)+' '+f(jx-F*.4)+','+f(jy)+' '+f(jx)+','+f(jy); }
-      else d+=' L'+f(n.x1-3)+','+f(Ye);
-      return d; }).join(' '); };
-  evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','class':'cbase'}); });
+    return e.xs.map(y=>{ const Ye=Y(y.midi), s=[];
+      if(pv){ const jx=pv.x1, jy=(pv.y+n.y)/2; s.push(['M',jx,jy],['C',jx+F*.4,jy,jx+F*.5,Ye,jx+F,Ye]); }
+      else { const sx=n.x0+3; s.push(['M',sx,n.y],['C',sx+F*.4,n.y,sx+F*.5,Ye,sx+F,Ye]); }
+      if(nx){ const jx=n.x1, jy=(n.y+nx.y)/2; s.push(['L',jx-F,Ye],['C',jx-F*.5,Ye,jx-F*.4,jy,jx,jy]); }
+      else s.push(['L',n.x1-3,Ye]);
+      return s; }); };
+  const segD=s=>s.map(q=>q[0]+q.slice(1).reduce((t,v,i)=>t+(i? (i%2?',':' ') : '')+f(v),'')).join(' ');
+  // points serrés le long d'un brin (lignes coupées tous les 3 px, courbes en 14 pas)
+  const segPts=s=>{ const out=[]; let cx=0, cy=0;
+    s.forEach(q=>{ if(q[0]==='M'){ cx=q[1]; cy=q[2]; out.push({x:cx,y:cy}); }
+      else if(q[0]==='L'){ const n2=Math.max(1,Math.ceil(Math.abs(q[1]-cx)/3)); for(let i=1;i<=n2;i++) out.push({x:cx+(q[1]-cx)*i/n2, y:cy+(q[2]-cy)*i/n2}); cx=q[1]; cy=q[2]; }
+      else { for(let i=1;i<=14;i++){ const t=i/14, u=1-t; out.push({x:u*u*u*cx+3*u*u*t*q[1]+3*u*t*t*q[3]+t*t*t*q[5], y:u*u*u*cy+3*u*u*t*q[2]+3*u*t*t*q[4]+t*t*t*q[6]}); } cx=q[5]; cy=q[6]; } });
+    return out; };
+  const xd=e=>xdSegs(e).map(segD).join(' ');
+  const xpts=[];
+  evs.forEach(e=>{ if(e.midi!==null && e.xs.length){ const ss=xdSegs(e); ss.forEach(s=>xpts.push(segPts(s)));
+    el('path',{d:ss.map(segD).join(' '),fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','stroke-linejoin':'round','class':'cbase'}); } });
+  svg._xpts=xpts;   // v275 : brins des accords, pour les transformer avec la courbe
   // v267 (60 im/s) : la partie allumée (néon : trait vif + cœur blanc + halo ; autres thèmes : copie jaune) est un CALQUE à part,
   // dessiné UNE fois avec son halo, puis seulement déplacé / découpé par des transformations pendant la lecture (curveLayer) :
   // le téléphone n'a plus rien à redessiner à chaque image (avant : masque + flou SVG recalculés 60 fois par seconde)
