@@ -726,6 +726,13 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 @keyframes wedge-pop{0%{transform:scale(.92)} 60%{transform:scale(1.11)} 100%{transform:scale(1.06)}}
 #pie .hub{filter:drop-shadow(0 2px 6px rgba(16,24,22,.15))}
 #pie{overflow:visible}
+/* v281 : éclairage tamisé derrière le cercle des tonalités (fixe : aucun coût pendant les animations) */
+.pie-cell{position:relative; isolation:isolate; --pie-glow:rgba(242,169,59,.30)}
+.pie-cell::before{content:""; position:absolute; inset:-38%; z-index:-1; pointer-events:none;
+  background:radial-gradient(circle closest-side, var(--pie-glow) 0, var(--pie-glow) 48%, color-mix(in srgb, var(--pie-glow) 45%, transparent) 72%, transparent 100%)}
+:root.th-pads .pie-cell{--pie-glow:rgba(58,168,255,.26)}
+:root.th-gold .pie-cell{--pie-glow:rgba(255,246,214,.85)}
+:root.th-neon .pie-cell{--pie-glow:rgba(150,104,255,.40)}
 #pie .hub-k.pop{animation:hub-pop .4s cubic-bezier(.2,.9,.3,1.3); transform-box:fill-box; transform-origin:center}
 @keyframes hub-pop{from{transform:scale(.6); opacity:.3}}
 @media (prefers-reduced-motion: reduce){ .bg-fx i{animation:none} .lick-title.swap, #pie .wedge.on.pop, #pie .hub-k.pop{animation:none} }
@@ -1389,7 +1396,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 280</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 281</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2923,6 +2930,29 @@ if(TOUCH){
     if(sy!==null && document.body.classList.contains('show-top') && !(e.target.closest && e.target.closest('.top'))) showTop(false);
     sy=null;
   },{passive:true});
+}
+/* v281 : le titre du lick (centré) ne passe jamais sous le logo fixe en haut à gauche (ex. cercle des tonalités affiché = zone plus étroite) */
+if(TOUCH){
+  const lt=$('lick-title'), bf=document.querySelector('.brand-fix');
+  const fitTitle=()=>{ if(!lt||!bf) return;
+    let pl=0, jc='';
+    const b=bf.getBoundingClientRect();   // (élément fixe : pas d'offsetParent)
+    if(b && b.width && state.view==='play'){
+      const r=lt.getBoundingClientRect(), cs=getComputedStyle(lt), base=parseFloat(cs.paddingRight)||0;
+      const kids=[...lt.children].filter(k=>k.offsetWidth), gap=parseFloat(cs.columnGap)||0;
+      const cw=kids.reduce((s,k)=>s+k.offsetWidth,0)+gap*Math.max(0,kids.length-1);
+      const need=b.right+14, inner=r.width-base*2, nat=r.left+base+(inner-cw)/2;   // position du titre centré, sans décalage
+      if(nat<need){ const p=2*(need-r.left-base)-(inner-cw);
+        if(r.left+base+p/2+(inner-cw)/2+cw<=r.right-base) pl=p+base;    // encore centré dans la place libre
+        else { pl=need-r.left; jc='flex-start'; } }                      // trop long : collé à droite du logo
+    }
+    const v=pl? Math.ceil(pl)+'px' : '';
+    if(lt.style.paddingLeft!==v) lt.style.paddingLeft=v;
+    if(lt.style.justifyContent!==jc) lt.style.justifyContent=jc; };
+  if(lt && window.ResizeObserver){ new ResizeObserver(()=>requestAnimationFrame(fitTitle)).observe(lt.parentElement||lt); }
+  if(lt && window.MutationObserver){ new MutationObserver(()=>requestAnimationFrame(fitTitle)).observe(lt,{childList:true,subtree:true,characterData:true}); }
+  addEventListener('resize',()=>requestAnimationFrame(fitTitle));
+  try{ document.fonts&&document.fonts.ready.then(fitTitle); }catch(_){}
 }
 try{ document.fonts&&document.fonts.ready.then(()=>movePill(true)); }catch(_){}
 $('nav-play').onclick=()=>go('play'); $('nav-licks').onclick=()=>{ // toujours la liste des dossiers
