@@ -1243,11 +1243,21 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
     anims.push(sp.querySelector('.sp-dot').animate(kf,{duration:D,easing:E,fill:'both'}));
     // le nom apparaît pendant la fin du trait
     anims.push(sp.querySelector('.sp-name').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:reduce?1:480,delay:reduce?0:700,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'}));
-    // fin : quand le nom est affiché (+ un court instant) — compté depuis le VRAI départ de l'animation, qui peut être retardé
-    // par le chargement de l'appli ; filet de sécurité à 5 s
-    var last=anims[anims.length-1];
-    if(last.finished) last.finished.then(function(){ setTimeout(function(){ close(false); }, reduce?300:420); }, function(){});
-    setTimeout(function(){ close(false); }, 5000);
+    // v274 : rien ne bouge pendant le chargement (carré vide immobile) : le trait ne s'écrit qu'une fois l'appli chargée
+    // et dessinée (load + polices + 2 images), quand le téléphone n'a plus rien d'autre à faire → vraiment fluide.
+    anims.forEach(function(a){ a.pause(); a.currentTime=0; });
+    var started=false;
+    var go=function(){ if(started||done) return; started=true;
+      anims.forEach(function(a){ a.play(); });
+      // une fois le logo écrit et le nom affiché : il reste 1 seconde, puis on passe à l'appli
+      var last=anims[anims.length-1];
+      if(last.finished) last.finished.then(function(){ setTimeout(function(){ close(false); }, reduce?300:1000); }, function(){});
+      setTimeout(function(){ close(false); }, 4500); };
+    var ready=function(){
+      var f=(document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r,1200); })]) : Promise.resolve();
+      f.then(function(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ setTimeout(go,30); }); }); setTimeout(go,400); }); };
+    if(document.readyState==='complete') ready(); else window.addEventListener('load', ready);
+    setTimeout(go, 6000);   // filet de sécurité si la page tarde à finir de charger
   }catch(_){ setTimeout(function(){ close(false); }, 600); }
 })();
 </script>
@@ -1371,7 +1381,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 273</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 274</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
