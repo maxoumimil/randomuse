@@ -18,7 +18,9 @@
 try{ var th=JSON.parse(localStorage.getItem('gl-theme')||'null');
   /* v247 : thème « Or » ajouté et montré une fois à tout le monde (ensuite le choix des Réglages est respecté) */
   if(!localStorage.getItem('gl-theme-or')){ th='gold'; localStorage.setItem('gl-theme','"gold"'); localStorage.setItem('gl-theme-or','1'); }
-  var cl=document.documentElement.classList; if(th==='classic') cl.add('th-classic'); else if(th==='pads') cl.add('th-pads'); else cl.add('th-pads','th-gold'); }
+  /* v266 : thème « Néon » ajouté et montré une fois (ensuite le choix des Réglages est respecté) */
+  if(!localStorage.getItem('gl-theme-neon')){ th='neon'; localStorage.setItem('gl-theme','"neon"'); localStorage.setItem('gl-theme-neon','1'); }
+  var cl=document.documentElement.classList; if(th==='classic') cl.add('th-classic'); else if(th==='neon') cl.add('th-neon'); else if(th==='pads') cl.add('th-pads'); else cl.add('th-pads','th-gold'); }
 catch(_){ document.documentElement.classList.add('th-pads','th-gold'); }
 (function(){ var hosted=location.protocol==='https:' && window.top===window.self && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
   if(!hosted) return;
@@ -1047,6 +1049,115 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 :root.th-gold:not(#_):not(#__) #editor-sec .toggle::before{background:#5A5B57; box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
 :root.th-gold:not(#_):not(#__) #editor-sec .toggle[aria-pressed="true"]::before{background:#6CFF86; box-shadow:0 0 6px rgba(110,255,140,.9)}
 /* ===== FIN THÈME OR ===== */
+/* =====================================================================================================
+   v266 — THÈME « NÉON » (style inspiré d'une capture de vidéo envoyée par l'utilisateur ; aucun nom/logo repris)
+   nuit bleu-violet en léger dégradé avec quelques étoiles, courbe fine et sombre tant qu'elle n'est pas jouée,
+   partie jouée allumée (couleur selon la hauteur, cœur blanc, halo), ligne de lecture verticale + points brillants (neonFrame).
+   html = th-neon seul (base = thème classique). Pour l'enlever : supprimer ce bloc + la carte « Néon » des Réglages.
+   ===================================================================================================== */
+@media (min-width:640px){ .theme-opts{grid-template-columns:repeat(4,1fr)} }
+@media (max-width:639px){ .theme-opts{grid-template-columns:repeat(2,1fr)} }
+.th-prev-neon{display:block; padding:0; background:radial-gradient(120% 90% at 50% 110%, #2A1D4E 0%, rgba(42,29,78,0) 60%), linear-gradient(180deg,#0A0918,#151129)}
+.th-prev-neon svg{position:absolute; inset:0; width:100%; height:100%}
+:root.th-neon:not(#_){ color-scheme:dark;
+  --font-display:"Outfit","Segoe UI",system-ui,sans-serif; --font-body:"Outfit","Segoe UI",system-ui,sans-serif;
+  --bg:#0A0918; --surface:#15132A; --surface-2:#1E1B38; --ink:#EEEDFB; --muted:#9592BC; --line:#2A2746;
+  --paper:#100E22; --paper-ink:#EEEDFB; --paper-line:#2A2746;
+  --amber:#FFB347; --amber-fill:#FFB347; --teal:#5CF2FF; --danger:#FF6B86;
+  --green:#5CF2FF; --green-ink:#07131A; --green-soft:rgba(92,242,255,.12);
+  --glow-1:rgba(110,80,255,.14); --glow-2:rgba(255,95,200,.07);
+  --shadow-1:0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35);
+  --shadow-2:0 2px 6px rgba(0,0,0,.45), 0 30px 60px -20px rgba(0,0,0,.75);
+  --glass:rgba(20,18,40,.78);
+  --neon:linear-gradient(120deg,#5CF2FF 0%,#B77BFF 55%,#FF5FC8 100%);
+  --stars:radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.45), transparent 60%), radial-gradient(1px 1px at 78% 9%, rgba(255,255,255,.35), transparent 60%),
+    radial-gradient(1px 1px at 33% 62%, rgba(255,255,255,.28), transparent 60%), radial-gradient(1px 1px at 88% 47%, rgba(255,255,255,.3), transparent 60%),
+    radial-gradient(1px 1px at 56% 84%, rgba(255,255,255,.25), transparent 60%), radial-gradient(1.5px 1.5px at 6% 77%, rgba(255,255,255,.3), transparent 60%),
+    radial-gradient(1px 1px at 64% 31%, rgba(255,255,255,.22), transparent 60%), radial-gradient(1px 1px at 94% 88%, rgba(255,255,255,.25), transparent 60%);
+  --night:radial-gradient(90% 60% at 50% 115%, rgba(60,36,120,.55), rgba(60,36,120,0) 70%), linear-gradient(180deg,#08070F 0%,#0C0B1C 40%,#141029 100%);
+}
+:root.th-neon:not(#_) body{background:var(--stars), var(--night); background-attachment:fixed; background-color:#0A0918}
+:root.th-neon:not(#_).touch{background:var(--stars), var(--night); background-color:#0A0918; min-height:100%}
+:root.th-neon:not(#_).touch body{background:transparent}
+:root.th-neon:not(#_).touch body.on-play .top{background:rgba(12,11,28,.92); box-shadow:0 8px 20px -8px rgba(0,0,0,.8)}
+:root.th-neon:not(#_) .bg-fx i:nth-child(1){background:radial-gradient(closest-side, rgba(110,80,255,.16), transparent)}
+:root.th-neon:not(#_) .bg-fx i:nth-child(2){background:radial-gradient(closest-side, rgba(255,95,200,.09), transparent)}
+:root.th-neon:not(#_) .bg-fx i:nth-child(3){background:radial-gradient(closest-side, rgba(92,242,255,.06), transparent)}
+:root.th-neon:not(#_) h1{color:#F4F3FF; font-weight:800}
+:root.th-neon:not(#_) h1::before{background-color:#14122A; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%235CF2FF'/%3E%3Cstop offset='.5' stop-color='%23FFB347'/%3E%3Cstop offset='1' stop-color='%23FF5FC8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M3 15h3.5c1.5 0 1.5-6 3-6s1.5 8 3 8 1.5-10 3-10 1.5 8 3 8H21' fill='none' stroke='url(%23g)' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size:72% auto; background-position:center; background-repeat:no-repeat; box-shadow:0 0 0 1px rgba(255,255,255,.08), 0 0 16px rgba(183,123,255,.35)}
+:root.th-neon:not(#_) h1 span{background:var(--neon); -webkit-background-clip:text; background-clip:text; color:transparent}
+/* onglets : verre sombre, onglet actif = dégradé néon */
+:root.th-neon:not(#_) .nav{background:rgba(20,18,40,.7); border-color:rgba(255,255,255,.07)}
+:root.th-neon:not(#_) .nav button{color:#A9A6CF}
+:root.th-neon:not(#_) .nav-pill{background:var(--neon); box-shadow:0 0 16px rgba(183,123,255,.45)}
+:root.th-neon:not(#_) .nav button[aria-current="page"]{color:#0A0918}
+/* nom du lick : gros titre blanc, tonalité en petites capitales espacées (comme « A3 ») */
+:root.th-neon:not(#_) .lick-title{justify-content:center; text-align:center; align-items:baseline}
+:root.th-neon:not(#_) .lick-title h2{font-weight:700; color:#FFFFFF; letter-spacing:-0.025em; text-shadow:0 0 24px rgba(255,255,255,.12)}
+:root.th-neon:not(#_) .lick-meta{background:none; color:#9592BC; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.26em; font-size:11px; padding:0}
+/* cadre de la courbe : nuit en léger dégradé (plus clair et violet vers le bas), quelques étoiles */
+:root.th-neon:not(#_) #view-play .sheet, :root.th-neon:not(#_) #editor-sec .sheet{border:1px solid rgba(255,255,255,.06); border-radius:24px;
+  background:var(--stars), radial-gradient(80% 70% at 50% 120%, rgba(74,46,140,.45), rgba(74,46,140,0) 70%), linear-gradient(180deg,#0B0A19 0%,#110F25 55%,#19142F 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 30px 60px -24px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.4)}
+:root.th-neon:not(#_) .score-msg{color:#9592BC}
+/* courbe : pas encore jouée = trait fin et sombre ; partie jouée = trait vif + cœur blanc + halo (svg._neon) */
+:root.th-neon:not(#_) .curve-svg.neon path.cbase{stroke-opacity:.34}
+:root.th-neon:not(#_) .curve-svg.neon .nlit-w{stroke-opacity:.85}
+:root.th-neon:not(#_) .curve-svg.neon .nhead{stroke:#FFFFFF; stroke-opacity:.55; stroke-width:1.2}
+:root.th-neon:not(#_) .curve-svg.neon .ngrid{stroke:rgba(255,255,255,.09); stroke-width:1}
+:root.th-neon:not(#_) .curve-svg.neon .nlab{fill:#B5B2D8; font-family:var(--font-body); font-size:12px; font-weight:500}
+/* portée (VexFlow dessine en noir) : lignes et notes claires sur la nuit ; note jouée = cyan lumineux */
+:root.th-neon:not(#_) svg [fill="#121212"], :root.th-neon:not(#_) svg [fill="black"]{fill:#ECEAFF}
+:root.th-neon:not(#_) svg [stroke="#121212"], :root.th-neon:not(#_) svg [stroke="black"]{stroke:#ECEAFF}
+:root.th-neon:not(#_) svg [stroke="#999999"]{stroke:rgba(236,234,255,.32)}
+:root.th-neon:not(#_) svg [fill="#999999"]{fill:rgba(236,234,255,.32)}
+:root.th-neon:not(#_) #score .vf-stavenote.on, :root.th-neon:not(#_) #score .vf-stavenote.on *{fill:#5CF2FF !important; stroke:#5CF2FF}
+:root.th-neon:not(#_) #score .vf-stavenote.on{filter:drop-shadow(0 0 4px rgba(92,242,255,.95)) drop-shadow(0 0 12px rgba(92,242,255,.55))}
+:root.th-neon:not(#_) #ed-score .on, :root.th-neon:not(#_) #ed-score .on *{fill:#5CF2FF !important; stroke:#5CF2FF}
+:root.th-neon:not(#_) .score .hov, :root.th-neon:not(#_) .score .hov *{fill:#FFB347 !important; stroke:#FFB347}
+:root.th-neon:not(#_) .lick-peek{background:linear-gradient(180deg,#0E0C20,#17132C); border-color:rgba(255,255,255,.08)}
+:root.th-neon:not(#_) .peek-title{color:#9592BC}
+/* boutons : verre sombre, icônes claires ; actif = liseré et lueur cyan ; bouton du milieu = dégradé néon */
+:root.th-neon:not(#_) .disp-btn{background:rgba(26,23,50,.85); border-color:rgba(255,255,255,.08); color:#DCDAF5}
+:root.th-neon:not(#_) .disp-btn:hover{border-color:rgba(92,242,255,.45)}
+:root.th-neon:not(#_) .disp-btn[aria-pressed="true"]:not(#sel-toggle):not(.theme-opt){color:#5CF2FF; border-color:rgba(92,242,255,.6); box-shadow:0 0 14px rgba(92,242,255,.35), inset 0 0 8px rgba(92,242,255,.15)}
+:root.th-neon:not(#_) .play-btns{background:rgba(16,14,34,.8); border-color:rgba(255,255,255,.07); box-shadow:0 20px 40px -18px rgba(0,0,0,.9)}
+:root.th-neon:not(#_) .play-btns .disp-btn:not(.clef-opt){background:transparent; border-color:transparent}
+:root.th-neon:not(#_) .play-btns .disp-btn:not(.clef-opt):hover{background:rgba(92,242,255,.08)}
+:root.th-neon:not(#_) .play-btns .disp-btn[aria-pressed="true"]:not(.clef-opt):not(#disp-btn){background:rgba(92,242,255,.1); color:#5CF2FF; box-shadow:0 0 14px rgba(92,242,255,.3)}
+:root.th-neon:not(#_) .play-btns>#disp-btn, :root.th-neon:not(#_) .play-btns>#disp-btn:hover{background:var(--neon); color:#0A0918; box-shadow:0 0 22px rgba(183,123,255,.55), 0 0 6px rgba(92,242,255,.6)}
+:root.th-neon:not(#_) .play-btns>#disp-btn svg{color:#0A0918}
+:root.th-neon:not(#_) #restart-btn{background:#1E1B38 !important}
+/* cercle des tonalités : parts sombres, la choisie en dégradé néon lumineux */
+:root.th-neon:not(#_) #pie .wedge path{stroke:#0A0918; stroke-width:2}
+:root.th-neon:not(#_) #pie .wedge.on path{fill:url(#pg-neon); stroke:#0A0918}
+:root.th-neon:not(#_) #pie .wedge.on{filter:drop-shadow(0 0 6px rgba(183,123,255,.8)) drop-shadow(0 0 16px rgba(255,95,200,.35))}
+:root.th-neon:not(#_) #pie .wedge.on text{fill:#0A0918}
+:root.th-neon:not(#_) #pie .hub{fill:#0D0C1E; stroke:#2A2746}
+/* Mes licks : cartes sombres ; en rotation = contour néon lumineux */
+:root.th-neon:not(#_) .card{background:rgba(22,20,44,.88); border-color:rgba(255,255,255,.07); color:#EEEDFB}
+:root.th-neon:not(#_) .card:hover{border-color:rgba(92,242,255,.4)}
+:root.th-neon:not(#_) .lcard.on, :root.th-neon:not(#_) .fcard.on{border:1px solid transparent;
+  background:linear-gradient(180deg,#1C1838,#16132E) padding-box, var(--neon) border-box; box-shadow:0 0 18px -2px rgba(183,123,255,.45), 0 0 6px rgba(92,242,255,.25)}
+:root.th-neon:not(#_) .fcard.some{border-color:rgba(92,242,255,.55); box-shadow:0 0 10px rgba(92,242,255,.18)}
+:root.th-neon:not(#_) .card-cb{background:transparent; border-color:rgba(255,255,255,.28)}
+:root.th-neon:not(#_) .card-cb:checked{background:var(--neon); border-color:transparent; box-shadow:0 0 10px rgba(183,123,255,.7)}
+:root.th-neon:not(#_) .card-cb:checked::after{border-color:#0A0918}
+:root.th-neon:not(#_) #sel-toggle::before{background:var(--neon)}
+:root.th-neon:not(#_) #sel-toggle[aria-pressed="true"]{color:#0A0918; box-shadow:0 0 16px rgba(183,123,255,.55)}
+:root.th-neon:not(#_) .fcard.cat .cat-ico{background:var(--neon); color:#0A0918}
+:root.th-neon:not(#_) #pg-nums button[aria-current="true"]{background:var(--neon); color:#0A0918; border-color:transparent}
+:root.th-neon:not(#_) .panel{background:rgba(18,16,38,.82); border-color:rgba(255,255,255,.07)}
+:root.th-neon:not(#_) .theme-opt{background:rgba(22,20,44,.88); border-color:rgba(255,255,255,.08)}
+:root.th-neon:not(#_) .theme-opt[aria-pressed="true"]{border-color:#B77BFF; box-shadow:0 0 0 3px rgba(183,123,255,.2), 0 0 18px rgba(183,123,255,.35)}
+/* éditeur : touches du clavier allumées en néon */
+:root.th-neon:not(#_) #editor-sec .chip[aria-pressed="true"], :root.th-neon:not(#_) #editor-sec .toggle[aria-pressed="true"]{background:rgba(92,242,255,.12); border-color:rgba(92,242,255,.6); color:#5CF2FF; box-shadow:0 0 12px rgba(92,242,255,.3)}
+:root.th-neon:not(#_) #editor-sec .btn.primary{background:var(--neon); color:#0A0918; border:0; box-shadow:0 0 18px rgba(183,123,255,.5)}
+:root.th-neon:not(#_) #editor-sec .wk.hit{background:#5CF2FF; box-shadow:0 0 14px rgba(92,242,255,.8)}
+:root.th-neon:not(#_) #editor-sec .bk.hit{background:#FF5FC8; box-shadow:0 0 14px rgba(255,95,200,.8)}
+:root.th-neon:not(#_) .toast{background:#EEEDFB; color:#0A0918}
+/* ===== FIN THÈME NÉON ===== */
 </style>
 
 <div class="bg-fx" id="bg-fx" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
@@ -1161,11 +1272,15 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
               <span class="th-prev th-prev-gold" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
               <span class="th-name">Or</span>
             </button>
+            <button class="theme-opt" data-theme-id="neon" aria-pressed="false">
+              <span class="th-prev th-prev-neon" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><defs><linearGradient id="thn-g" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="52"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".35" stop-color="#FFE15A"/><stop offset=".55" stop-color="#FF8A6B"/><stop offset=".75" stop-color="#FF5FC8"/><stop offset="1" stop-color="#4F9BFF"/></linearGradient></defs><path d="M0 32H22C30 32 30 12 38 12H60" fill="none" stroke="url(#thn-g)" stroke-width="2.4" style="filter:drop-shadow(0 0 2px #fff)"/><path d="M22 32C30 32 30 48 38 48H60" fill="none" stroke="url(#thn-g)" stroke-width="2.4"/><path d="M60 12H100M60 48H100" fill="none" stroke="url(#thn-g)" stroke-width="1" opacity=".4"/><line x1="60" y1="2" x2="60" y2="58" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/><circle cx="60" cy="12" r="2.6" fill="#5CF2FF"/><circle cx="60" cy="48" r="2.6" fill="#4F9BFF"/></svg></span>
+              <span class="th-name">Néon</span>
+            </button>
           </div>
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 265</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 266</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1555,7 +1670,7 @@ function startCycle(t0){
   else cycleTimer=setTimeout(()=>startCycle(end),(end-ac.currentTime-0.2)*1000);
 }
 function mark(idx){
-  if(state.display==='curve'){ const s=$('score').querySelector('svg'); if(s && s._hl) return; }   // v257 : sur la courbe, c'est le surlignage glissant (hlFrame)
+  if(state.display==='curve'){ const s=$('score').querySelector('svg'); if(s && (s._hl||s._neon)) return; }   // v257 : sur la courbe, c'est le surlignage glissant (hlFrame)
   vfNotes.forEach((o,i)=>o&&o.el&&o.el.classList.toggle('on',i===idx)); }
 /* v257 : sur la courbe, le jaune GLISSE d'une note à la suivante : la fenêtre jaune passe de la note jouée à la suivante
    autour du début de la suivante (moitié avant, moitié après), avec une accélération puis une décélération (easeInOut).
@@ -1598,7 +1713,7 @@ function frame(){
     if(m.status==='listen') setStatus('Écoute','');
   }
   // v227 : plus de point lumineux sur la courbe ; v257 : surlignage jaune glissant
-  hlFrame();
+  hlFrame(); neonFrame();
   rafId=requestAnimationFrame(frame);
 }
 /* courbe : point lumineux qui glisse sur la courbe au rythme de la lecture (caché pendant les silences) */
@@ -1638,7 +1753,7 @@ function stop(){
   if(playing && mic) mic.muteUntil=performance.now()+400; // laisse la dernière note du haut-parleur s'éteindre avant d'écouter
   playing=false; oneShot=false; clearTimeout(cycleTimer); cancelAnimationFrame(rafId); marks=[];
   if(bus){ const old=bus; old.gain.setTargetAtTime(0,ac.currentTime,0.02); setTimeout(()=>old.disconnect(),200); bus=null; }
-  mark(-1); dotPlan=[]; dotHide(); hlHide(); $('status').className='status';
+  mark(-1); dotPlan=[]; dotHide(); hlHide(); neonHide(); $('status').className='status';
   $('play-txt').textContent='Écouter'; $('play-icon').setAttribute('d','M5 3l12 7-12 7z'); $('play').setAttribute('aria-label','Écouter le lick');
 }
 function restartIfPlaying(){ if(playing){ if(oneShot){ stop(); return; } stop(); start(); } }
@@ -1882,7 +1997,9 @@ function curveMorph(){
   const real=[...svg.querySelectorAll('path')]; real.forEach(p=>p.style.opacity='0');
   const NS='http://www.w3.org/2000/svg';
   const line=document.createElementNS(NS,'path'); line.dataset.morph='1';
-  for(const [a,v] of Object.entries({fill:'none',stroke:'url(#cgrad)','stroke-width':CW,'stroke-linecap':'round','stroke-linejoin':'round'})) line.setAttribute(a,v);
+  const neon=!!svg._neon;   // v266 : en néon, la courbe qui se transforme garde l'aspect « pas encore jouée »
+  for(const [a,v] of Object.entries({fill:'none',stroke:'url(#cgrad)','stroke-width':neon?NW:CW,'stroke-linecap':'round','stroke-linejoin':'round'})) line.setAttribute(a,v);
+  if(neon) line.setAttribute('class','cbase');
   svg.appendChild(line);
   const token=++morphToken, t0=performance.now(), D=1000;
   function frame(now){
@@ -1920,12 +2037,52 @@ function spanPts(P){
   return out;
 }
 const CW=8; // épaisseur du trait de la courbe
+/* v266 — thème Néon : trait fin, couleurs selon la hauteur (du haut vers le bas) */
+const NW=2.4;
+const NEON_STOPS=[[0,'#5CF2FF'],[.16,'#7FF5E4'],[.32,'#FFE15A'],[.46,'#FFB347'],[.58,'#FF8A6B'],[.7,'#FF5FC8'],[.83,'#B77BFF'],[1,'#4F9BFF']];
+function neonCol(f){ f=Math.max(0,Math.min(1,f)); let j=0; while(j<NEON_STOPS.length-2 && NEON_STOPS[j+1][0]<f) j++;
+  const [o0,c0]=NEON_STOPS[j], [o1,c1]=NEON_STOPS[j+1], u=(f-o0)/(o1-o0||1), h=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
+  const a=h(c0), b=h(c1); return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*u)).join(',')+')'; }
+/* position de lecture sur la courbe néon : la partie déjà jouée s'allume, une ligne verticale et des points brillants suivent la lecture */
+function neonFrame(){
+  const svg=state.display==='curve' && $('score').querySelector('svg'), N=svg && svg._neon;
+  if(!N || !svg._nx) return;
+  const now=ac.currentTime, P=dotPlan, nx=svg._nx;
+  while(P.length>2 && P[1].t1<now-0.3) P.shift();
+  let c=-1; for(let j=0;j<P.length;j++){ if(P[j].t<=now) c=j; else break; }
+  let px=0, inNote=false;
+  if(c>=0){ const q=nx[P[c].i];
+    if(q){ if(now<P[c].t1){ px=q.x0+(q.x1-q.x0)*(now-P[c].t)/(P[c].t1-P[c].t); inNote=true; }
+      else { const n=P[c+1], q2=n && n.i>P[c].i && nx[n.i];
+        px= q2? q.x1+(q2.x0-q.x1)*Math.min(1,(now-P[c].t1)/Math.max(0.001,n.t-P[c].t1)) : q.x1; } } }
+  // apparition / disparition douces
+  const t=performance.now(), dt=N.last? Math.min(0.1,(t-N.last)/1000) : 0; N.last=t;
+  N.op+=((c>=0?1:0)-N.op)*Math.min(1,dt*14);
+  N.rect.setAttribute('width',Math.max(0,px).toFixed(1));
+  N.lit.style.opacity=N.op.toFixed(3);
+  N.head.setAttribute('x1',px.toFixed(1)); N.head.setAttribute('x2',px.toFixed(1)); N.head.style.opacity=(N.op*0.9).toFixed(3);
+  // points : sur la courbe à l'endroit joué (+ les autres notes de l'accord pendant la note)
+  const ys=[]; const Pt=svg._pts||[];
+  for(let j=0;j<Pt.length-1;j++){ const a=Pt[j], b=Pt[j+1]; if(a.k!==b.k) continue;
+    if(a.x<=px && px<=b.x){ ys.push(b.x>a.x? a.y+(b.y-a.y)*(px-a.x)/(b.x-a.x) : a.y); break; } }
+  if(inNote && N.ny[P[c].i]) N.ny[P[c].i].forEach(y=>ys.push(y));
+  while(N.pool.length<ys.length){ const NS='http://www.w3.org/2000/svg', g=document.createElementNS(NS,'g'), o=document.createElementNS(NS,'circle'), w=document.createElementNS(NS,'circle');
+    o.setAttribute('r',5.2); w.setAttribute('r',2.2); w.setAttribute('fill','#fff'); g.append(o,w); N.dots.appendChild(g); N.pool.push({g,o,w}); }
+  N.pool.forEach((d,j)=>{ if(j>=ys.length || N.op<0.02){ d.g.style.display='none'; return; }
+    const y=ys[j]; d.g.style.display=''; d.o.setAttribute('fill',neonCol((y-N.T)/(N.Hb-N.T)));
+    d.o.setAttribute('cx',px.toFixed(1)); d.o.setAttribute('cy',y.toFixed(1)); d.w.setAttribute('cx',px.toFixed(1)); d.w.setAttribute('cy',y.toFixed(1)); });
+  N.dots.style.opacity=N.op.toFixed(3);
+}
+function neonHide(){ const s=$('score').querySelector('svg'), N=s && s._neon; if(!N) return;
+  N.op=0; N.last=0; N.lit.style.opacity=0; N.head.style.opacity=0; N.dots.style.opacity=0; N.rect.setAttribute('width',0); }
 let chlSeq=0;   // v257 : ids uniques des masques du surlignage de lecture
 function drawCurve(box, lick, keyId){
   box.innerHTML='';
   const k=keyObj(keyId), evs=events(lick,k), notes=evs.filter(e=>e.midi!==null);
   if(!notes.length){ box.innerHTML='<div class="score-msg">Ce lick ne contient que des silences.</div>'; return []; }
-  const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, L=12, R=12, T=9, B=9;
+  // v266 : thème Néon = courbe fine et sombre tant qu'elle n'est pas jouée, partie jouée allumée avec halo (neonFrame)
+  const NEON=document.documentElement.classList.contains('th-neon'), NCH=NEON? (lick.chords||[]) : [];
+  const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, L=12, R=12, T=NCH.length?26:9, B=9;
   const CR=15; // demi-largeur maximale de l'arrondi entre deux notes (angles plus doux)
   const allM=notes.flatMap(e=>[e.midi].concat(e.xs.map(y=>y.midi)));   // notes des accords comprises
   // la courbe occupe le plus de place possible : marge d'un demi-ton seulement, écart minimum de 10 demi-tons (un lick très plat ne devient pas énorme)
@@ -1942,6 +2099,16 @@ function drawCurve(box, lick, keyId){
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox','0 0 '+W+' '+H);
   const el=(tag,attrs,text)=>{ const e=document.createElementNS(NS,tag); for(const a in attrs) e.setAttribute(a,attrs[a]); if(text!=null) e.textContent=text; svg.appendChild(e); return e; };
   // trait en dégradé vert → bleu de gauche à droite (en coordonnées du dessin : marche aussi pour un trait tout plat)
+  if(NEON){
+    // couleur selon la hauteur : aigu cyan → jaune → orange → rose → violet → bleu au grave
+    svg.innerHTML='<defs><linearGradient id="cgrad" gradientUnits="userSpaceOnUse" x1="0" y1="'+T+'" x2="0" y2="'+(H-B)+'">'
+      +NEON_STOPS.map(([o,c])=>'<stop offset="'+o+'" stop-color="'+c+'"/>').join('')+'</linearGradient></defs>';
+    svg.setAttribute('class','curve-svg neon');
+    // accords du lick : trait vertical très discret + nom en haut (comme les repères de la photo)
+    NCH.forEach(c=>{ const x=X(c.p); if(x<L-2 || x>W-R+2) return;
+      el('line',{x1:x.toFixed(1),x2:x.toFixed(1),y1:21,y2:H-3,'class':'ngrid'});
+      el('text',{x:(x+4).toFixed(1),y:15,'class':'nlab'},chordName(k,c)); });
+  } else
   svg.innerHTML='<defs><linearGradient id="cgrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+W+'" y2="0">'
     +'<stop offset="0" stop-color="#1E9A55"/><stop offset=".55" stop-color="#11887E"/><stop offset="1" stop-color="#2F6FD6"/></linearGradient></defs>';
   // position de chaque note (pour le point lumineux qui suit la lecture)
@@ -1961,11 +2128,28 @@ function drawCurve(box, lick, keyId){
       const a=Math.min(tw(i),tw(i+1));
       d+=' L'+f(n.x1-a)+','+f(n.y)+' C'+f(n.x1)+','+f(n.y)+' '+f(n.x1)+','+f(nx.y)+' '+f(n.x1+a)+','+f(nx.y);
     });
-    el('path',{d,fill:'none',stroke:'url(#cgrad)','stroke-width':CW,'stroke-linecap':'round','stroke-linejoin':'round'});
+    el('path',{d,fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','stroke-linejoin':'round','class':'cbase'});
   });
   // accords : les autres notes = paliers parallèles à leur hauteur, pendant la durée de l'accord
   const xd=e=>e.xs.map(y=>'M'+f(X(e.pos)+3)+','+f(Y(y.midi))+' L'+f(X(e.pos+e.d)-3)+','+f(Y(y.midi))).join(' ');
-  evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'url(#cgrad)','stroke-width':CW,'stroke-linecap':'round'}); });
+  evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','class':'cbase'}); });
+  if(NEON){
+    // v266 : partie JOUÉE = copie vive de la courbe (trait coloré + cœur blanc) avec halo, découverte de gauche à droite
+    // par un masque qui suit la lecture ; ligne verticale lumineuse + points brillants sur la courbe à l'endroit joué
+    const id='nl'+(++chlSeq), defs=svg.querySelector('defs');
+    defs.insertAdjacentHTML('beforeend','<mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'"><rect fill="#fff" x="0" y="0" height="'+H+'" width="0"/></mask>'
+      +'<filter id="'+id+'f" x="-10%" y="-40%" width="120%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/>'
+      +'<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter>');
+    const NS2='http://www.w3.org/2000/svg', mk=(t,a)=>{ const e=document.createElementNS(NS2,t); for(const k2 in a) e.setAttribute(k2,a[k2]); return e; };
+    const lit=mk('g',{'class':'nlit',mask:'url(#'+id+'m)'}), glow=mk('g',{filter:'url(#'+id+'f)'});
+    const base=[...svg.querySelectorAll('path.cbase')];
+    base.forEach(p=>{ const c=p.cloneNode(); c.setAttribute('class','nlit-c'); c.setAttribute('stroke-width',NW+1.6); glow.appendChild(c); });
+    base.forEach(p=>{ const c=p.cloneNode(); c.setAttribute('class','nlit-w'); c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width',1.3); glow.appendChild(c); });
+    lit.appendChild(glow); lit.style.opacity=0; svg.appendChild(lit);
+    const head=mk('line',{'class':'nhead',x1:0,x2:0,y1:3,y2:H-3}); head.style.opacity=0; svg.appendChild(head);
+    const dots=mk('g',{'class':'ndots',filter:'url(#'+id+'f)'}); svg.appendChild(dots);
+    svg._neon={rect:defs.querySelector('#'+id+'m rect'), lit, head, dots, pool:[], ny:evs.map(e=>e.midi===null? null : e.xs.map(y=>Y(y.midi))), T, Hb:H-B, op:0, last:0};
+  } else
   // v257 : surlignage JAUNE de lecture = copie jaune de la courbe, vue à travers une « fenêtre » (masque aux bords adoucis)
   // qui GLISSE d'une note à l'autre avec accélération / décélération (voir hlFrame)
   { const id='chl'+(++chlSeq), defs=svg.querySelector('defs');
@@ -2084,6 +2268,8 @@ function drawPie(){
     // v247 thème Or : parts = pads gris, part choisie = pad éclairé en vert, centre = bouton doré
     +'<radialGradient id="pg-pad" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" stop-color="#868C83"/><stop offset=".8" stop-color="#9DA299"/><stop offset="1" stop-color="#AAAFA6"/></radialGradient>'
     +'<radialGradient id="pg-led" gradientUnits="userSpaceOnUse" cx="140" cy="140" r="132"><stop offset=".35" stop-color="#8FA38C"/><stop offset=".72" stop-color="#A9BFA4"/><stop offset=".9" stop-color="#9BEBA6"/><stop offset="1" stop-color="#6CFF86"/></radialGradient>'
+    // v266 thème Néon : part choisie en dégradé cyan → violet → rose
+    +'<linearGradient id="pg-neon" gradientUnits="userSpaceOnUse" x1="20" y1="20" x2="260" y2="260"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".5" stop-color="#B77BFF"/><stop offset="1" stop-color="#FF5FC8"/></linearGradient>'
     +'<radialGradient id="pg-knob" gradientUnits="userSpaceOnUse" cx="124" cy="120" r="62"><stop offset="0" stop-color="#FFF0BE"/><stop offset=".45" stop-color="#E3BE68"/><stop offset=".85" stop-color="#B98B2F"/><stop offset="1" stop-color="#9A7020"/></radialGradient>'
     +'</defs>';
   // la part choisie « saute » seulement quand la tonalité vient de changer (pas à chaque nouveau lick)
@@ -2479,12 +2665,13 @@ let db=null, writeChain=Promise.resolve(), readOnly=false;
 const LS={get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(_){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(_){} }};
 /* v239 : thèmes (Réglages) — « classic » = l'apparence verte d'origine, « pads » = touches foncées et pads (bloc CSS html.th-pads) */
 // v247 : « gold » = thème Or = les classes th-pads + th-gold (il réutilise toute la mécanique des pads, le bloc th-gold change les couleurs)
-function curTheme(){ const c=document.documentElement.classList; return c.contains('th-classic')? 'classic' : c.contains('th-gold')? 'gold' : 'pads'; }
+function curTheme(){ const c=document.documentElement.classList; return c.contains('th-classic')? 'classic' : c.contains('th-neon')? 'neon' : c.contains('th-gold')? 'gold' : 'pads'; }
 function setTheme(t){
-  const de=document.documentElement; de.classList.remove('th-pads','th-classic','th-gold');
+  const de=document.documentElement, was=curTheme(); de.classList.remove('th-pads','th-classic','th-gold','th-neon');
   if(t==='gold') de.classList.add('th-pads','th-gold'); else de.classList.add('th-'+t); LS.set('gl-theme',t);
   document.querySelectorAll('.theme-opt').forEach(b=>b.setAttribute('aria-pressed', b.dataset.themeId===t));
   requestAnimationFrame(()=>movePill(true));   // les onglets n'ont pas la même largeur d'un thème à l'autre
+  if((was==='neon')!==(t==='neon')){ try{ stop(); renderPlay(); }catch(_){} }   // v266 : la courbe néon est dessinée autrement
 }
 document.querySelectorAll('.theme-opt').forEach(b=>{ b.onclick=()=>setTheme(b.dataset.themeId); b.setAttribute('aria-pressed', b.dataset.themeId===curTheme()); });
 function toast(t){ const el=$('toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>el.hidden=true,2600); }
