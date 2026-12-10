@@ -1282,8 +1282,8 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
       anims.forEach(function(a){ a.play(); });
       // une fois le logo écrit et le nom affiché : il reste 1 seconde, puis on passe à l'appli
       var last=anims[anims.length-1];
-      if(last.finished) last.finished.then(function(){ setTimeout(function(){ close(false); }, reduce?300:1000); }, function(){});
-      setTimeout(function(){ close(false); }, 4500); };
+      if(last.finished) last.finished.then(function(){ setTimeout(function(){ close(false); }, reduce?300:2000); }, function(){});   // v292 : 1 s de plus logo allumé
+      setTimeout(function(){ close(false); }, 5500); };
     var ready=function(){
       var f=(document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r,1200); })]) : Promise.resolve();
       f.then(function(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ setTimeout(go,30); }); }); setTimeout(go,400); }); };
@@ -1414,7 +1414,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 291</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 292</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
