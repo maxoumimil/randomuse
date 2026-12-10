@@ -1302,7 +1302,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 271</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 272</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2202,7 +2202,26 @@ function drawCurve(box, lick, keyId){
     el('path',{d,fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','stroke-linejoin':'round','class':'cbase'});
   });
   // accords : les autres notes = paliers parallèles à leur hauteur, pendant la durée de l'accord
-  const xd=e=>e.xs.map(y=>'M'+f(X(e.pos)+3)+','+f(Y(y.midi))+' L'+f(X(e.pos+e.d)-3)+','+f(Y(y.midi))).join(' ');
+  // v272 (demande de l'utilisateur) : les notes jouées ensemble partent d'UN MÊME POINT et y reviennent.
+  // Point de rencontre entre deux notes = milieu de l'arrondi de la courbe principale (x de la jonction, hauteur à mi-chemin) :
+  // la courbe principale y passe exactement ; les autres notes de l'accord s'en écartent en douceur vers leur hauteur,
+  // puis reviennent au point suivant. Sans note avant (début, après un silence) : elles partent du début de la note principale ;
+  // sans note après : elles finissent séparément.
+  const where={}; groups.forEach(ns=>ns.forEach((n,j)=>{ where[n.i]={ns,j}; }));
+  const twOf=(ns,i)=>Math.min(CR,(ns[i].x1-ns[i].x0)*0.42);
+  const xd=e=>{ const w=where[evs.indexOf(e)]; if(!w) return '';
+    const {ns,j}=w, n=ns[j], pv=ns[j-1], nx=ns[j+1];
+    // largeur de l'éventail : douce (jusqu'à 26 px) mais au plus 30 % de la note, pour garder un palier (la durée) bien visible
+    const F=Math.max(6, Math.min(26, (n.x1-n.x0)*0.3));
+    return e.xs.map(y=>{ const Ye=Y(y.midi); let d;
+      if(pv){ const jx=pv.x1, jy=(pv.y+n.y)/2;
+        d='M'+f(jx)+','+f(jy)+' C'+f(jx+F*.4)+','+f(jy)+' '+f(jx+F*.5)+','+f(Ye)+' '+f(jx+F)+','+f(Ye); }
+      else { const sx=n.x0+3;
+        d='M'+f(sx)+','+f(n.y)+' C'+f(sx+F*.4)+','+f(n.y)+' '+f(sx+F*.5)+','+f(Ye)+' '+f(sx+F)+','+f(Ye); }
+      if(nx){ const jx=n.x1, jy=(n.y+nx.y)/2;
+        d+=' L'+f(jx-F)+','+f(Ye)+' C'+f(jx-F*.5)+','+f(Ye)+' '+f(jx-F*.4)+','+f(jy)+' '+f(jx)+','+f(jy); }
+      else d+=' L'+f(n.x1-3)+','+f(Ye);
+      return d; }).join(' '); };
   evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','class':'cbase'}); });
   // v267 (60 im/s) : la partie allumée (néon : trait vif + cœur blanc + halo ; autres thèmes : copie jaune) est un CALQUE à part,
   // dessiné UNE fois avec son halo, puis seulement déplacé / découpé par des transformations pendant la lecture (curveLayer) :
