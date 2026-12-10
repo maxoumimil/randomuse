@@ -1418,7 +1418,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 296</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 297</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3263,10 +3263,12 @@ function peekShow(card, l, force){
     const sv=ps.querySelector('svg');
     if(sv){ const w=+sv.getAttribute('width')||680, h=+sv.getAttribute('height')||180;
       sv.setAttribute('viewBox','0 0 '+w+' '+h); sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; }
-    // place : sous la carte, sinon au-dessus ; jamais hors de l'écran
+    // v297 : place AU-DESSUS de la carte (le doigt ne la cache pas), sinon dessous ; jamais hors de l'écran
     const r=card.getBoundingClientRect(), pw=peekEl.offsetWidth, ph=peekEl.offsetHeight, m=10;
     let x=r.left+r.width/2-pw/2; x=Math.max(m, Math.min(x, innerWidth-pw-m));
-    let y=r.bottom+8, below=true; if(y+ph>innerHeight-m){ y=r.top-ph-8; below=false; } if(y<m) y=m;
+    let y=r.top-ph-8, below=false;
+    if(y<m){ const yb=r.bottom+8; if(yb+ph<=innerHeight-m || innerHeight-r.bottom>r.top){ y=yb; below=true; } }
+    y=Math.max(m, Math.min(y, innerHeight-ph-m));
     peekEl.style.left=x+'px'; peekEl.style.top=y+'px'; peekEl.style.transformOrigin=(r.left+r.width/2-x)+'px '+(below?'0':'100%');
     if(!was){ void peekEl.offsetWidth; requestAnimationFrame(()=>peekEl.classList.add('open')); }
   },40);
