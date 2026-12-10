@@ -343,6 +343,9 @@ h1 span{color:var(--green)}
 .disp-btn.icon-btn.confirm svg{color:#fff}
 #pie-btn svg{width:24px; height:24px}
 #pie-btn[aria-pressed="false"] svg{opacity:.45}
+/* v287 : Déchiffrage éteint et clé non choisie (menu des clés) grisés comme le bouton du cercle */
+#read-btn svg,.clef-opt svg{transition:opacity .2s}
+#read-btn[aria-pressed="false"] svg,.clef-opt[aria-pressed="false"] svg{opacity:.45}
 #pause-btn,#disp-btn,#prev-btn,#next-btn,#metro-btn,#clef-btn,#pie-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center}
 #pause-btn svg,#disp-btn svg,#prev-btn svg,#next-btn svg,#metro-btn svg{width:22px; height:22px}
 #metro-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green)}
