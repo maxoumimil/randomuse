@@ -728,8 +728,9 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 #pie{overflow:visible}
 /* v281 : éclairage tamisé derrière le cercle des tonalités (fixe : aucun coût pendant les animations) */
 .pie-cell{position:relative; isolation:isolate; --pie-glow:rgba(242,169,59,.30)}
-.pie-cell::before{content:""; position:absolute; inset:-38%; z-index:-1; pointer-events:none;
-  background:radial-gradient(circle closest-side, var(--pie-glow) 0, var(--pie-glow) 48%, color-mix(in srgb, var(--pie-glow) 45%, transparent) 72%, transparent 100%)}
+/* v284 : halo resserré autour du cercle : il s'éteint avant le bord de l'écran (sinon l'appli semblait coupée / plus grande que le téléphone) */
+.pie-cell::before{content:""; position:absolute; inset:-10%; z-index:-1; pointer-events:none;
+  background:radial-gradient(circle closest-side, var(--pie-glow) 0, var(--pie-glow) 76%, color-mix(in srgb, var(--pie-glow) 40%, transparent) 88%, transparent 100%)}
 :root.th-pads .pie-cell{--pie-glow:rgba(58,168,255,.26)}
 :root.th-gold .pie-cell{--pie-glow:rgba(255,246,214,.85)}
 :root.th-neon .pie-cell{--pie-glow:rgba(150,104,255,.40)}
@@ -1399,7 +1400,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 283</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 284</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
