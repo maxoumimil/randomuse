@@ -710,6 +710,12 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
   width:44px; height:26px; align-items:center; justify-content:center; padding:0; border:1px solid var(--line); border-radius:999px;
   background:var(--glass); box-shadow:var(--shadow-1); color:var(--green)}
 .top-btn svg{width:18px; height:18px}
+/* v278 : logo + « RandoMuse » fixés en haut à gauche, à la même place que dans le bandeau ; s'efface juste le temps que le bandeau soit descendu */
+.brand-fix{display:none}
+html.touch body.on-play .brand-fix{display:inline-flex; position:fixed; z-index:44; margin:0; pointer-events:none;
+  left:calc(16px + env(safe-area-inset-left, 0px)); top:calc(12px + env(safe-area-inset-top, 0px));
+  transition:opacity .25s ease .3s}
+html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s ease}
 /* 7. cercle des quartes : parts en dégradé, la tonalité choisie ressort en relief */
 #pie .wedge path{fill:url(#pg-off)}
 #pie .wedge:hover path, #pie .wedge:focus-visible path{fill:url(#pg-hov)}
@@ -1262,6 +1268,8 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 })();
 </script>
 <div class="bg-fx" id="bg-fx" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
+<!-- v278 : logo + nom toujours visibles en haut à gauche (écran tactile, quand le bandeau est remonté) -->
+<h1 class="brand-fix" aria-hidden="true">Rando<span>Muse</span></h1>
 <div class="wrap">
   <header class="top">
     <h1>Rando<span>Muse</span></h1>
@@ -1381,7 +1389,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 277</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 278</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
