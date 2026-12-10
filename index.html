@@ -1296,7 +1296,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 268</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 269</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1714,7 +1714,7 @@ function hlFrame(){
   H.op+= (target-H.op)*Math.min(1, dt*18);
   // v267 : la fenêtre jaune = deux découpes déplacées par transform (rien à redessiner)
   if(!H.L) return;
-  if(!H.cw || (H.tick=(H.tick||0)+1)%30===0){ if(!clPlace(svg)) return; }
+  if(!H.cw || (H.tick=(H.tick||0)+1)%30===1){ if(!clPlace(svg)) return; }
   if(H.a){ const s=H.s, F=H.F, x0=H.a[0]*s, x1=Math.max(H.a[0],H.a[1])*s, c=H.L.querySelectorAll('.cl-c'), i=H.L.querySelectorAll('.cl-i');
     clTx(c[0],x0-F); clTx(i[0],F-x0); clTx(c[1],x1-H.cw); clTx(i[1],H.cw-x1); }
   const o=H.op.toFixed(3); if(H.L._o!==o){ H.L.style.opacity=o; H.L._o=o; }
@@ -2044,28 +2044,39 @@ function curveMorph(){
 function morphCanvas(box, svg, real, PA, PB){
   const S=svg._neon||svg._hl, base=real.find(p=>p.classList.contains('cbase')), g=svg.querySelector('#cgrad');
   if(!S || !S.cw || !base || !g) return false;
-  const dpr=Math.min(3, window.devicePixelRatio||1), cw=S.cw, ch=S.ch, s=S.s;
+  // v269 : la toile est calée EXACTEMENT sur les pixels de l'écran (position arrondie au pixel physique, reste du décalage
+  // reporté dans le dessin, résolution = celle de l'écran) : au début et à la fin, le trait de la toile tombe pile sur celui
+  // du vrai dessin, sans le moindre sursaut quand l'un remplace l'autre
+  const dpr=Math.min(4, window.devicePixelRatio||1);
+  const pr=L=>L.getBoundingClientRect(), bx=pr(box), sv=pr(svg);
+  if(!sv.width) return false;
+  const s=sv.width/S.W;   // échelle mesurée MAINTENANT (celle notée au dessin pouvait dater d'avant la mise en page finale)
+  S.cw=0;                 // le calque de lumière se recalera lui aussi à la prochaine lecture
+  const ax=sv.left-bx.left, ay=sv.top-bx.top;                          // position du dessin dans la boîte (css px)
+  const gx=bx.left*dpr, gy=bx.top*dpr;                                  // origine de la boîte en pixels physiques
+  const lx=(Math.floor(gx+ax*dpr)-gx)/dpr, ly=(Math.floor(gy+ay*dpr)-gy)/dpr;  // coin de la toile sur un pixel physique
+  const ox=(ax-lx)*dpr, oy=(ay-ly)*dpr;                                 // reste (< 1 pixel physique), reporté dans le dessin
+  const cw=sv.width+2/dpr, ch=sv.height+2/dpr;
   const cv=document.createElement('canvas'); cv.className='morph-cv'; cv.setAttribute('aria-hidden','true');
-  cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr);
-  Object.assign(cv.style,{left:S.cx+'px', top:S.cy+'px', width:cw+'px', height:ch+'px'});
+  cv.width=Math.ceil(cw*dpr); cv.height=Math.ceil(ch*dpr);
+  Object.assign(cv.style,{left:lx+'px', top:ly+'px', width:(cv.width/dpr)+'px', height:(cv.height/dpr)+'px'});
   const ctx=cv.getContext('2d'); if(!ctx) return false;
   // même trait que la courbe : même dégradé (lu dans le dessin), même épaisseur, même transparence
   const num=(a,d)=>{ const v=parseFloat(g.getAttribute(a)); return isNaN(v)? d : v; };
   const grad=ctx.createLinearGradient(num('x1',0), num('y1',0), num('x2',0), num('y2',0));
   g.querySelectorAll('stop').forEach(st=>grad.addColorStop(Math.max(0,Math.min(1,parseFloat(st.getAttribute('offset'))||0)), st.getAttribute('stop-color')));
   const cs=getComputedStyle(base), alpha=parseFloat(cs.strokeOpacity)||1;
-  ctx.setTransform(dpr*s,0,0,dpr*s,0,0); ctx.strokeStyle=grad; ctx.lineWidth=parseFloat(base.getAttribute('stroke-width'))||CW;
+  ctx.setTransform(dpr*s,0,0,dpr*s,ox,oy); ctx.strokeStyle=grad; ctx.lineWidth=parseFloat(base.getAttribute('stroke-width'))||CW;
   ctx.lineCap='round'; ctx.lineJoin='round'; ctx.globalAlpha=alpha;
-  const W=S.W, H=ch/s;
-  const draw=e=>{ ctx.clearRect(-2,-2,W+4,H+4); ctx.beginPath(); let open=false;
+  const W=S.W, H=sv.height/s;
+  const draw=e=>{ ctx.clearRect(-4,-4,W+8,H+8); ctx.beginPath(); let open=false;
     for(let j=0;j<=MORPH_N;j++){ const a=PA[j], b=PB[j];
       if((e<0.5? a.gap : b.gap)){ open=false; continue; }
       const x=a.x+(b.x-a.x)*e, y=a.y+(b.y-a.y)*e;
       if(open) ctx.lineTo(x,y); else { ctx.moveTo(x,y); open=true; } }
     ctx.stroke(); };
   draw(0);
-  box.appendChild(cv);
-  real.forEach(p=>p.style.opacity='0');
+  box.appendChild(cv);  real.forEach(p=>p.style.opacity='0');
   const token=++morphToken, D=1000; let t0=0;
   const finish=()=>{ cv.remove(); real.forEach(p=>p.style.opacity=''); };
   function frame(now){
@@ -2119,7 +2130,7 @@ function neonFrame(){
   N.op+=((c>=0?1:0)-N.op)*Math.min(1,dt*14);
   // v267 : uniquement des transformations (calque allumé découvert jusqu'à x, tête de lecture et points déplacés)
   if(!N.L) return;
-  if(!N.cw || (N.tick=(N.tick||0)+1)%30===0){ if(!clPlace(svg)) return; }
+  if(!N.cw || (N.tick=(N.tick||0)+1)%30===1){ if(!clPlace(svg)) return; }
   const s=N.s, pc=Math.max(0,px)*s, cl=N.L.firstChild;
   clTx(cl,pc-N.cw); clTx(cl.firstChild,N.cw-pc); clTx(N.L.children[1],pc);
   const o=N.op.toFixed(3); if(N.L._o!==o){ N.L.style.opacity=o; N.L._o=o; }
@@ -2251,7 +2262,8 @@ function drawCurve(box, lick, keyId){
   fitSvg(box, W, H, avail);
   // le cadre blanc a plus de marge en haut qu'en bas : on remonte le dessin de la moitié de l'écart pour qu'il soit au milieu du cadre
   const sh=box.closest('.sheet');
-  if(sh){ const cs=getComputedStyle(sh), dy=(parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/2; svg.style.transform=dy? 'translateY('+(-dy)+'px)' : ''; }
+  // v269 : décalage arrondi au pixel (un demi-pixel faisait « sursauter » le trait au début / à la fin d'une transformation)
+  if(sh){ const cs=getComputedStyle(sh), dy=Math.round((parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/2); svg.style.transform=dy? 'translateY('+(-dy)+'px)' : ''; }
   curveLayer(box, svg);
   return segs;
 }
