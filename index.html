@@ -1420,7 +1420,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 298</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 299</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3194,7 +3194,7 @@ function folderActions(f, inside){
   acts.appendChild(del);
   return acts;
 }
-let pendingSelDel=false, renamingLick=null;
+let pendingSelDel=false, renamingLick=null, lastTap={id:null,t:0};
 function selLicks(fid){ const act=activeIds(); return folderLicks(fid).filter(l=>!l.builtin && act.includes(l.id)); }
 function selActions(f, acts){
   const sel=selLicks(f.id);
@@ -3569,6 +3569,17 @@ function renderFolderLicks(box, hasSubs){
     }
     card.append(cb, body, acts); card._lick=l;
     if(renamingLick===l.id){ body.style.visibility='hidden'; card.appendChild(lickNameInput(l)); }
+    // v299 (demande de l'utilisateur) : double appui rapide sur la carte = ouvrir le lick dans l'éditeur.
+    // Le 1er appui a déjà coché / décoché : le 2e annule ce changement (le lick garde son état d'avant).
+    body.addEventListener('click',e=>{
+      const t=performance.now();
+      if(lastTap.id===l.id && t-lastTap.t<320){
+        e.preventDefault(); lastTap={id:null,t:0};
+        cb.checked=!cb.checked; cb.onchange();
+        if(l.builtin || readOnly){ toast(readOnly? "Tu peux voir ces licks mais pas les modifier." : "Ce lick est fourni avec l'appli : il ne peut pas être modifié."); return; }
+        loadEditor(l); return; }
+      lastTap={id:l.id, t};
+    });
     card.addEventListener('mouseenter',()=>peekShow(card,l));
     card.addEventListener('mouseleave',peekHide);
     // écran tactile : doigt appuyé ~0,45 s sur la carte = aperçu de la portée (comme le survol à la souris) ; lever le doigt le cache
