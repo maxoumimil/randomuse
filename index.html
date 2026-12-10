@@ -1381,7 +1381,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 275</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 276</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1804,7 +1804,7 @@ function hlFrame(){
     clTx(c[0],x0-F); clTx(i[0],F-x0); clTx(c[1],x1-H.cw); clTx(i[1],H.cw-x1); }
   const o=H.op.toFixed(3); if(H.L._o!==o){ H.L.style.opacity=o; H.L._o=o; }
 }
-function hlHide(){ const s=$('score').querySelector('svg'), H=s&&s._hl; if(H){ H.op=0; H.last=0; if(H.L){ H.L.style.opacity=0; H.L._o='0.000'; } } }
+function hlHide(){ const s=$('score').querySelector('svg'), H=s&&s._hl; if(H){ if(H.L && H.op>0.05) clFadeOut(H.L); H.op=0; H.last=0; if(H.L){ H.L.style.opacity=0; H.L._o='0.000'; } } }
 function frame(){
   if(!playing) return;
   marks.sort((a,b)=>a.t-b.t);
@@ -2217,6 +2217,9 @@ function neonFrame(){
   if(!N.L) return;
   if(!N.cw || (N.tick=(N.tick||0)+1)%30===1){ if(!clPlace(svg)) return; }
   const s=N.s, pc=px>0? N.ox+px*s : 0, cl=N.L.firstChild;
+  // v276 : la partie allumée s'éteint vite mais progressivement (fin du lick, retour au début) au lieu de disparaître d'un coup
+  if(N.op>0.05 && (N.pc||0)>0 && (c<0 || pc<N.pc-8)){ clFadeOut(N.L); N.op=0; const o0='0.000'; N.L.style.opacity=0; N.L._o=o0; }
+  N.pc=pc;
   clTx(cl,pc-N.cw); clTx(cl.firstChild,N.cw-pc); clTx(N.L.children[1],pc);
   const o=N.op.toFixed(3); if(N.L._o!==o){ N.L.style.opacity=o; N.L._o=o; }
   // points : sur la courbe à l'endroit joué (+ les autres notes de l'accord pendant la note)
@@ -2233,7 +2236,18 @@ function neonFrame(){
     const v='translate3d('+pc.toFixed(2)+'px,'+(N.oy+y*s).toFixed(2)+'px,0)'; if(q.d._tx!==v){ q.d.style.transform=v; q.d._tx=v; } });
 }
 function neonHide(){ const s=$('score').querySelector('svg'), N=s && s._neon; if(!N) return;
-  N.op=0; N.last=0; if(N.L){ N.L.style.opacity=0; N.L._o='0.000'; } }
+  if(N.L && N.op>0.05) clFadeOut(N.L);
+  N.op=0; N.last=0; N.pc=0; if(N.L){ N.L.style.opacity=0; N.L._o='0.000'; } }
+/* v276 : extinction rapide mais progressive — une copie figée du calque allumé s'efface (opacité seule, 60 fps), le calque réel repart de zéro */
+function clFadeOut(L){
+  if(!L || !L.parentNode) return;
+  const o=parseFloat(L.style.opacity)||0; if(o<0.05) return;
+  const g=L.cloneNode(true); g.classList.add('cl-ghost'); g.style.opacity=o;
+  L.parentNode.insertBefore(g, L.nextSibling);
+  const end=()=>g.remove();
+  if(g.animate){ const a=g.animate([{opacity:o},{opacity:0}],{duration:380, easing:'cubic-bezier(.3,0,.4,1)', fill:'forwards'}); a.onfinish=end; a.oncancel=end; setTimeout(end,700); }
+  else end();
+}
 let chlSeq=0;   // v257 : ids uniques des masques du surlignage de lecture
 function drawCurve(box, lick, keyId){
   box.innerHTML='';
