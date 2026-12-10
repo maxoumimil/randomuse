@@ -1389,7 +1389,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 278</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 279</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2886,22 +2886,35 @@ if(TOUCH){
       if(P) P.style.transition=''; movePill();
     }
   };
+  // v279 : UN doigt suffit dans la bande du haut (du haut de l'écran jusqu'au bord haut du cadre de la portée)
+  let bandH=58;
+  const band=()=>{
+    if(state.view==='play'){ const s=document.querySelector('#view-play .sheet'); if(s){ const t=s.getBoundingClientRect().top; if(t>20) bandH=t; } return bandH; }
+    if(state.view==='community'||state.view==='settings'){ const tp=document.querySelector('.top'); return Math.max(bandH, tp? tp.offsetHeight : 0); }
+    return bandH; };
+  const nFing=g=>g&&g.one? 1 : 2, pt=e=>t2&&t2.one? {x:e.touches[0].clientX, y:e.touches[0].clientY} : mid(e);
   document.addEventListener('touchstart',e=>{
     if(e.touches.length===2 && !t2busy){ const m=mid(e), i=PAGES.findIndex(p=>p[0]===state.view);
+      if(t2&&t2.on){ t2.dx=0; t2end(); }
       t2= i<0? null : {x:m.x,y:m.y,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:m.x,lt:performance.now()}; }
+    else if(e.touches.length===1 && !t2busy){ const t=e.touches[0], i=PAGES.findIndex(p=>p[0]===state.view);
+      const skip=e.target.closest && e.target.closest('input, textarea, select, #metro-pop, .clef-menu');
+      t2= (i<0 || skip || t.clientY>band())? null : {one:true,x:t.clientX,y:t.clientY,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:t.clientX,lt:performance.now()}; }
     else if(e.touches.length>2){ if(t2&&t2.on){ t2.dx=0; t2end(); } t2=null; }
   },{passive:true});
   document.addEventListener('touchmove',e=>{
-    if(!t2 || e.touches.length!==2) return;
-    if(e.cancelable) e.preventDefault();   // pas de zoom du navigateur pendant le geste à deux doigts
-    const m=mid(e), dx=m.x-t2.x, dy=m.y-t2.y, now=performance.now();
+    if(!t2 || e.touches.length!==nFing(t2)) return;
+    if(e.cancelable && !t2.one) e.preventDefault();   // pas de zoom du navigateur pendant le geste à deux doigts
+    const m=pt(e), dx=m.x-t2.x, dy=m.y-t2.y, now=performance.now();
+    if(t2.one && !t2.on && Math.abs(dy)>14 && Math.abs(dy)>Math.abs(dx)){ t2=null; return; }   // geste vertical : on laisse les onglets
     if(!t2.on){ if(Math.abs(dx)<12 || Math.abs(dx)<Math.abs(dy)*1.2) return;
       t2.on=true; t2.x=m.x; t2begin(t2); }   // le geste commence (le bandeau reste caché)
+    if(e.cancelable && t2.one) e.preventDefault();   // un doigt : on ne bloque le navigateur qu'une fois le glissement horizontal parti
     const d=m.x-t2.x, dt=now-t2.lt; if(dt>0) t2.vx=t2.vx*.5+((m.x-t2.lx)/dt)*.5; t2.lx=m.x; t2.lt=now;
     t2.dx=d; if(!t2raf) t2raf=requestAnimationFrame(t2paint);
   },{passive:false});
   // un doigt se lève = fin du geste
-  document.addEventListener('touchend',e=>{ if(t2 && e.touches.length<2) t2end(); },{passive:true});
+  document.addEventListener('touchend',e=>{ if(t2 && e.touches.length<nFing(t2)) t2end(); },{passive:true});
   document.addEventListener('touchcancel',()=>{ if(t2){ t2.dx=0; t2end(); } },{passive:true});
   document.addEventListener('touchend',e=>{
     if(sy!==null && document.body.classList.contains('show-top') && !(e.target.closest && e.target.closest('.top'))) showTop(false);
