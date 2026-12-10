@@ -1172,6 +1172,9 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 :root.th-neon:not(#_) .play-btns .disp-btn[aria-pressed="true"]:not(.clef-opt):not(#disp-btn){background:rgba(92,242,255,.1); color:#5CF2FF; box-shadow:0 0 14px rgba(92,242,255,.3)}
 :root.th-neon:not(#_) .play-btns>#disp-btn, :root.th-neon:not(#_) .play-btns>#disp-btn:hover{background:var(--neon); color:#0A0918; box-shadow:0 0 22px rgba(183,123,255,.55), 0 0 6px rgba(92,242,255,.6)}
 :root.th-neon:not(#_) .play-btns>#disp-btn svg{color:#0A0918}
+/* v288 : Déchiffrage actif en Néon = icône cyan lumineuse (avant : icône sombre, paraissait noire) */
+:root.th-neon:not(#_):not(#__) .play-btns #read-btn[aria-pressed="true"]{background:rgba(92,242,255,.16); box-shadow:0 0 16px rgba(92,242,255,.45), inset 0 0 8px rgba(92,242,255,.2)}
+:root.th-neon:not(#_) #read-btn[aria-pressed="true"] svg{color:#5CF2FF; filter:drop-shadow(0 0 4px rgba(92,242,255,.8))}
 :root.th-neon:not(#_) #restart-btn{background:#1E1B38 !important}
 /* cercle des tonalités : parts sombres, la choisie en dégradé néon lumineux */
 :root.th-neon:not(#_) #pie .wedge path{stroke:#0A0918; stroke-width:2}
@@ -1405,7 +1408,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 287</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 288</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
