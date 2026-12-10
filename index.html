@@ -624,6 +624,7 @@ body[data-view="play"] .bg-fx{opacity:1}
 #score g.chl{filter:drop-shadow(0 0 6px rgba(255,190,20,.85)); pointer-events:none}
 /* v267 : calque de lumière de la courbe (curveLayer) : dessiné une fois, puis seulement déplacé (transform / opacity) → 60 im/s */
 #score{position:relative}
+.morph-cv{position:absolute; pointer-events:none; z-index:1; will-change:transform}
 .clayer{position:absolute; left:0; top:0; pointer-events:none; opacity:0; will-change:opacity; z-index:1}
 .clayer .cl-c{position:absolute; left:0; top:-30px; bottom:-30px; width:100%; overflow:hidden; will-change:transform}
 .clayer .cl-i{position:absolute; left:0; top:30px; bottom:30px; width:100%; will-change:transform}
@@ -1295,7 +1296,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 267</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 268</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2010,7 +2011,12 @@ function curveMorph(){
   // avec la forme (courte → longue ou l'inverse), sans fondu d'apparition ni d'effacement
   const PA=spanPts(A), PB=spanPts(B);
   if(!PA||!PB) return;
-  const real=[...svg.querySelectorAll('path')]; real.forEach(p=>p.style.opacity='0');
+  const real=[...svg.querySelectorAll('path')];
+  // v268 (fluidité sur téléphone) : la courbe qui se transforme est dessinée sur une TOILE (canvas) posée sur le dessin,
+  // dans son propre calque : chaque image ne redessine que ce trait (avant : tout le cadre avec son fond était repeint
+  // à chaque image). Le chronomètre démarre à la 1re image vraiment affichée : pas de saut si la préparation a pris du temps.
+  if(morphCanvas(box, svg, real, PA, PB)) return;
+  real.forEach(p=>p.style.opacity='0');
   const NS='http://www.w3.org/2000/svg';
   const line=document.createElementNS(NS,'path'); line.dataset.morph='1';
   const neon=!!svg._neon;   // v266 : en néon, la courbe qui se transforme garde l'aspect « pas encore jouée »
@@ -2034,6 +2040,43 @@ function curveMorph(){
     else { line.remove(); real.forEach(p=>p.style.opacity=''); }
   }
   frame(t0); // 1re image dessinée tout de suite : pas d'image vide avant l'animation
+}
+function morphCanvas(box, svg, real, PA, PB){
+  const S=svg._neon||svg._hl, base=real.find(p=>p.classList.contains('cbase')), g=svg.querySelector('#cgrad');
+  if(!S || !S.cw || !base || !g) return false;
+  const dpr=Math.min(3, window.devicePixelRatio||1), cw=S.cw, ch=S.ch, s=S.s;
+  const cv=document.createElement('canvas'); cv.className='morph-cv'; cv.setAttribute('aria-hidden','true');
+  cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr);
+  Object.assign(cv.style,{left:S.cx+'px', top:S.cy+'px', width:cw+'px', height:ch+'px'});
+  const ctx=cv.getContext('2d'); if(!ctx) return false;
+  // même trait que la courbe : même dégradé (lu dans le dessin), même épaisseur, même transparence
+  const num=(a,d)=>{ const v=parseFloat(g.getAttribute(a)); return isNaN(v)? d : v; };
+  const grad=ctx.createLinearGradient(num('x1',0), num('y1',0), num('x2',0), num('y2',0));
+  g.querySelectorAll('stop').forEach(st=>grad.addColorStop(Math.max(0,Math.min(1,parseFloat(st.getAttribute('offset'))||0)), st.getAttribute('stop-color')));
+  const cs=getComputedStyle(base), alpha=parseFloat(cs.strokeOpacity)||1;
+  ctx.setTransform(dpr*s,0,0,dpr*s,0,0); ctx.strokeStyle=grad; ctx.lineWidth=parseFloat(base.getAttribute('stroke-width'))||CW;
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.globalAlpha=alpha;
+  const W=S.W, H=ch/s;
+  const draw=e=>{ ctx.clearRect(-2,-2,W+4,H+4); ctx.beginPath(); let open=false;
+    for(let j=0;j<=MORPH_N;j++){ const a=PA[j], b=PB[j];
+      if((e<0.5? a.gap : b.gap)){ open=false; continue; }
+      const x=a.x+(b.x-a.x)*e, y=a.y+(b.y-a.y)*e;
+      if(open) ctx.lineTo(x,y); else { ctx.moveTo(x,y); open=true; } }
+    ctx.stroke(); };
+  draw(0);
+  box.appendChild(cv);
+  real.forEach(p=>p.style.opacity='0');
+  const token=++morphToken, D=1000; let t0=0;
+  const finish=()=>{ cv.remove(); real.forEach(p=>p.style.opacity=''); };
+  function frame(now){
+    if(token!==morphToken || !cv.isConnected || !svg.isConnected){ cv.remove(); return; }
+    if(!t0) t0=now;
+    const t=Math.min(1,(now-t0)/D), e=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    draw(e);
+    if(t<1) requestAnimationFrame(frame); else finish();
+  }
+  requestAnimationFrame(frame);
+  return true;
 }
 /* colonnes d'une courbe → MORPH_N+1 points répartis du premier au dernier point réel
    (les trous des silences sont comblés en ligne droite et marqués gap) */
