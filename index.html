@@ -1389,7 +1389,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 279</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 280</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2854,7 +2854,7 @@ if(TOUCH){
     if(g.P) g.P.style.transition='none';
     g.v.style.transition='none'; g.v.style.willChange='transform, opacity'; };
   const t2clear=v=>{ v.style.transform=''; v.style.opacity=''; v.style.transition=''; v.style.willChange=''; };
-  const t2end=()=>{ const g=t2; t2=null; if(t2raf){ cancelAnimationFrame(t2raf); t2raf=0; } if(!g||!g.on) return;
+  const t2end=()=>{ const g=t2; t2=null; if(t2raf){ cancelAnimationFrame(t2raf); t2raf=0; } if(g && !g.on && g.one) g.v.style.willChange=''; if(!g||!g.on) return;
     const W=g.W, dx=g.dx, dir=dx<0?1:-1, j=g.i+dir, has=j>=0&&j<PAGES.length, v=g.v, P=g.P;
     const fast=Math.abs(g.vx)>0.45 && Math.sign(g.vx)===Math.sign(dx) && Math.abs(dx)>30;
     const curX=has? dx : dx*0.22, curO=has? 1-Math.min(.55,Math.abs(dx)/W*.8) : 1;
@@ -2899,17 +2899,20 @@ if(TOUCH){
       t2= i<0? null : {x:m.x,y:m.y,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:m.x,lt:performance.now()}; }
     else if(e.touches.length===1 && !t2busy){ const t=e.touches[0], i=PAGES.findIndex(p=>p[0]===state.view);
       const skip=e.target.closest && e.target.closest('input, textarea, select, #metro-pop, .clef-menu');
-      t2= (i<0 || skip || t.clientY>band())? null : {one:true,x:t.clientX,y:t.clientY,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:t.clientX,lt:performance.now()}; }
+      t2= (i<0 || skip || t.clientY>band())? null : {one:true,x:t.clientX,y:t.clientY,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:t.clientX,lt:performance.now()};
+      // v280 : la page passe sur sa propre couche dès que le doigt se pose (pas d'à-coup au premier mouvement)
+      if(t2) t2.v.style.willChange='transform, opacity'; }
     else if(e.touches.length>2){ if(t2&&t2.on){ t2.dx=0; t2end(); } t2=null; }
   },{passive:true});
   document.addEventListener('touchmove',e=>{
     if(!t2 || e.touches.length!==nFing(t2)) return;
-    if(e.cancelable && !t2.one) e.preventDefault();   // pas de zoom du navigateur pendant le geste à deux doigts
     const m=pt(e), dx=m.x-t2.x, dy=m.y-t2.y, now=performance.now();
-    if(t2.one && !t2.on && Math.abs(dy)>14 && Math.abs(dy)>Math.abs(dx)){ t2=null; return; }   // geste vertical : on laisse les onglets
+    // pas de zoom (deux doigts) ; un doigt : dès le 1er mouvement plutôt horizontal, le navigateur ne doit pas commencer à faire défiler la page
+    // (sinon il garde la main sur le geste et la page saccade)
+    if(e.cancelable && (!t2.one || t2.on || Math.abs(dx)>=Math.abs(dy))) e.preventDefault();
+    if(t2.one && !t2.on && Math.abs(dy)>14 && Math.abs(dy)>Math.abs(dx)){ t2.v.style.willChange=''; t2=null; return; }   // geste vertical : on laisse les onglets
     if(!t2.on){ if(Math.abs(dx)<12 || Math.abs(dx)<Math.abs(dy)*1.2) return;
       t2.on=true; t2.x=m.x; t2begin(t2); }   // le geste commence (le bandeau reste caché)
-    if(e.cancelable && t2.one) e.preventDefault();   // un doigt : on ne bloque le navigateur qu'une fois le glissement horizontal parti
     const d=m.x-t2.x, dt=now-t2.lt; if(dt>0) t2.vx=t2.vx*.5+((m.x-t2.lx)/dt)*.5; t2.lx=m.x; t2.lt=now;
     t2.dx=d; if(!t2raf) t2raf=requestAnimationFrame(t2paint);
   },{passive:false});
