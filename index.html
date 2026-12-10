@@ -239,6 +239,9 @@ html.touch{min-height:100%; background-color:var(--bg);
   background-image:radial-gradient(1100px 620px at 8% -12%, var(--glow-1), transparent 62%), radial-gradient(900px 560px at 108% 112%, var(--glow-2), transparent 60%)}
 html.touch body{background:transparent; overflow-x:clip}
 html.touch .disp-btn, html.touch .nav{-webkit-backdrop-filter:none; backdrop-filter:none}
+/* v267 (60 im/s) : sur téléphone, plus aucun flou d'arrière-plan : la barre du bas et l'en-tête flottant étaient posés sur les halos
+   animés du fond, donc le téléphone recalculait le flou à CHAQUE image (et pendant toute la glissade de l'en-tête) */
+html.touch body.on-play .top, html.touch .play-btns, html.touch .toast, html.touch .trip-pop{-webkit-backdrop-filter:none !important; backdrop-filter:none !important}
 /* en-tête */
 .top{padding-block:4px 6px}
 /* téléphone / tablette, page Jouer : titre et onglets cachés ; glisser le doigt vers le bas les fait revenir */
@@ -619,6 +622,18 @@ body[data-view="play"] .bg-fx{opacity:1}
 #score path.cseg.on{fill:none !important; stroke:#FFC21A !important; stroke-width:11; filter:drop-shadow(0 0 6px rgba(255,190,20,.85))}
 /* v257 : surlignage jaune glissant de la courbe (lueur) */
 #score g.chl{filter:drop-shadow(0 0 6px rgba(255,190,20,.85)); pointer-events:none}
+/* v267 : calque de lumière de la courbe (curveLayer) : dessiné une fois, puis seulement déplacé (transform / opacity) → 60 im/s */
+#score{position:relative}
+.clayer{position:absolute; left:0; top:0; pointer-events:none; opacity:0; will-change:opacity; z-index:1}
+.clayer .cl-c{position:absolute; left:0; top:-30px; bottom:-30px; width:100%; overflow:hidden; will-change:transform}
+.clayer .cl-i{position:absolute; left:0; top:30px; bottom:30px; width:100%; will-change:transform}
+.clayer .cl-svg{position:absolute; left:0; top:0; width:100%; height:100%; overflow:visible; display:block}
+.clayer .cl-a{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--f,9px)); mask-image:linear-gradient(90deg,transparent 0,#000 var(--f,9px))}
+.clayer .cl-b{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--f,9px)),transparent 100%); mask-image:linear-gradient(90deg,#000 calc(100% - var(--f,9px)),transparent 100%)}
+.clayer .cl-yel{filter:drop-shadow(0 0 6px rgba(255,190,20,.85))}
+.clayer .cl-head{position:absolute; left:-.6px; top:3px; bottom:3px; width:1.2px; background:rgba(255,255,255,.55); will-change:transform}
+.clayer .cl-dot{position:absolute; left:-5.5px; top:-5.5px; width:11px; height:11px; border-radius:50%; will-change:transform;
+  background:radial-gradient(circle,#fff 0 2.2px,var(--c,#fff) 2.9px); box-shadow:0 0 6px 1px var(--c,#fff), 0 0 16px 3px var(--c,#fff)}
 /* 4. courbe : point lumineux qui suit la lecture */
 #score .cdot{fill:#fff; stroke:#1E8A4C; stroke-width:3; filter:drop-shadow(0 0 5px rgba(43,190,105,.95)) drop-shadow(0 0 12px rgba(43,190,105,.6)); transition:opacity .15s}
 #score .cdot.off{opacity:0}
@@ -1280,7 +1295,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 266</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 267</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1696,13 +1711,14 @@ function hlFrame(){
   // apparition / disparition en douceur (silences, début, fin)
   const t=performance.now(), dt=H.last? Math.min(0.1,(t-H.last)/1000) : 0; H.last=t;
   H.op+= (target-H.op)*Math.min(1, dt*18);
-  if(H.a){ const F=9, [x0,x1]=H.a;
-    H.r[0].setAttribute('x',(x0-F).toFixed(1)); H.r[0].setAttribute('width',F);
-    H.r[1].setAttribute('x',x0.toFixed(1)); H.r[1].setAttribute('width',Math.max(0,x1-x0).toFixed(1));
-    H.r[2].setAttribute('x',x1.toFixed(1)); H.r[2].setAttribute('width',F); }
-  H.g.style.opacity=H.op.toFixed(3);
+  // v267 : la fenêtre jaune = deux découpes déplacées par transform (rien à redessiner)
+  if(!H.L) return;
+  if(!H.cw || (H.tick=(H.tick||0)+1)%30===0){ if(!clPlace(svg)) return; }
+  if(H.a){ const s=H.s, F=H.F, x0=H.a[0]*s, x1=Math.max(H.a[0],H.a[1])*s, c=H.L.querySelectorAll('.cl-c'), i=H.L.querySelectorAll('.cl-i');
+    clTx(c[0],x0-F); clTx(i[0],F-x0); clTx(c[1],x1-H.cw); clTx(i[1],H.cw-x1); }
+  const o=H.op.toFixed(3); if(H.L._o!==o){ H.L.style.opacity=o; H.L._o=o; }
 }
-function hlHide(){ const s=$('score').querySelector('svg'); if(s && s._hl){ s._hl.op=0; s._hl.last=0; s._hl.g.style.opacity=0; } }
+function hlHide(){ const s=$('score').querySelector('svg'), H=s&&s._hl; if(H){ H.op=0; H.last=0; if(H.L){ H.L.style.opacity=0; H.L._o='0.000'; } } }
 function frame(){
   if(!playing) return;
   marks.sort((a,b)=>a.t-b.t);
@@ -2058,23 +2074,27 @@ function neonFrame(){
   // apparition / disparition douces
   const t=performance.now(), dt=N.last? Math.min(0.1,(t-N.last)/1000) : 0; N.last=t;
   N.op+=((c>=0?1:0)-N.op)*Math.min(1,dt*14);
-  N.rect.setAttribute('width',Math.max(0,px).toFixed(1));
-  N.lit.style.opacity=N.op.toFixed(3);
-  N.head.setAttribute('x1',px.toFixed(1)); N.head.setAttribute('x2',px.toFixed(1)); N.head.style.opacity=(N.op*0.9).toFixed(3);
+  // v267 : uniquement des transformations (calque allumé découvert jusqu'à x, tête de lecture et points déplacés)
+  if(!N.L) return;
+  if(!N.cw || (N.tick=(N.tick||0)+1)%30===0){ if(!clPlace(svg)) return; }
+  const s=N.s, pc=Math.max(0,px)*s, cl=N.L.firstChild;
+  clTx(cl,pc-N.cw); clTx(cl.firstChild,N.cw-pc); clTx(N.L.children[1],pc);
+  const o=N.op.toFixed(3); if(N.L._o!==o){ N.L.style.opacity=o; N.L._o=o; }
   // points : sur la courbe à l'endroit joué (+ les autres notes de l'accord pendant la note)
   const ys=[]; const Pt=svg._pts||[];
   for(let j=0;j<Pt.length-1;j++){ const a=Pt[j], b=Pt[j+1]; if(a.k!==b.k) continue;
     if(a.x<=px && px<=b.x){ ys.push(b.x>a.x? a.y+(b.y-a.y)*(px-a.x)/(b.x-a.x) : a.y); break; } }
   if(inNote && N.ny[P[c].i]) N.ny[P[c].i].forEach(y=>ys.push(y));
-  while(N.pool.length<ys.length){ const NS='http://www.w3.org/2000/svg', g=document.createElementNS(NS,'g'), o=document.createElementNS(NS,'circle'), w=document.createElementNS(NS,'circle');
-    o.setAttribute('r',5.2); w.setAttribute('r',2.2); w.setAttribute('fill','#fff'); g.append(o,w); N.dots.appendChild(g); N.pool.push({g,o,w}); }
-  N.pool.forEach((d,j)=>{ if(j>=ys.length || N.op<0.02){ d.g.style.display='none'; return; }
-    const y=ys[j]; d.g.style.display=''; d.o.setAttribute('fill',neonCol((y-N.T)/(N.Hb-N.T)));
-    d.o.setAttribute('cx',px.toFixed(1)); d.o.setAttribute('cy',y.toFixed(1)); d.w.setAttribute('cx',px.toFixed(1)); d.w.setAttribute('cy',y.toFixed(1)); });
-  N.dots.style.opacity=N.op.toFixed(3);
+  while(N.pool.length<ys.length){ const d=document.createElement('i'); d.className='cl-dot'; N.L.appendChild(d); N.pool.push({d, on:true, col:''}); }
+  N.pool.forEach((q,j)=>{ const on=j<ys.length;
+    if(on!==q.on){ q.d.style.visibility=on?'':'hidden'; q.on=on; }
+    if(!on) return;
+    const y=ys[j], col=neonCol(Math.round((y-N.T)/(N.Hb-N.T)*40)/40);   // couleur arrondie : le point n'est repeint que si elle change
+    if(col!==q.col){ q.d.style.setProperty('--c',col); q.col=col; }
+    const v='translate3d('+pc.toFixed(2)+'px,'+(y*s).toFixed(2)+'px,0)'; if(q.d._tx!==v){ q.d.style.transform=v; q.d._tx=v; } });
 }
 function neonHide(){ const s=$('score').querySelector('svg'), N=s && s._neon; if(!N) return;
-  N.op=0; N.last=0; N.lit.style.opacity=0; N.head.style.opacity=0; N.dots.style.opacity=0; N.rect.setAttribute('width',0); }
+  N.op=0; N.last=0; if(N.L){ N.L.style.opacity=0; N.L._o='0.000'; } }
 let chlSeq=0;   // v257 : ids uniques des masques du surlignage de lecture
 function drawCurve(box, lick, keyId){
   box.innerHTML='';
@@ -2133,32 +2153,24 @@ function drawCurve(box, lick, keyId){
   // accords : les autres notes = paliers parallèles à leur hauteur, pendant la durée de l'accord
   const xd=e=>e.xs.map(y=>'M'+f(X(e.pos)+3)+','+f(Y(y.midi))+' L'+f(X(e.pos+e.d)-3)+','+f(Y(y.midi))).join(' ');
   evs.forEach(e=>{ if(e.midi!==null && e.xs.length) el('path',{d:xd(e),fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','class':'cbase'}); });
-  if(NEON){
-    // v266 : partie JOUÉE = copie vive de la courbe (trait coloré + cœur blanc) avec halo, découverte de gauche à droite
-    // par un masque qui suit la lecture ; ligne verticale lumineuse + points brillants sur la courbe à l'endroit joué
-    const id='nl'+(++chlSeq), defs=svg.querySelector('defs');
-    defs.insertAdjacentHTML('beforeend','<mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'"><rect fill="#fff" x="0" y="0" height="'+H+'" width="0"/></mask>'
-      +'<filter id="'+id+'f" x="-10%" y="-40%" width="120%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/>'
-      +'<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter>');
-    const NS2='http://www.w3.org/2000/svg', mk=(t,a)=>{ const e=document.createElementNS(NS2,t); for(const k2 in a) e.setAttribute(k2,a[k2]); return e; };
-    const lit=mk('g',{'class':'nlit',mask:'url(#'+id+'m)'}), glow=mk('g',{filter:'url(#'+id+'f)'});
-    const base=[...svg.querySelectorAll('path.cbase')];
-    base.forEach(p=>{ const c=p.cloneNode(); c.setAttribute('class','nlit-c'); c.setAttribute('stroke-width',NW+1.6); glow.appendChild(c); });
-    base.forEach(p=>{ const c=p.cloneNode(); c.setAttribute('class','nlit-w'); c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width',1.3); glow.appendChild(c); });
-    lit.appendChild(glow); lit.style.opacity=0; svg.appendChild(lit);
-    const head=mk('line',{'class':'nhead',x1:0,x2:0,y1:3,y2:H-3}); head.style.opacity=0; svg.appendChild(head);
-    const dots=mk('g',{'class':'ndots',filter:'url(#'+id+'f)'}); svg.appendChild(dots);
-    svg._neon={rect:defs.querySelector('#'+id+'m rect'), lit, head, dots, pool:[], ny:evs.map(e=>e.midi===null? null : e.xs.map(y=>Y(y.midi))), T, Hb:H-B, op:0, last:0};
-  } else
-  // v257 : surlignage JAUNE de lecture = copie jaune de la courbe, vue à travers une « fenêtre » (masque aux bords adoucis)
-  // qui GLISSE d'une note à l'autre avec accélération / décélération (voir hlFrame)
-  { const id='chl'+(++chlSeq), defs=svg.querySelector('defs');
-    defs.insertAdjacentHTML('beforeend','<linearGradient id="'+id+'l" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>'
-      +'<linearGradient id="'+id+'r" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-      +'<mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'"><rect fill="url(#'+id+'l)" y="0" height="'+H+'" x="0" width="0"/><rect fill="#fff" y="0" height="'+H+'" x="0" width="0"/><rect fill="url(#'+id+'r)" y="0" height="'+H+'" x="0" width="0"/></mask>');
-    const hl=document.createElementNS(NS,'g'); hl.setAttribute('class','chl'); hl.setAttribute('mask','url(#'+id+'m)'); hl.style.opacity=0;
-    svg.querySelectorAll('path[stroke="url(#cgrad)"]').forEach(p=>{ const c=p.cloneNode(); c.setAttribute('stroke','#FFC21A'); c.setAttribute('stroke-width',CW+3); hl.appendChild(c); });
-    svg.appendChild(hl); svg._hl={g:hl, r:[...defs.querySelector('#'+id+'m').children], op:0, last:0, a:null};
+  // v267 (60 im/s) : la partie allumée (néon : trait vif + cœur blanc + halo ; autres thèmes : copie jaune) est un CALQUE à part,
+  // dessiné UNE fois avec son halo, puis seulement déplacé / découpé par des transformations pendant la lecture (curveLayer) :
+  // le téléphone n'a plus rien à redessiner à chaque image (avant : masque + flou SVG recalculés 60 fois par seconde)
+  { const NS2='http://www.w3.org/2000/svg', mk=(t,a)=>{ const e=document.createElementNS(NS2,t); for(const k2 in a) e.setAttribute(k2,a[k2]); return e; };
+    const lit=mk('svg',{viewBox:'0 0 '+W+' '+H,'class':'cl-svg'+(NEON?'':' cl-yel'),'aria-hidden':'true'}), base=[...svg.querySelectorAll('path.cbase')], lid='cl'+(++chlSeq);
+    if(NEON){
+      lit.innerHTML='<defs>'+svg.querySelector('#cgrad').outerHTML.replace('id="cgrad"','id="'+lid+'g"')
+        +'<filter id="'+lid+'f" filterUnits="userSpaceOnUse" x="-30" y="-30" width="'+(W+60)+'" height="'+(H+60)+'" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/>'
+        +'<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+      const glow=mk('g',{filter:'url(#'+lid+'f)'});
+      base.forEach(p=>{ const c=p.cloneNode(); c.removeAttribute('class'); c.setAttribute('stroke','url(#'+lid+'g)'); c.setAttribute('stroke-width',NW+1.6); glow.appendChild(c); });
+      base.forEach(p=>{ const c=p.cloneNode(); c.removeAttribute('class'); c.setAttribute('stroke','#fff'); c.setAttribute('stroke-opacity',.85); c.setAttribute('stroke-width',1.3); glow.appendChild(c); });
+      lit.appendChild(glow);
+      svg._neon={lit, pool:[], ny:evs.map(e=>e.midi===null? null : e.xs.map(y=>Y(y.midi))), T, Hb:H-B, op:0, last:0, W};
+    } else {
+      base.forEach(p=>{ const c=p.cloneNode(); c.removeAttribute('class'); c.setAttribute('stroke','#FFC21A'); c.setAttribute('stroke-width',CW+3); lit.appendChild(c); });
+      svg._hl={lit, op:0, last:0, a:null, W};
+    }
   }
   // les mêmes courbes en points calculés directement (pour la transformation d'une courbe à l'autre) :
   // bien plus rapide que de les relire dans le dessin, qui figeait l'écran un instant au changement de lick
@@ -2197,8 +2209,39 @@ function drawCurve(box, lick, keyId){
   // le cadre blanc a plus de marge en haut qu'en bas : on remonte le dessin de la moitié de l'écart pour qu'il soit au milieu du cadre
   const sh=box.closest('.sheet');
   if(sh){ const cs=getComputedStyle(sh), dy=(parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/2; svg.style.transform=dy? 'translateY('+(-dy)+'px)' : ''; }
+  curveLayer(box, svg);
   return segs;
 }
+/* v267 : calque de lumière posé exactement sur la courbe (voir drawCurve). Seuls transform et opacity changent pendant la lecture.
+   Néon : .cl-clip découvre la partie jouée [0, x] ; tête de lecture + points = petits éléments déplacés par transform.
+   Autres thèmes : fenêtre jaune [x0, x1] = deux découpes imbriquées aux bords adoucis (masques fixes, déplacés par transform). */
+function curveLayer(box, svg){
+  const S=svg._neon||svg._hl; if(!S||!S.lit) return;
+  const L=document.createElement('div'); L.className='clayer'+(svg._neon?' cl-neon':' cl-hl'); L.setAttribute('aria-hidden','true');
+  if(svg._neon){
+    L.innerHTML='<div class="cl-c"><div class="cl-i"></div></div><div class="cl-head"></div>';
+    L.querySelector('.cl-i').appendChild(S.lit);
+  } else {
+    L.innerHTML='<div class="cl-c cl-a"><div class="cl-i"><div class="cl-c cl-b"><div class="cl-i"></div></div></div></div>';
+    L.querySelectorAll('.cl-i')[1].appendChild(S.lit);
+  }
+  box.appendChild(L); S.L=L; S.cw=0;
+  clPlace(svg);
+}
+/* position du calque = rectangle affiché du dessin (réduction et décalage vertical compris) ; refait si la taille a changé */
+function clPlace(svg){
+  const S=svg._neon||svg._hl, L=S&&S.L; if(!L) return false;
+  const b=svg.getBoundingClientRect(), p=L.parentElement.getBoundingClientRect();
+  if(!b.width) return false;
+  if(S.cw===b.width && S.ch===b.height && S.cx===b.left-p.left && S.cy===b.top-p.top) return true;
+  S.cw=b.width; S.ch=b.height; S.cx=b.left-p.left; S.cy=b.top-p.top; S.s=b.width/S.W;
+  Object.assign(L.style,{left:S.cx+'px', top:S.cy+'px', width:S.cw+'px', height:S.ch+'px'});
+  L.querySelectorAll('.cl-i').forEach(i=>i.style.width=S.cw+'px');
+  if(svg._hl){ const F=9*S.s; S.F=F; L.querySelectorAll('.cl-c').forEach(c=>c.style.width=(S.cw+F)+'px');
+    L.querySelector('.cl-a').style.setProperty('--f',F+'px'); L.querySelector('.cl-b').style.setProperty('--f',F+'px'); }
+  return true;
+}
+const clTx=(el,x)=>{ const v='translate3d('+x.toFixed(2)+'px,0,0)'; if(el._tx!==v){ el.style.transform=v; el._tx=v; } };
 /* si la place manque, on réduit le dessin à la largeur disponible au lieu d'afficher une barre de défilement */
 function fitSvg(box, W, H, avail){
   const svg=box.querySelector('svg'); if(!svg||avail>=W) return;
