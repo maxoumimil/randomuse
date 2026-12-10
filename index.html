@@ -1420,7 +1420,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 301</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 302</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3256,10 +3256,8 @@ if(TOUCH){ const sec=$('editor-sec'); let g=null;
   sec.addEventListener('touchstart',e=>{ g=null;
     if(e.touches.length!==1 || sec.hidden) return;
     const tg=e.target; if(tg.closest && tg.closest('input, textarea, select, .wk, .bk, .trip-pop, #mic-btn')) return;
-    const head=$('ed-title').parentElement, inHead=head && head.contains(tg);
-    try{ sec.getAnimations().forEach(a=>a.cancel()); }catch(_){}   // un retour en place encore en cours ne fausse pas la mesure
-    // v301 : il suffit que le HAUT de l'éditeur soit visible (avant : page tout en haut, trop strict → l'éditeur ne se fermait pas)
-    if(sec.getBoundingClientRect().top < -4 && !inHead) return;
+    try{ sec.getAnimations().forEach(a=>a.cancel()); }catch(_){}   // un retour en place encore en cours est interrompu
+    // v302 (demande de l'utilisateur) : glisser vers le bas n'importe où sur l'éditeur = même rôle que la croix, où que soit la page
     g={x:e.touches[0].clientX, y:e.touches[0].clientY, on:false, dy:0};
   },{passive:true});
   sec.addEventListener('touchmove',e=>{ if(!g) return;
