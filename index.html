@@ -624,6 +624,12 @@ body[data-view="play"] .bg-fx{opacity:1}
 #score g.chl{filter:drop-shadow(0 0 6px rgba(255,190,20,.85)); pointer-events:none}
 /* v267 : calque de lumière de la courbe (curveLayer) : dessiné une fois, puis seulement déplacé (transform / opacity) → 60 im/s */
 #score{position:relative}
+/* v270 : le dessin garde sa vraie taille (le cadre du téléphone en paysage est moins haut : la boîte du dessin était « rétrécie »
+   sans que le dessin le soit, et la lumière / la transformation se calaient sur la boîte rétrécie). « safe center » = même place qu'avant */
+.score>svg{flex-shrink:0}
+.cwrap{position:relative; flex-shrink:0; align-self:flex-start; line-height:0}
+.cwrap>svg{display:block}
+.score{justify-content:safe center}
 .morph-cv{position:absolute; pointer-events:none; z-index:1; will-change:transform}
 .clayer{position:absolute; left:0; top:0; pointer-events:none; opacity:0; will-change:opacity; z-index:1}
 .clayer .cl-c{position:absolute; left:0; top:-30px; bottom:-30px; width:100%; overflow:hidden; will-change:transform}
@@ -1296,7 +1302,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 269</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 271</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1715,7 +1721,7 @@ function hlFrame(){
   // v267 : la fenêtre jaune = deux découpes déplacées par transform (rien à redessiner)
   if(!H.L) return;
   if(!H.cw || (H.tick=(H.tick||0)+1)%30===1){ if(!clPlace(svg)) return; }
-  if(H.a){ const s=H.s, F=H.F, x0=H.a[0]*s, x1=Math.max(H.a[0],H.a[1])*s, c=H.L.querySelectorAll('.cl-c'), i=H.L.querySelectorAll('.cl-i');
+  if(H.a){ const s=H.s, F=H.F, x0=H.ox+H.a[0]*s, x1=H.ox+Math.max(H.a[0],H.a[1])*s, c=H.L.querySelectorAll('.cl-c'), i=H.L.querySelectorAll('.cl-i');
     clTx(c[0],x0-F); clTx(i[0],F-x0); clTx(c[1],x1-H.cw); clTx(i[1],H.cw-x1); }
   const o=H.op.toFixed(3); if(H.L._o!==o){ H.L.style.opacity=o; H.L._o=o; }
 }
@@ -2043,40 +2049,31 @@ function curveMorph(){
 }
 function morphCanvas(box, svg, real, PA, PB){
   const S=svg._neon||svg._hl, base=real.find(p=>p.classList.contains('cbase')), g=svg.querySelector('#cgrad');
-  if(!S || !S.cw || !base || !g) return false;
-  // v269 : la toile est calée EXACTEMENT sur les pixels de l'écran (position arrondie au pixel physique, reste du décalage
-  // reporté dans le dessin, résolution = celle de l'écran) : au début et à la fin, le trait de la toile tombe pile sur celui
-  // du vrai dessin, sans le moindre sursaut quand l'un remplace l'autre
-  const dpr=Math.min(4, window.devicePixelRatio||1);
-  const pr=L=>L.getBoundingClientRect(), bx=pr(box), sv=pr(svg);
-  if(!sv.width) return false;
-  const s=sv.width/S.W;   // échelle mesurée MAINTENANT (celle notée au dessin pouvait dater d'avant la mise en page finale)
-  S.cw=0;                 // le calque de lumière se recalera lui aussi à la prochaine lecture
-  const ax=sv.left-bx.left, ay=sv.top-bx.top;                          // position du dessin dans la boîte (css px)
-  const gx=bx.left*dpr, gy=bx.top*dpr;                                  // origine de la boîte en pixels physiques
-  const lx=(Math.floor(gx+ax*dpr)-gx)/dpr, ly=(Math.floor(gy+ay*dpr)-gy)/dpr;  // coin de la toile sur un pixel physique
-  const ox=(ax-lx)*dpr, oy=(ay-ly)*dpr;                                 // reste (< 1 pixel physique), reporté dans le dessin
-  const cw=sv.width+2/dpr, ch=sv.height+2/dpr;
+  const wrap=svg.parentNode;
+  if(!S || !base || !g || !wrap || !wrap.classList.contains('cwrap')) return false;
+  // v270 : la toile est posée dans la MÊME boîte que le dessin (.cwrap), en (0,0), avec la même taille et la même échelle
+  // (aucune mesure à l'écran) : au début et à la fin elle tombe pile sur le vrai trait. Résolution = celle de l'écran.
+  const dpr=Math.min(4, window.devicePixelRatio||1), [w,h]=clSize(svg); if(!w) return false;
+  const s=w/S.W;
   const cv=document.createElement('canvas'); cv.className='morph-cv'; cv.setAttribute('aria-hidden','true');
-  cv.width=Math.ceil(cw*dpr); cv.height=Math.ceil(ch*dpr);
-  Object.assign(cv.style,{left:lx+'px', top:ly+'px', width:(cv.width/dpr)+'px', height:(cv.height/dpr)+'px'});
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  Object.assign(cv.style,{left:'0px', top:'0px', width:w+'px', height:h+'px'});
   const ctx=cv.getContext('2d'); if(!ctx) return false;
   // même trait que la courbe : même dégradé (lu dans le dessin), même épaisseur, même transparence
   const num=(a,d)=>{ const v=parseFloat(g.getAttribute(a)); return isNaN(v)? d : v; };
   const grad=ctx.createLinearGradient(num('x1',0), num('y1',0), num('x2',0), num('y2',0));
   g.querySelectorAll('stop').forEach(st=>grad.addColorStop(Math.max(0,Math.min(1,parseFloat(st.getAttribute('offset'))||0)), st.getAttribute('stop-color')));
   const cs=getComputedStyle(base), alpha=parseFloat(cs.strokeOpacity)||1;
-  ctx.setTransform(dpr*s,0,0,dpr*s,ox,oy); ctx.strokeStyle=grad; ctx.lineWidth=parseFloat(base.getAttribute('stroke-width'))||CW;
+  ctx.setTransform(cv.width/S.W, 0, 0, cv.height/(h/s), 0, 0); ctx.strokeStyle=grad; ctx.lineWidth=parseFloat(base.getAttribute('stroke-width'))||CW;
   ctx.lineCap='round'; ctx.lineJoin='round'; ctx.globalAlpha=alpha;
-  const W=S.W, H=sv.height/s;
-  const draw=e=>{ ctx.clearRect(-4,-4,W+8,H+8); ctx.beginPath(); let open=false;
+  const draw=e=>{ ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.restore(); ctx.beginPath(); let open=false;
     for(let j=0;j<=MORPH_N;j++){ const a=PA[j], b=PB[j];
       if((e<0.5? a.gap : b.gap)){ open=false; continue; }
       const x=a.x+(b.x-a.x)*e, y=a.y+(b.y-a.y)*e;
       if(open) ctx.lineTo(x,y); else { ctx.moveTo(x,y); open=true; } }
     ctx.stroke(); };
   draw(0);
-  box.appendChild(cv);  real.forEach(p=>p.style.opacity='0');
+  wrap.appendChild(cv);  real.forEach(p=>p.style.opacity='0');
   const token=++morphToken, D=1000; let t0=0;
   const finish=()=>{ cv.remove(); real.forEach(p=>p.style.opacity=''); };
   function frame(now){
@@ -2131,7 +2128,7 @@ function neonFrame(){
   // v267 : uniquement des transformations (calque allumé découvert jusqu'à x, tête de lecture et points déplacés)
   if(!N.L) return;
   if(!N.cw || (N.tick=(N.tick||0)+1)%30===1){ if(!clPlace(svg)) return; }
-  const s=N.s, pc=Math.max(0,px)*s, cl=N.L.firstChild;
+  const s=N.s, pc=px>0? N.ox+px*s : 0, cl=N.L.firstChild;
   clTx(cl,pc-N.cw); clTx(cl.firstChild,N.cw-pc); clTx(N.L.children[1],pc);
   const o=N.op.toFixed(3); if(N.L._o!==o){ N.L.style.opacity=o; N.L._o=o; }
   // points : sur la courbe à l'endroit joué (+ les autres notes de l'accord pendant la note)
@@ -2145,7 +2142,7 @@ function neonFrame(){
     if(!on) return;
     const y=ys[j], col=neonCol(Math.round((y-N.T)/(N.Hb-N.T)*40)/40);   // couleur arrondie : le point n'est repeint que si elle change
     if(col!==q.col){ q.d.style.setProperty('--c',col); q.col=col; }
-    const v='translate3d('+pc.toFixed(2)+'px,'+(y*s).toFixed(2)+'px,0)'; if(q.d._tx!==v){ q.d.style.transform=v; q.d._tx=v; } });
+    const v='translate3d('+pc.toFixed(2)+'px,'+(N.oy+y*s).toFixed(2)+'px,0)'; if(q.d._tx!==v){ q.d.style.transform=v; q.d._tx=v; } });
 }
 function neonHide(){ const s=$('score').querySelector('svg'), N=s && s._neon; if(!N) return;
   N.op=0; N.last=0; if(N.L){ N.L.style.opacity=0; N.L._o='0.000'; } }
@@ -2280,17 +2277,24 @@ function curveLayer(box, svg){
     L.innerHTML='<div class="cl-c cl-a"><div class="cl-i"><div class="cl-c cl-b"><div class="cl-i"></div></div></div></div>';
     L.querySelectorAll('.cl-i')[1].appendChild(S.lit);
   }
-  box.appendChild(L); S.L=L; S.cw=0;
+  // v270 : le dessin, son calque de lumière (et la toile des transformations) sont dans UNE même boîte .cwrap, posés à (0,0)
+  // avec la même taille : ils tombent forcément au même endroit (avant : calque placé d'après des mesures, que le
+  // navigateur donnait fausses sur téléphone en paysage → décalage visible)
+  const wrap=document.createElement('div'); wrap.className='cwrap';
+  svg.parentNode.insertBefore(wrap, svg); wrap.appendChild(svg);
+  wrap.style.transform=svg.style.transform; svg.style.transform='';
+  wrap.appendChild(L); S.L=L; S.cw=0;
   clPlace(svg);
 }
-/* position du calque = rectangle affiché du dessin (réduction et décalage vertical compris) ; refait si la taille a changé */
+/* taille du calque = taille du dessin (celle qu'on lui a donnée nous-mêmes : rien à mesurer) */
+function clSize(svg){ const w=parseFloat(svg.style.width)||+svg.getAttribute('width'), h=parseFloat(svg.style.height)||+svg.getAttribute('height'); return [w,h]; }
 function clPlace(svg){
   const S=svg._neon||svg._hl, L=S&&S.L; if(!L) return false;
-  const b=svg.getBoundingClientRect(), p=L.parentElement.getBoundingClientRect();
-  if(!b.width) return false;
-  if(S.cw===b.width && S.ch===b.height && S.cx===b.left-p.left && S.cy===b.top-p.top) return true;
-  S.cw=b.width; S.ch=b.height; S.cx=b.left-p.left; S.cy=b.top-p.top; S.s=b.width/S.W;
-  Object.assign(L.style,{left:S.cx+'px', top:S.cy+'px', width:S.cw+'px', height:S.ch+'px'});
+  const [w,h]=clSize(svg); if(!w) return false;
+  S.ox=0; S.oy=0; S.s=w/S.W;
+  if(S.cw===w && S.ch===h) return true;
+  S.cw=w; S.ch=h;
+  Object.assign(L.style,{left:'0px', top:'0px', width:w+'px', height:h+'px'});
   L.querySelectorAll('.cl-i').forEach(i=>i.style.width=S.cw+'px');
   if(svg._hl){ const F=9*S.s; S.F=F; L.querySelectorAll('.cl-c').forEach(c=>c.style.width=(S.cw+F)+'px');
     L.querySelector('.cl-a').style.setProperty('--f',F+'px'); L.querySelector('.cl-b').style.setProperty('--f',F+'px'); }
