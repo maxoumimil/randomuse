@@ -488,8 +488,17 @@ div.card-open{cursor:default} div.card-open::after{content:none}
 .card:hover .card-acts,.card:focus-within .card-acts{opacity:1}
 @media (hover:none){ .card-acts{opacity:1} }
 /* v249 : tactile : boutons des dossiers cachés, ils sortent (petit zoom) après un appui long sur le dossier */
-html.touch .fcard .card-acts{opacity:0; pointer-events:none; transform:scale(.6); transform-origin:top right; transition:opacity .16s, transform .16s}
-html.touch .fcard.acts-on .card-acts{opacity:1; pointer-events:auto; transform:none}
+html.touch .fcard .card-acts, html.touch .lcard .card-acts{opacity:0; pointer-events:none; transform:scale(.6); transform-origin:top right; transition:opacity .16s, transform .16s}
+html.touch .fcard.acts-on .card-acts, html.touch .lcard.acts-on .card-acts{opacity:1; pointer-events:auto; transform:none}
+/* v265 : carte de lick = nom centré (comme les dossiers) ; boutons en haut à gauche (la case de rotation est en haut à droite) */
+.lcard{min-height:82px}
+.lcard .card-open{flex:1; justify-content:center; align-items:center; text-align:center}
+.lcard .card-name{font-size:15px; padding:0 22px}
+.lcard .card-acts{right:auto; left:6px; top:5px}
+.lcard .card-acts .disp-btn.icon-btn{width:23px; height:23px}
+.lcard .card-acts .disp-btn.icon-btn svg{width:11px; height:11px}
+.lcard .card-open{padding-top:12px}
+html.touch .lcard .card-acts{transform-origin:top left}
 html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .foot-acts{display:flex; gap:4px}
 .card .disp-btn.icon-btn{width:27px; height:27px}
@@ -1156,7 +1165,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 264</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 265</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2948,8 +2957,8 @@ function renderFolders(fl, box){
 }
 // v249 : toucher ailleurs que sur le dossier « ouvert » par appui long cache ses boutons
 document.addEventListener('touchstart',e=>{
-  const c=e.target.closest && e.target.closest('.fcard.acts-on');
-  document.querySelectorAll('.fcard.acts-on').forEach(x=>{ if(x!==c) x.classList.remove('acts-on'); });
+  const c=e.target.closest && e.target.closest('.card.acts-on');
+  document.querySelectorAll('.card.acts-on').forEach(x=>{ if(x!==c) x.classList.remove('acts-on'); });
 },{passive:true, capture:true});
 function renderFolderLicks(box, hasSubs){
   const act=activeIds();
@@ -2962,29 +2971,30 @@ function renderFolderLicks(box, hasSubs){
     // toute la carte coche / décoche le lick (étiquette étirée sur la carte)
     const cb=document.createElement('input'); cb.type='checkbox'; cb.className='card-cb'; cb.id='rot-'+l.id.replace(':','-'); cb.checked=on;
     cb.setAttribute('aria-label','Mettre « '+l.name+' » en rotation');
-    cb.onchange=()=>{ const cur=activeIds(); config.active=cb.checked? [...new Set(cur.concat(l.id))] : cur.filter(i=>i!==l.id); saveConfig(); card.classList.toggle('on',cb.checked); st.textContent=cb.checked?'En rotation':''; updSel(); };
+    cb.onchange=()=>{ const cur=activeIds(); config.active=cb.checked? [...new Set(cur.concat(l.id))] : cur.filter(i=>i!==l.id); saveConfig(); card.classList.toggle('on',cb.checked); updSel(); };
+    // v265 (demande de l'utilisateur) : la carte n'affiche que le nom du lick, centré (plus d'icône, de nombre de notes ni de « En rotation »)
     const body=document.createElement('label'); body.className='card-open'; body.htmlFor=cb.id;
-    body.innerHTML='<span class="card-ico">'+ICO_NOTE+'</span><span class="card-name"></span><span class="card-sub"></span>';
+    body.innerHTML='<span class="card-name"></span>';
     body.querySelector('.card-name').textContent=l.name; if(l.builtin) body.querySelector('.card-name').insertAdjacentHTML('beforeend','<span class="tag">fourni</span>');
-    body.querySelector('.card-sub').textContent=lickSummary(l);
-    const foot=document.createElement('div'); foot.className='card-foot';
-    const st=document.createElement('span'); st.className='card-state'; st.textContent=on?'En rotation':'';
-    const acts=document.createElement('div'); acts.className='foot-acts';
+    // boutons Voir / Modifier / Supprimer : en haut à gauche, au survol (souris) ou après un appui long (tactile), comme les dossiers
+    const acts=document.createElement('div'); acts.className='card-acts';
     acts.appendChild(iconBtn(ICO_SEE,'Voir « '+l.name+' » sur la page Jouer',()=>{ state.cur=l.id; go('play'); }));
     if(!l.builtin){
       acts.appendChild(iconBtn(ICO_RENAME,'Modifier « '+l.name+' »',()=>loadEditor(l)));
       acts.appendChild(iconBtn(ICO_TRASH,'Supprimer « '+l.name+' »',()=>{ pendingDelete=l.id; pendingFolderDel=null; renderList();
         setTimeout(()=>{ if(pendingDelete===l.id){ pendingDelete=null; renderList(); } },6000); },'danger'));
     }
-    foot.append(st, acts);
-    card.append(cb, body, foot); card._lick=l;
+    card.append(cb, body, acts); card._lick=l;
     card.addEventListener('mouseenter',()=>peekShow(card,l));
     card.addEventListener('mouseleave',peekHide);
     // écran tactile : doigt appuyé ~0,45 s sur la carte = aperçu de la portée (comme le survol à la souris) ; lever le doigt le cache
     card.addEventListener('touchstart',e=>{
-      if(e.touches.length!==1 || (e.target.closest && e.target.closest('.foot-acts, .card-confirm'))) return;
+      if(e.touches.length!==1 || (e.target.closest && e.target.closest('.card-acts, .card-confirm'))) return;
       const t0=e.touches[0]; lp={x:t0.clientX, y:t0.clientY, on:false, card};
-      clearTimeout(lpT); lpT=setTimeout(()=>{ if(lp){ lp.on=true; peekShow(card,l,true); } },450);
+      // v265 : appui long = aperçu de la portée (tant que le doigt reste) + les boutons apparaissent et restent (comme les dossiers)
+      clearTimeout(lpT); lpT=setTimeout(()=>{ if(lp){ lp.on=true; peekShow(card,l,true);
+        document.querySelectorAll('.card.acts-on').forEach(c=>{ if(c!==card) c.classList.remove('acts-on'); });
+        card.classList.add('acts-on'); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} } },450);
     },{passive:true});
     // aperçu ouvert : glisser le doigt sur une autre carte de lick montre la sienne (la page ne défile pas)
     card.addEventListener('touchmove',e=>{
