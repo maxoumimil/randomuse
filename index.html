@@ -507,6 +507,8 @@ html.touch .fcard.acts-on .card-acts, html.touch .lcard.acts-on .card-acts{opaci
 .lcard .card-acts .disp-btn.icon-btn svg{width:11px; height:11px}
 .lcard .card-open{padding-top:12px}
 html.touch .lcard .card-acts{transform-origin:top left}
+html.touch .lcard .card-acts{display:none}   /* v298 : sur écran tactile, plus de boutons sur les cartes de licks */
+.lcard .lick-rename{position:absolute; left:8px; right:8px; top:50%; transform:translateY(-50%); z-index:3; width:auto; min-width:0; margin:0}
 html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .foot-acts{display:flex; gap:4px}
 .card .disp-btn.icon-btn{width:27px; height:27px}
@@ -1418,7 +1420,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 297</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 298</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3173,7 +3175,9 @@ function folderActions(f, inside){
   const acts=document.createElement('div'); acts.className='acts';
   if(!inside){ acts.appendChild(iconBtn(ICO_OPEN,'Ouvrir « '+f.name+' »',()=>openFolder(f.id))); }
   if(f.virtual || f.cat) return acts;
-  // v254 (demande de l'utilisateur) : plus de bouton « Renommer » DANS le dossier ouvert (on renomme depuis sa carte : appui long / survol)
+  // v298 (demande de l'utilisateur) : DANS le dossier, la poubelle ne sert qu'à supprimer les licks cochés (elle n'apparaît que s'il y en a),
+  // et « Renommer » n'apparaît que quand UN seul lick est coché. (Le dossier se supprime / renomme depuis sa carte.)
+  if(inside) return selActions(f, acts);
   if(!inside) acts.appendChild(iconBtn(ICO_NAME,'Renommer « '+f.name+' »',()=>{ renaming=f.id; renameDraft=null; renderList(); }));
   const n=treeLicks(f.id).length, ns=descIds(f.id).length-1;
   const what=[ns?plural(ns,'sous-dossier'):'', n?plural(n,'lick'):''].filter(Boolean).join(' et ');
@@ -3189,6 +3193,45 @@ function folderActions(f, inside){
   };
   acts.appendChild(del);
   return acts;
+}
+let pendingSelDel=false, renamingLick=null;
+function selLicks(fid){ const act=activeIds(); return folderLicks(fid).filter(l=>!l.builtin && act.includes(l.id)); }
+function selActions(f, acts){
+  const sel=selLicks(f.id);
+  if(!sel.length){ pendingSelDel=false; return acts; }
+  if(sel.length===1){ const l=sel[0];
+    acts.appendChild(iconBtn(ICO_NAME,'Renommer « '+l.name+' »',()=>{ renamingLick=l.id; pendingSelDel=false; renderList(); })); }
+  const txt=sel.length===1? 'Supprimer ce lick ?' : 'Supprimer '+sel.length+' licks ?';
+  const del=iconBtn(ICO_TRASH, pendingSelDel? txt : (sel.length===1?'Supprimer le lick coché':'Supprimer les '+sel.length+' licks cochés'), null, 'danger');
+  if(pendingSelDel){ del.classList.add('confirm'); del.insertAdjacentText('beforeend', txt); }
+  del.onclick=async()=>{
+    if(!pendingSelDel){ pendingSelDel=true; renderList(); setTimeout(()=>{ if(pendingSelDel){ pendingSelDel=false; renderList(); } },4000); return; }
+    pendingSelDel=false; const ids=selLicks(f.id).map(l=>l.id);
+    try{ for(const id of ids){ await deleteLick(id); if(ed_.id===id) resetEditor(); }
+      if(config.active){ config.active=config.active.filter(i=>!ids.includes(i)); saveConfig(); }
+      toast(ids.length===1?'Lick supprimé':ids.length+' licks supprimés'); }
+    catch(e){ writeErr(e); }
+    renderList(); };
+  acts.appendChild(del);
+  return acts;
+}
+/* boutons de la ligne du haut (dans un dossier) : refaits quand on coche / décoche un lick */
+function foldTools(){ const f=state.folder!=null && folderList().find(x=>x.id===state.folder); if(!f) return;
+  const tools=$('fold-tools'); tools.querySelectorAll('.acts').forEach(a=>a.remove()); tools.appendChild(folderActions(f,true));
+  tools.hidden=![...tools.children].some(c=>!c.hidden && (c.tagName==='BUTTON' || c.children.length)); }
+function lickNameInput(l){
+  const inp=document.createElement('input'); inp.className='name-input lick-rename'; inp.value=l.name; inp.maxLength=40;
+  inp.setAttribute('aria-label','Nom du lick');
+  let done=false;
+  const commit=async(save)=>{ if(done) return; done=true; renamingLick=null;
+    const name=inp.value.trim();
+    if(save && name && name!==l.name){ try{ await saveLick(l.id, {...l, name}); toast('Lick renommé'); }catch(e){ writeErr(e); } }
+    renderList(); };
+  inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); commit(true); } if(e.key==='Escape'){ e.preventDefault(); commit(false); } };
+  inp.onblur=()=>setTimeout(()=>{ if(inp.isConnected) commit(true); },0);
+  ['click','touchstart','pointerdown'].forEach(ev=>inp.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+  requestAnimationFrame(()=>{ inp.focus(); inp.select(); });
+  return inp;
 }
 let writeRoot=false;   // éditeur ouvert depuis l'accueil (lick rangé dans « Non classés »)
 let edClosed=true;     // éditeur fermé par défaut dans un dossier : le crayon (ou « Modifier ») l'ouvre
@@ -3511,7 +3554,7 @@ function renderFolderLicks(box, hasSubs){
     // toute la carte coche / décoche le lick (étiquette étirée sur la carte)
     const cb=document.createElement('input'); cb.type='checkbox'; cb.className='card-cb'; cb.id='rot-'+l.id.replace(':','-'); cb.checked=on;
     cb.setAttribute('aria-label','Mettre « '+l.name+' » en rotation');
-    cb.onchange=()=>{ const cur=activeIds(); config.active=cb.checked? [...new Set(cur.concat(l.id))] : cur.filter(i=>i!==l.id); saveConfig(); card.classList.toggle('on',cb.checked); updSel(); };
+    cb.onchange=()=>{ const cur=activeIds(); config.active=cb.checked? [...new Set(cur.concat(l.id))] : cur.filter(i=>i!==l.id); saveConfig(); card.classList.toggle('on',cb.checked); pendingSelDel=false; updSel(); foldTools(); };
     // v265 (demande de l'utilisateur) : la carte n'affiche que le nom du lick, centré (plus d'icône, de nombre de notes ni de « En rotation »)
     const body=document.createElement('label'); body.className='card-open'; body.htmlFor=cb.id;
     body.innerHTML='<span class="card-name"></span>';
@@ -3525,16 +3568,16 @@ function renderFolderLicks(box, hasSubs){
         setTimeout(()=>{ if(pendingDelete===l.id){ pendingDelete=null; renderList(); } },6000); },'danger'));
     }
     card.append(cb, body, acts); card._lick=l;
+    if(renamingLick===l.id){ body.style.visibility='hidden'; card.appendChild(lickNameInput(l)); }
     card.addEventListener('mouseenter',()=>peekShow(card,l));
     card.addEventListener('mouseleave',peekHide);
     // écran tactile : doigt appuyé ~0,45 s sur la carte = aperçu de la portée (comme le survol à la souris) ; lever le doigt le cache
     card.addEventListener('touchstart',e=>{
       if(e.touches.length!==1 || (e.target.closest && e.target.closest('.card-acts, .card-confirm'))) return;
       const t0=e.touches[0]; lp={x:t0.clientX, y:t0.clientY, on:false, card};
-      // v265 : appui long = aperçu de la portée (tant que le doigt reste) + les boutons apparaissent et restent (comme les dossiers)
+      // v298 (demande de l'utilisateur) : appui long = aperçu de la portée seulement (plus de boutons sur la carte)
       clearTimeout(lpT); lpT=setTimeout(()=>{ if(lp){ lp.on=true; peekShow(card,l,true);
-        document.querySelectorAll('.card.acts-on').forEach(c=>{ if(c!==card) c.classList.remove('acts-on'); });
-        card.classList.add('acts-on'); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} } },450);
+        try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} } },450);
     },{passive:true});
     // aperçu ouvert : glisser le doigt sur une autre carte de lick montre la sienne (la page ne défile pas)
     card.addEventListener('touchmove',e=>{
