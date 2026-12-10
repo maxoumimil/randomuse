@@ -1145,8 +1145,9 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 :root.th-neon:not(#_) .curve-svg.neon .ngrid{stroke:rgba(255,255,255,.09); stroke-width:1}
 :root.th-neon:not(#_) .curve-svg.neon .nlab{fill:#B5B2D8; font-family:var(--font-body); font-size:12px; font-weight:500}
 /* portée (VexFlow dessine en noir) : lignes et notes claires sur la nuit ; note jouée = cyan lumineux */
-:root.th-neon:not(#_) svg [fill="#121212"], :root.th-neon:not(#_) svg [fill="black"]{fill:#ECEAFF}
-:root.th-neon:not(#_) svg [stroke="#121212"], :root.th-neon:not(#_) svg [stroke="black"]{stroke:#ECEAFF}
+/* v283 : notes et clé un peu moins lumineuses (lecture plus facile face aux lignes) */
+:root.th-neon:not(#_) svg [fill="#121212"], :root.th-neon:not(#_) svg [fill="black"]{fill:#C4C0E4}
+:root.th-neon:not(#_) svg [stroke="#121212"], :root.th-neon:not(#_) svg [stroke="black"]{stroke:#C4C0E4}
 :root.th-neon:not(#_) svg [stroke="#999999"]{stroke:rgba(236,234,255,.32)}
 :root.th-neon:not(#_) svg [fill="#999999"]{fill:rgba(236,234,255,.32)}
 :root.th-neon:not(#_) #score .vf-stavenote.on, :root.th-neon:not(#_) #score .vf-stavenote.on *{fill:#5CF2FF !important; stroke:#5CF2FF}
@@ -1398,7 +1399,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 282</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 283</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
