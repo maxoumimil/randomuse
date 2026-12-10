@@ -1381,7 +1381,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 276</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 277</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2212,13 +2212,17 @@ function neonFrame(){
         px= q2? q.x1+(q2.x0-q.x1)*Math.min(1,(now-P[c].t1)/Math.max(0.001,n.t-P[c].t1)) : q.x1; } } }
   // apparition / disparition douces
   const t=performance.now(), dt=N.last? Math.min(0.1,(t-N.last)/1000) : 0; N.last=t;
-  N.op+=((c>=0?1:0)-N.op)*Math.min(1,dt*14);
+  // v277 : le lick est fini dès que sa dernière note se termine (l'éclairage s'éteint à ce moment, sans attendre le tour suivant)
+  const ended=c>=0 && now>=P[c].t1 && !(P[c+1] && P[c+1].i>P[c].i);
+  const want=c>=0 && !ended;
+  N.op+=((want?1:0)-N.op)*Math.min(1,dt*14);
   // v267 : uniquement des transformations (calque allumé découvert jusqu'à x, tête de lecture et points déplacés)
   if(!N.L) return;
   if(!N.cw || (N.tick=(N.tick||0)+1)%30===1){ if(!clPlace(svg)) return; }
-  const s=N.s, pc=px>0? N.ox+px*s : 0, cl=N.L.firstChild;
-  // v276 : la partie allumée s'éteint vite mais progressivement (fin du lick, retour au début) au lieu de disparaître d'un coup
-  if(N.op>0.05 && (N.pc||0)>0 && (c<0 || pc<N.pc-8)){ clFadeOut(N.L); N.op=0; const o0='0.000'; N.L.style.opacity=0; N.L._o=o0; }
+  const s=N.s, pc=px>0? N.ox+px*s : 0, cl=N.L.firstChild, head=N.L.children[1];
+  // v276/277 : la partie allumée s'éteint vite mais progressivement (fin du lick, retour au début) ; le trait repère rentre vers le centre
+  if(N.on && (!want || pc<N.pc-8)){ clFadeOut(N.L); N.op=0; N.L.style.opacity=0; N.L._o='0.000'; N.on=false; headScale(head,0,0); }
+  if(!N.on && want){ N.on=true; headScale(head,0,1); }   // le trait repère se déploie depuis le centre
   N.pc=pc;
   clTx(cl,pc-N.cw); clTx(cl.firstChild,N.cw-pc); clTx(N.L.children[1],pc);
   const o=N.op.toFixed(3); if(N.L._o!==o){ N.L.style.opacity=o; N.L._o=o; }
@@ -2236,8 +2240,15 @@ function neonFrame(){
     const v='translate3d('+pc.toFixed(2)+'px,'+(N.oy+y*s).toFixed(2)+'px,0)'; if(q.d._tx!==v){ q.d.style.transform=v; q.d._tx=v; } });
 }
 function neonHide(){ const s=$('score').querySelector('svg'), N=s && s._neon; if(!N) return;
-  if(N.L && N.op>0.05) clFadeOut(N.L);
-  N.op=0; N.last=0; N.pc=0; if(N.L){ N.L.style.opacity=0; N.L._o='0.000'; } }
+  if(N.L && N.on) clFadeOut(N.L);
+  N.op=0; N.last=0; N.pc=0; N.on=false; if(N.L){ N.L.style.opacity=0; N.L._o='0.000'; headScale(N.L.children[1],0,0); } }
+/* v277 : trait repère — se déploie du centre vers sa hauteur entière, et se replie vers le centre (scale seul : 60 fps) */
+function headScale(h,from,to,ms){
+  if(!h || !h.classList || !h.classList.contains('cl-head')) return;
+  if(h._ha){ h._ha.cancel(); h._ha=null; }
+  h.style.scale='1 '+to;
+  if(from!==to && h.animate) h._ha=h.animate([{scale:'1 '+from},{scale:'1 '+to}],{duration:ms||170, easing:to? 'cubic-bezier(.2,.7,.3,1)' : 'cubic-bezier(.6,0,.8,.4)'});
+}
 /* v276 : extinction rapide mais progressive — une copie figée du calque allumé s'efface (opacité seule, 60 fps), le calque réel repart de zéro */
 function clFadeOut(L){
   if(!L || !L.parentNode) return;
@@ -2245,7 +2256,8 @@ function clFadeOut(L){
   const g=L.cloneNode(true); g.classList.add('cl-ghost'); g.style.opacity=o;
   L.parentNode.insertBefore(g, L.nextSibling);
   const end=()=>g.remove();
-  if(g.animate){ const a=g.animate([{opacity:o},{opacity:0}],{duration:380, easing:'cubic-bezier(.3,0,.4,1)', fill:'forwards'}); a.onfinish=end; a.oncancel=end; setTimeout(end,700); }
+  headScale(g.children[1],1,0,190);   // le trait repère de la copie se replie vers le centre pendant l'extinction
+  if(g.animate){ const a=g.animate([{opacity:o},{opacity:0}],{duration:320, easing:'cubic-bezier(.45,0,.55,1)', fill:'forwards'}); a.onfinish=end; a.oncancel=end; setTimeout(end,700); }
   else end();
 }
 let chlSeq=0;   // v257 : ids uniques des masques du surlignage de lecture
