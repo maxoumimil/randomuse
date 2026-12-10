@@ -646,6 +646,7 @@ body[data-view="play"] .bg-fx{opacity:1}
   background:radial-gradient(circle,#fff 0 2.2px,var(--c,#fff) 2.9px); box-shadow:0 0 6px 1px var(--c,#fff), 0 0 16px 3px var(--c,#fff)}
 /* v295 : halo bref à chaque note jouée (couleur de la courbe à cet endroit), derrière le trait */
 .clayer .cl-fx{position:absolute; left:0; top:0; width:0; height:0; z-index:-1}
+.score-wrap:has(.curve-svg.neon){overflow:visible}   /* le halo d'une note tout en haut / en bas n'est pas coupé net */
 .clayer .cl-flash{position:absolute; left:-40px; top:-40px; width:80px; height:80px; border-radius:50%; opacity:0; will-change:transform,opacity; pointer-events:none;
   background:radial-gradient(circle closest-side, color-mix(in srgb, var(--c,#fff) 95%, transparent) 0, color-mix(in srgb, var(--c,#fff) 50%, transparent) 38%, color-mix(in srgb, var(--c,#fff) 14%, transparent) 70%, transparent 100%)}
 /* 4. courbe : point lumineux qui suit la lecture */
@@ -1417,7 +1418,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 295</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 296</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
