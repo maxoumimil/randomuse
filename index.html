@@ -1402,7 +1402,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 285</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 286</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2659,7 +2659,7 @@ document.addEventListener('pointerdown', e=>{ if(metroPop.classList.contains('op
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && metroPop.classList.contains('open')){ openMetro(false); $('metro-btn').focus(); } });
 
 /* historique des licks affichés : ⏮ revient en arrière, ⏭ repart en avant (puis au hasard) */
-let hist=[], hpos=-1;
+let hist=[], hpos=-1, bag=[], bagSeen=new Set();
 function histSync(){ if(hist[hpos]!==state.cur){ hist=hist.slice(0,hpos+1); hist.push(state.cur); hpos=hist.length-1; } }
 function prevIndex(){ const act=activeIds(); for(let i=hpos-1;i>=0;i--) if(act.includes(hist[i])&&hist[i]!==state.cur) return i; return -1; }
 function showLick(){
@@ -2673,8 +2673,15 @@ function nextLick(){
   for(let i=hpos+1;i<hist.length;i++) if(act.includes(hist[i])&&hist[i]!==state.cur){ j=i; break; }
   if(j>=0){ hpos=j; state.cur=hist[j]; }
   else {
-    const pool=ids.length>1?ids.filter(i=>i!==state.cur):ids;
-    state.cur=pool[Math.floor(Math.random()*pool.length)];
+    // v286 : tirage « sac » : chaque lick coché passe une fois (ordre au hasard) avant qu'un lick revienne
+    // (avant : pur hasard, certains licks cochés pouvaient ne jamais sortir)
+    bagSeen.add(state.cur);
+    bag=bag.filter(i=>ids.includes(i) && i!==state.cur);
+    // lick coché en cours de tour : il entre dans le tour actuel, à une place au hasard
+    ids.forEach(i=>{ if(!bag.includes(i) && !bagSeen.has(i)) bag.splice(Math.floor(Math.random()*(bag.length+1)),0,i); });
+    if(!bag.length){ bagSeen=new Set([state.cur]); bag=ids.filter(i=>i!==state.cur || ids.length===1);
+      for(let a=bag.length-1;a>0;a--){ const b=Math.floor(Math.random()*(a+1)); [bag[a],bag[b]]=[bag[b],bag[a]]; } }
+    state.cur=bag.shift(); bagSeen.add(state.cur);
     hist=hist.slice(0,hpos+1); hist.push(state.cur); hpos=hist.length-1;
     if(hist.length>200){ hist.shift(); hpos--; }
   }
