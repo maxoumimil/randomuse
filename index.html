@@ -1156,7 +1156,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 263</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 264</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1196,6 +1196,7 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
           <div class="chips">
             <button class="toggle" id="ed-rest" aria-pressed="false">Silence</button>
             <button class="toggle" id="ed-chord" aria-pressed="false" title="Activé : chaque touche s'ajoute à la dernière note (ou à la note sélectionnée) pour former un accord ; une touche déjà dans l'accord l'en retire">Accord</button>
+            <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison.">Liaison</button>
             <span class="label" style="align-self:center;margin-left:8px">Touches noires</span>
             <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true">♭</button><button id="acc-s" aria-pressed="false">♯</button></div>
           </div>
@@ -1348,8 +1349,16 @@ function spell(k, midi, semi, deg){
 function chordName(k,c){ return spell(k, 60+shiftFor(k)+c.r, c.r).name+SUF[c.q]; }
 /* accord : une note peut porter d'autres hauteurs jouées en même temps (x = [{s,g}], en plus de la note principale s) */
 const xOf=x=>(x&&x.s!==null&&Array.isArray(x.x))? x.x.filter((y,j,a)=>y&&Number.isInteger(y.s)&&y.s!==x.s&&a.findIndex(z=>z&&z.s===y.s)===j) : [];
-function events(lick,k){ let pos=0; const base=60+shiftFor(k);
-  return lick.notes.map(x=>{ const e={pos, d:x.d, s:x.s, g:x.g, midi:x.s===null?null:base+x.s, xs:xOf(x).map(y=>({s:y.s, g:y.g||null, midi:base+y.s}))}; pos=snap(pos+x.d); return e; }); }
+/* v264 : liaison de prolongation. Une note avec t:1 est liée à la SUIVANTE si celle-ci a exactement la même hauteur
+   (mêmes notes si c'est un accord) : la suivante n'est pas rejouée, sa durée prolonge la première. */
+const pitchSig=x=>(x&&x.s!==null)? [x.s].concat(xOf(x).map(y=>y.s)).sort((a,b)=>a-b).join() : null;
+const tieOK=(ns,i)=>!!(ns[i]&&ns[i].t&&ns[i+1]&&pitchSig(ns[i])!==null&&pitchSig(ns[i])===pitchSig(ns[i+1]));
+function events(lick,k){ let pos=0; const base=60+shiftFor(k), ns=lick.notes;
+  const evs=ns.map(x=>{ const e={pos, d:x.d, s:x.s, g:x.g, midi:x.s===null?null:base+x.s, xs:xOf(x).map(y=>({s:y.s, g:y.g||null, midi:base+y.s}))}; pos=snap(pos+x.d); return e; });
+  evs.forEach((e,i)=>{ if(tieOK(ns,i)){ e.tie=true; evs[i+1].cont=true; } });
+  // end = fin du son attaqué par cette note (au bout de la chaîne de liaisons)
+  for(let i=evs.length-1;i>=0;i--) evs[i].end=evs[i].tie? evs[i+1].end : snap(evs[i].pos+evs[i].d);
+  return evs; }
 
 /* ---------- partition ---------- */
 const VFDUR={0.5:'16',1:'8',2:'q',3:'q',4:'h',6:'h',8:'w'};
@@ -1405,6 +1414,10 @@ function drawScore(box, lick, keyId, pick){
     // espacement plus régulier : les croches serrées prennent plus de place
     new VF.Formatter({softmaxFactor:4}).joinVoices([voice]).formatToStave([voice], stave);
     voice.draw(ctx, stave); beams.forEach(bm=>bm.setContext(ctx).draw()); tuplets.forEach(t=>t.setContext(ctx).draw());
+    // v264 : liaisons de prolongation (arc entre deux notes de même hauteur, toutes les notes de l'accord)
+    idxs.forEach((i,j)=>{ if(!evs[i].tie || !notes[j+1]) return;
+      const ix=[...Array(1+evs[i].xs.length).keys()];
+      try{ new VF.StaveTie({first_note:notes[j], last_note:notes[j+1], first_indices:ix, last_indices:ix}).setContext(ctx).draw(); }catch(_){} });
     if(pick){
       const svg=box.querySelector('svg'), end=stave.getNoteEndX();
       idxs.forEach((i,j)=>{
@@ -1522,7 +1535,9 @@ function scheduleAccomp(lick,k,t0,bars){
 function startCycle(t0){
   const lick=curLick(), k=keyObj(state.key), bars=state.mode==='call'?4:2;
   const oct=state.clef==='bass'?-12:0; // en clé de fa, on entend le lick une octave plus bas, comme écrit
-  events(lick,k).forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){ lead(e.midi+oct,t,d*0.95); e.xs.forEach(y=>lead(y.midi+oct,t,d*0.95)); dotPlan.push({t,t1:t+d,i}); } marks.push({t,i}); });
+  events(lick,k).forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){
+    if(!e.cont){ const sd=(at(t0,e.end)-t)*0.95; lead(e.midi+oct,t,sd); e.xs.forEach(y=>lead(y.midi+oct,t,sd)); }   // v264 : note liée = pas rejouée
+    dotPlan.push({t,t1:t+d,i}); } marks.push({t,i}); });
   marks.push({t:t0,i:-2,status:'listen'});
   marks.push({t:at(t0,16),i:-1,status:state.mode==='call'?'you':null});
   scheduleAccomp(lick,k,t0,bars);
@@ -2499,7 +2514,7 @@ async function deleteFolder(f){   // supprime aussi les sous-dossiers et leurs l
   if(config.active) config.active=config.active.filter(i=>!ids.includes(i));
   saveConfig();
 }
-function cleanLick(l){ return {name:l.name, folder:l.folder||null, tip:l.tip||'', key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null,notes:l.notes.map(x=>{ const o={s:x.s,d:x.d,g:x.g||null}, xs=xOf(x).map(y=>({s:y.s,g:y.g||null})); if(xs.length) o.x=xs; return o; }), chords:(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q})), updatedAt:Date.now()}; }
+function cleanLick(l){ return {name:l.name, folder:l.folder||null, tip:l.tip||'', key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null,notes:l.notes.map((x,i,a)=>{ const o={s:x.s,d:x.d,g:x.g||null}, xs=xOf(x).map(y=>({s:y.s,g:y.g||null})); if(xs.length) o.x=xs; if(tieOK(a,i)) o.t=1; return o; }), chords:(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q})), updatedAt:Date.now()}; }
 async function saveLick(id, l){
   if(l.key===undefined && id){ const old=byId(id); if(old&&old.key) l={...l, key:old.key}; }   // l'éditeur garde la tonalité du lick
   const body=cleanLick(l);
@@ -3072,6 +3087,7 @@ function buildEditor(){
     if(ed_.sel!=null){ const x=ed_.notes[ed_.sel]; x.s=null; x.g=null; edMsg(''); renderEditor(); return; }
     ed_.rest=!ed_.rest; renderEditor(); if(ed_.rest) addNote(null); };
   $('ed-chord').onclick=()=>{ ed_.chord=!ed_.chord; edMsg(''); renderEditor(); };
+  $('ed-tie').onclick=tieToggle;
   $('acc-b').onclick=()=>{ ed_.acc='b'; renderEditor(); };
   $('acc-s').onclick=()=>{ ed_.acc='s'; renderEditor(); };
   $('ed-undo').onclick=()=>{
@@ -3106,8 +3122,34 @@ function checkBars(notes){
   for(const x of notes){ if(snap(pos%8+x.d)>8) return 'Cette durée ferait déborder une note sur la barre de mesure.'; pos=snap(pos+x.d); if(pos>16) return 'Le lick dépasserait les deux mesures. Raccourcis ou supprime une note après celle-ci.'; }
   return null;
 }
+/* v264 : liaison de prolongation sur la note sélectionnée (sinon la dernière) :
+   déjà liée → on enlève la liaison ; suivie d'une note de même hauteur → on les lie ;
+   dernière note → on ajoute une note de même hauteur (durée choisie) liée à elle */
+function tieTarget(){ return ed_.sel!=null? ed_.sel : ed_.notes.length-1; }
+function tieToggle(){
+  const ns=ed_.notes, i=tieTarget(), x=ns[i];
+  if(!x || x.s===null){ edMsg('Écris d\'abord une note (pas un silence) pour la lier à la suivante.'); renderEditor(); return; }
+  if(tieOK(ns,i)){ delete x.t; edMsg(''); renderEditor(); return; }
+  const nx=ns[i+1];
+  if(nx){
+    if(pitchSig(nx)!==pitchSig(x)){ edMsg('Une liaison relie deux notes de même hauteur : la note suivante est différente.'); renderEditor(); return; }
+    x.t=1; edMsg(''); renderEditor(); return;
+  }
+  const pos=edPos(), d=ed_.dur;
+  if(pos>=16){ edMsg('Les deux mesures sont pleines : pas de place pour une note liée.'); renderEditor(); return; }
+  const rem=snap(8-pos%8);
+  if(d>rem){ edMsg('Il reste '+fmtE(rem)+' croche'+(rem>1?'s':'')+' dans cette mesure : choisis une durée plus courte pour la note liée.'); renderEditor(); return; }
+  const o={s:x.s, d, g:x.g||null}, xs=xOf(x).map(y=>({s:y.s, g:y.g||null})); if(xs.length) o.x=xs;
+  x.t=1; ns.push(o); ed_.sel=null; edMsg(''); renderEditor();
+}
 function setPitch(s, silent){
-  const x=ed_.notes[ed_.sel]; x.s=s; x.g=gFor(s);
+  const x=ed_.notes[ed_.sel], old=pitchSig(x);
+  // v264 : changer la hauteur d'une note liée change aussi celle des notes liées avec elle (si ce sont des notes seules)
+  if(old!==null && s!==null && !xOf(x).length){ const ns=ed_.notes;
+    let a=ed_.sel; while(a>0 && tieOK(ns,a-1)) a--;
+    let b=ed_.sel; while(tieOK(ns,b)) b++;
+    for(let j=a;j<=b;j++) if(j!==ed_.sel){ ns[j].s=s; ns[j].g=gFor(s); } }
+  x.s=s; x.g=gFor(s);
   if(!silent){ ensureAudio(); lead(60+s, ac.currentTime+0.01, 0.4, master); }
   edMsg(''); renderEditor();
 }
@@ -3438,7 +3480,10 @@ function micCommit(m){
 function chkTargets(){
   const lick=curLick(); if(!lick) return [];
   // xd = écarts (en demi-tons) des notes de l'accord par rapport à la note principale ; [0] pour une note seule
-  return events(lick, keyObj(state.key)).map((e,i)=>({i, midi:e.midi, pc:e.midi===null?null:mod(e.midi,12), xd:[0].concat(e.xs.map(y=>y.midi-e.midi))})).filter(x=>x.pc!==null);
+  const evs=events(lick, keyObj(state.key));
+  // v264 : une note liée à la précédente n'est pas à rejouer ; elle se colorie avec la note qui l'attaque (chk.head)
+  chk.head=[]; evs.forEach((e,i)=>{ chk.head[i]=e.cont? chk.head[i-1] : i; });
+  return evs.map((e,i)=>({i, cont:e.cont, midi:e.midi, pc:e.midi===null?null:mod(e.midi,12), xd:[0].concat(e.xs.map(y=>y.midi-e.midi))})).filter(x=>x.pc!==null && !x.cont);
 }
 /* erreur au déchiffrage : la portée tremble légèrement et rapidement */
 function shakeSheet(){
@@ -3480,7 +3525,8 @@ let chkClipN=0;
 function chkPaint(instant){
   vfNotes.forEach((o,i)=>{
     if(!o||!o.el) return;
-    const want=!chk.on? null : chk.ok.has(i)? 'ok' : i===chk.bad? 'bad' : null;
+    const hi=(chk.head&&chk.head[i]!=null)? chk.head[i] : i;
+    const want=!chk.on? null : chk.ok.has(hi)? 'ok' : hi===chk.bad? 'bad' : null;
     if(o.fill && o.fill.cls===want) return;
     if(o.fill){ o.fill.clone.remove(); o.fill.clip.remove(); cancelAnimationFrame(o.fill.raf); o.fill=null; }
     if(!want || !o.el.isConnected) return;
@@ -3736,8 +3782,10 @@ function cleanImported(l){
     const o={s,d,g}, xs=xOf({s,x:Array.isArray(x.x)?x.x.filter(y=>y&&Number.isInteger(y.s)&&y.s>=-12&&y.s<=36).slice(0,7):null})
       .map(y=>({s:y.s, g:Number.isInteger(y.g)&&y.g>=1&&y.g<=7?y.g:null}));
     if(xs.length) o.x=xs;
+    if(x.t) o.t=1;
     notes.push(o);
   }
+  notes.forEach((x,i)=>{ if(x.t && !tieOK(notes,i)) delete x.t; });
   if(checkBars(notes)) return null;
   const chords=(Array.isArray(l.chords)?l.chords:[]).filter(c=>c&&[0,4,8,12].includes(c.p)&&Number.isInteger(c.r)&&c.r>=0&&c.r<12&&QUAL[c.q]).slice(0,4).map(c=>({p:c.p,r:c.r,q:c.q}));
   return {name:String(l.name||'Lick importé').slice(0,60), tip:String(l.tip||'').slice(0,300), notes:fillRests(notes), chords, folder:l.folder, key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null};
@@ -3830,6 +3878,9 @@ function renderEditor(){
     const want=String(tr?t:d); if(b.dataset.ic!==want){ b.innerHTML=durIcon(tr?t:d); b.dataset.ic=want; } });
   $('ed-rest').setAttribute('aria-pressed',ed_.rest);
   $('ed-chord').setAttribute('aria-pressed',!!ed_.chord);
+  // v264 : une liaison qui ne relie plus deux notes de même hauteur (note effacée, hauteur changée) disparaît
+  ed_.notes.forEach((x,i)=>{ if(x.t && !tieOK(ed_.notes,i)) delete x.t; });
+  { const i=tieTarget(); $('ed-tie').setAttribute('aria-pressed', i>=0 && tieOK(ed_.notes,i)); }
   $('acc-b').setAttribute('aria-pressed',ed_.acc==='b'); $('acc-s').setAttribute('aria-pressed',ed_.acc==='s');
   const pos=edPos(); const b1=Math.min(pos,8), b2=Math.max(0,pos-8);
   $('ed-fill').textContent='Mesure 1 : '+fmtE(b1)+'/8 · Mesure 2 : '+fmtE(b2)+'/8 croches';
@@ -3865,7 +3916,7 @@ function listenEditor(){
   stop(); const p=audioReady(); if(p){ p.then(listenEditor); return; }
   const t0=ac.currentTime+0.1, k=KEYS[0];
   if(mic) mic.muteUntil=performance.now()+(at(t0,16)-t0+0.8)*1000; // le micro n'écoute pas le piano
-  events({notes:ed_.notes},k).forEach(e=>{ if(e.midi!==null){ const t=at(t0,e.pos), d=(at(t0,e.pos+e.d)-t)*0.95; lead(e.midi,t,d); e.xs.forEach(y=>lead(y.midi,t,d)); } });
+  events({notes:ed_.notes},k).forEach(e=>{ if(e.midi!==null && !e.cont){ const t=at(t0,e.pos), d=(at(t0,e.end)-t)*0.95; lead(e.midi,t,d); e.xs.forEach(y=>lead(y.midi,t,d)); } });
 }
 async function saveEditor(){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
