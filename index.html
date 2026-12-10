@@ -1413,7 +1413,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 293</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 294</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2967,20 +2967,23 @@ if(TOUCH){
   const lt=$('lick-title'), bf=document.querySelector('.brand-fix');
   /* v289 : le titre reste centré sur l'ÉCRAN (et non sur la colonne de la portée), donc il ne bouge pas quand le cercle des tonalités s'ouvre ou se ferme */
   const fitTitle=fitTitleFn=()=>{ if(!lt||!bf) return;
-    let pl='', jc='';
+    let pl='', jc='', ty='';
     if(state.view==='play' && lt.offsetWidth){
+      // v294 : aligné aussi en hauteur sur le logo (même ligne), via la propriété translate (indépendante des animations transform)
+      const nm=$('lick-name'), bb=bf.getBoundingClientRect(), cur=parseFloat((lt.style.translate||'').split(' ')[1])||0;
+      if(nm && bb.height){ const n=nm.getBoundingClientRect(), d=(bb.top+bb.height/2)-(n.top-cur+n.height/2); if(Math.abs(d)>1) ty='0px '+Math.round(d)+'px'; }
       const b=bf.getBoundingClientRect();   // (élément fixe : pas d'offsetParent)
       const base=6, x0=lt.getBoundingClientRect().left;
       const r={left:x0, right:x0+lt.offsetWidth}, cs=getComputedStyle(lt);
       const kids=[...lt.children].filter(k=>k.offsetWidth), gap=parseFloat(cs.columnGap)||0;
       const cw=kids.reduce((s,k)=>s+k.scrollWidth,0)+gap*Math.max(0,kids.length-1);
-      const lo=Math.max(r.left+base, b && b.width? b.right+14 : 0), hi=r.right-base-cw;
-      let L=innerWidth/2-cw/2;                 // centre de l'écran
-      L=Math.min(L,hi); L=Math.max(L,lo);       // sans sortir de la colonne ni passer sous le logo
+      // v294 : le titre se place juste à droite du logo RandoMuse (écart fixe), donc il ne bouge jamais avec le cercle
+      const L=Math.max(r.left+base, b && b.width? b.right+32 : 0);
       pl=Math.round(L-r.left)+'px'; jc='flex-start';
     }
     if(lt.style.paddingLeft!==pl) lt.style.paddingLeft=pl;
-    if(lt.style.justifyContent!==jc) lt.style.justifyContent=jc; };
+    if(lt.style.justifyContent!==jc) lt.style.justifyContent=jc;
+    if(lt.style.translate!==ty) lt.style.translate=ty; };
   if(lt && window.ResizeObserver){ new ResizeObserver(()=>requestAnimationFrame(fitTitle)).observe(lt.parentElement||lt); }
   if(lt && window.MutationObserver){ new MutationObserver(()=>requestAnimationFrame(fitTitle)).observe(lt,{childList:true,subtree:true,characterData:true}); }
   addEventListener('resize',()=>requestAnimationFrame(fitTitle));
