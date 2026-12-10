@@ -1408,7 +1408,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 288</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 289</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2025,19 +2025,20 @@ updatePieBtn();
    La mise en page passe d'un coup à l'état final (portée redessinée à sa nouvelle largeur), puis on ANIME seulement des
    transformations : le cadre part de son ancienne largeur (scaleX depuis son bord gauche, qui ne bouge pas) et son contenu
    est contre-étiré pour ne pas être déformé ; le cercle glisse en fondu. Rien n'est recalculé pendant l'animation. */
-let landPieEnd=null;
+let landPieEnd=null, fitTitleFn=null;
 function landPie(){
   if(landPieEnd) landPieEnd();
   const sheet=document.querySelector('#view-play .sheet'), wrap=$('pie-wrap'), ttl=$('lick-title'), row=wrap.parentElement;
   const inner=sheet.querySelector('.score-wrap'), lb=$('listen-btn'), cm=$('check-msg');
   const show=!state.hidePie, D=280, E='cubic-bezier(.4,0,.2,1)';
-  const r0=sheet.getBoundingClientRect(), t0=ttl.getBoundingClientRect();
+  const r0=sheet.getBoundingClientRect(), t0=$('lick-name').getBoundingClientRect();
   // disparition : le cercle sort du flux (position absolue à sa place) pour rester visible pendant son fondu
   let pr=null; if(!show && !wrap.hidden){ pr=wrap.getBoundingClientRect(); }
   stop(); renderPlay();
   if(pr){ const rr=row.getBoundingClientRect(); wrap.hidden=false;
     Object.assign(wrap.style,{position:'absolute', left:(pr.left-rr.left)+'px', top:(pr.top-rr.top)+'px', width:pr.width+'px', margin:'0'}); }
-  const r1=sheet.getBoundingClientRect(), t1=ttl.getBoundingClientRect();
+  if(fitTitleFn) fitTitleFn();   // v289 : titre recalé tout de suite (centre de l'écran) avant de mesurer
+  const r1=sheet.getBoundingClientRect(), t1=$('lick-name').getBoundingClientRect();
   const s0=r1.width? r0.width/r1.width : 1;
   const anims=[];
   if(Math.abs(s0-1)>.005){
@@ -2959,20 +2960,21 @@ if(TOUCH){
 /* v281 : le titre du lick (centré) ne passe jamais sous le logo fixe en haut à gauche (ex. cercle des tonalités affiché = zone plus étroite) */
 if(TOUCH){
   const lt=$('lick-title'), bf=document.querySelector('.brand-fix');
-  const fitTitle=()=>{ if(!lt||!bf) return;
-    let pl=0, jc='';
-    const b=bf.getBoundingClientRect();   // (élément fixe : pas d'offsetParent)
-    if(b && b.width && state.view==='play'){
-      const r=lt.getBoundingClientRect(), cs=getComputedStyle(lt), base=parseFloat(cs.paddingRight)||0;
+  /* v289 : le titre reste centré sur l'ÉCRAN (et non sur la colonne de la portée), donc il ne bouge pas quand le cercle des tonalités s'ouvre ou se ferme */
+  const fitTitle=fitTitleFn=()=>{ if(!lt||!bf) return;
+    let pl='', jc='';
+    if(state.view==='play' && lt.offsetWidth){
+      const b=bf.getBoundingClientRect();   // (élément fixe : pas d'offsetParent)
+      const base=6, x0=lt.getBoundingClientRect().left;
+      const r={left:x0, right:x0+lt.offsetWidth}, cs=getComputedStyle(lt);
       const kids=[...lt.children].filter(k=>k.offsetWidth), gap=parseFloat(cs.columnGap)||0;
-      const cw=kids.reduce((s,k)=>s+k.offsetWidth,0)+gap*Math.max(0,kids.length-1);
-      const need=b.right+14, inner=r.width-base*2, nat=r.left+base+(inner-cw)/2;   // position du titre centré, sans décalage
-      if(nat<need){ const p=2*(need-r.left-base)-(inner-cw);
-        if(r.left+base+p/2+(inner-cw)/2+cw<=r.right-base) pl=p+base;    // encore centré dans la place libre
-        else { pl=need-r.left; jc='flex-start'; } }                      // trop long : collé à droite du logo
+      const cw=kids.reduce((s,k)=>s+k.scrollWidth,0)+gap*Math.max(0,kids.length-1);
+      const lo=Math.max(r.left+base, b && b.width? b.right+14 : 0), hi=r.right-base-cw;
+      let L=innerWidth/2-cw/2;                 // centre de l'écran
+      L=Math.min(L,hi); L=Math.max(L,lo);       // sans sortir de la colonne ni passer sous le logo
+      pl=Math.round(L-r.left)+'px'; jc='flex-start';
     }
-    const v=pl? Math.ceil(pl)+'px' : '';
-    if(lt.style.paddingLeft!==v) lt.style.paddingLeft=v;
+    if(lt.style.paddingLeft!==pl) lt.style.paddingLeft=pl;
     if(lt.style.justifyContent!==jc) lt.style.justifyContent=jc; };
   if(lt && window.ResizeObserver){ new ResizeObserver(()=>requestAnimationFrame(fitTitle)).observe(lt.parentElement||lt); }
   if(lt && window.MutationObserver){ new MutationObserver(()=>requestAnimationFrame(fitTitle)).observe(lt,{childList:true,subtree:true,characterData:true}); }
