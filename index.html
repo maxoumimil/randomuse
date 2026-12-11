@@ -316,7 +316,14 @@ h1 span{color:var(--green)}
 .score path.cseg{fill:none; stroke:transparent; stroke-width:9; stroke-linecap:round}
 /* note chantée juste sur la courbe = exactement le même surlignage que pendant la lecture (calque cl-yel : #FFC21A, CW+3, halo) */
 .score path.cseg.ok{fill:none !important; stroke:#FFC21A !important; stroke-width:11; filter:drop-shadow(0 0 6px rgba(255,190,20,.85))}
-.score path.cseg.bad{fill:none !important; stroke:#C62828 !important}
+.score path.cseg.bad{fill:none !important; stroke:#E5484D !important; stroke-width:11; filter:drop-shadow(0 0 6px rgba(229,72,77,.8))}
+/* v307 thème Néon : note chantée = EXACTEMENT le trait allumé de la lecture (dégradé néon + cœur blanc + halo) ; erreur = même trait en rose-rouge */
+.score g.cseg-n path{fill:none !important; stroke-linecap:round; stroke-linejoin:round}
+.score g.cseg-n .cn-c{stroke-width:4}
+.score g.cseg-n .cn-w{stroke:#fff; stroke-opacity:.85; stroke-width:1.3}
+.score g.cseg-n{filter:drop-shadow(0 0 2px rgba(183,123,255,.95)) drop-shadow(0 0 7px rgba(183,123,255,.6))}
+.score g.cseg-n.bad .cn-c{stroke:#FF4F6E !important}
+.score g.cseg-n.bad{filter:drop-shadow(0 0 2px rgba(255,79,110,.95)) drop-shadow(0 0 7px rgba(255,79,110,.6))}
 /* panneau du métronome : sort en zoomant sous le camembert (ou sous son bouton si le camembert est caché / écran étroit).
    Position fixe calculée par metroPlace() : il ne rallonge jamais la page ; --fit le réduit s'il manque de hauteur */
 .metro-wrap{position:relative; display:inline-flex}
@@ -1432,7 +1439,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 306</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 307</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4193,8 +4200,19 @@ function chkPaint(instant){
     const r=document.createElementNS(NS,'rect'), x0=bb.x-pad, w=bb.width+2*pad;
     r.setAttribute('x',x0); r.setAttribute('y',bb.y-pad); r.setAttribute('height',bb.height+2*pad); r.setAttribute('width',instant?w:0);
     clip.appendChild(r); svg.appendChild(clip);
-    const clone=o.el.cloneNode(true);
-    clone.removeAttribute('id'); clone.classList.remove('on','hov','ok','bad'); clone.classList.add(want);
+    let clone;
+    if(o.el.classList.contains('cseg') && svg._neon){
+      // néon : même trait que la lecture (dégradé propre à ce dessin + cœur blanc)
+      if(!svg._gid){ const g0=svg.querySelector('#cgrad'); if(g0){ const g=g0.cloneNode(true); svg._gid='cgk'+(++chkClipN); g.setAttribute('id',svg._gid); g0.parentNode.appendChild(g); } }
+      clone=document.createElementNS(NS,'g'); clone.setAttribute('class','cseg-n '+want);
+      const d=o.el.getAttribute('d'), c=document.createElementNS(NS,'path'), wl=document.createElementNS(NS,'path');
+      c.setAttribute('d',d); c.setAttribute('class','cn-c'); if(svg._gid) c.setAttribute('stroke','url(#'+svg._gid+')'); c.style.stroke=svg._gid? 'url(#'+svg._gid+')' : '#B77BFF';
+      wl.setAttribute('d',d); wl.setAttribute('class','cn-w');
+      clone.append(c,wl);
+    } else {
+      clone=o.el.cloneNode(true);
+      clone.removeAttribute('id'); clone.classList.remove('on','hov','ok','bad'); clone.classList.add(want);
+    }
     clone.style.pointerEvents='none'; clone.setAttribute('clip-path','url(#'+id+')');
     o.el.after(clone);
     o.fill={cls:want, clone, clip, raf:0};
