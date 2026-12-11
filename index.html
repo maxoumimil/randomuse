@@ -666,9 +666,11 @@ body[data-view="play"] .bg-fx{opacity:1}
 .clayer .cl-dot{position:absolute; left:-5.5px; top:-5.5px; width:11px; height:11px; border-radius:50%; will-change:transform;
   background:radial-gradient(circle,#fff 0 2.2px,var(--c,#fff) 2.9px); box-shadow:0 0 6px 1px var(--c,#fff), 0 0 16px 3px var(--c,#fff)}
 /* v295 : halo bref à chaque note jouée (couleur de la courbe à cet endroit), derrière le trait */
-.clayer .cl-fx{position:absolute; left:0; top:0; width:0; height:0; z-index:-1}
+.clayer .cl-fx, .cwrap>.cl-fx{position:absolute; left:0; top:0; width:0; height:0; z-index:-1}
+.cwrap>.cl-fx{z-index:0}
+.cwrap>svg{position:relative}   /* v308 : le halo d'une note chantée reste derrière le trait */
 .score-wrap:has(.curve-svg.neon){overflow:visible}   /* le halo d'une note tout en haut / en bas n'est pas coupé net */
-.clayer .cl-flash{position:absolute; left:-40px; top:-40px; width:80px; height:80px; border-radius:50%; opacity:0; will-change:transform,opacity; pointer-events:none;
+.clayer .cl-flash, .cwrap>.cl-fx .cl-flash{position:absolute; left:-40px; top:-40px; width:80px; height:80px; border-radius:50%; opacity:0; will-change:transform,opacity; pointer-events:none;
   background:radial-gradient(circle closest-side, color-mix(in srgb, var(--c,#fff) 95%, transparent) 0, color-mix(in srgb, var(--c,#fff) 50%, transparent) 38%, color-mix(in srgb, var(--c,#fff) 14%, transparent) 70%, transparent 100%)}
 /* 4. courbe : point lumineux qui suit la lecture */
 #score .cdot{fill:#fff; stroke:#1E8A4C; stroke-width:3; filter:drop-shadow(0 0 5px rgba(43,190,105,.95)) drop-shadow(0 0 12px rgba(43,190,105,.6)); transition:opacity .15s}
@@ -1439,7 +1441,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 307</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 308</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4189,7 +4191,8 @@ function chkPaint(instant){
   vfNotes.forEach((o,i)=>{
     if(!o||!o.el) return;
     const hi=(chk.head&&chk.head[i]!=null)? chk.head[i] : i;
-    const want=!chk.on? null : chk.ok.has(hi)? 'ok' : hi===chk.bad? 'bad' : null;
+    let want=!chk.on? null : chk.ok.has(hi)? 'ok' : hi===chk.bad? 'bad' : null;
+    if(want==='bad' && o.el.classList.contains('cseg')) want=null;   // v308 : sur la courbe, une erreur ne colorie plus rien (la portée tremble, c'est tout)
     if(o.fill && o.fill.cls===want) return;
     if(o.fill){ o.fill.clone.remove(); o.fill.clip.remove(); cancelAnimationFrame(o.fill.raf); o.fill=null; }
     if(!want || !o.el.isConnected) return;
@@ -4217,10 +4220,33 @@ function chkPaint(instant){
     o.el.after(clone);
     o.fill={cls:want, clone, clip, raf:0};
     if(instant) return;
-    const t0=performance.now(), D=150, f=o.fill;
-    const step=now=>{ const t=Math.min(1,(now-t0)/D), e=1-Math.pow(1-t,3); r.setAttribute('width',(w*e).toFixed(2)); if(t<1) f.raf=requestAnimationFrame(step); };
+    // v308 : sur la courbe, la note s'allume PROGRESSIVEMENT comme à la lecture (de gauche à droite, à vitesse constante,
+    // en la durée écrite de la note au tempo choisi) ; en néon, un halo de la couleur de la courbe s'allume au début de la note
+    const seg=o.el.classList.contains('cseg');
+    let D=150;
+    if(seg){ let sec=0.35; try{ const ev=events(curLick(), keyObj(state.key))[hi]; if(ev && ev.d) sec=ev.d*beat()/2; }catch(_){}
+      D=Math.max(220, Math.min(1200, sec*1000));
+      if(svg._neon) chkFlash(svg, o.el, hi); }
+    const t0=performance.now(), f=o.fill;
+    const step=now=>{ const t=Math.min(1,(now-t0)/D), e=seg? t : 1-Math.pow(1-t,3); r.setAttribute('width',(w*e).toFixed(2)); if(t<1) f.raf=requestAnimationFrame(step); };
     f.raf=requestAnimationFrame(step);
   });
+}
+/* v308 : halo de la lecture néon (neonFlash) quand une note chantée juste s'allume, posé au début de son palier.
+   Le calque de lecture est invisible hors lecture : le halo va dans la boîte .cwrap, derrière le dessin */
+function chkFlash(svg, seg, i){
+  const N=svg._neon, wrap=svg.parentNode; if(!N || !wrap || !wrap.animate) return;
+  try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; }catch(_){}
+  const q=svg._nx && svg._nx[i]; let p=null;
+  try{ const L=seg.getTotalLength(); for(let k=0;k<=24;k++){ const pt=seg.getPointAtLength(L*k/24); p=pt; if(!q || pt.x>=q.x0) break; } }catch(_){ return; }
+  if(!p) return;
+  clPlace(svg); const s=N.s||1;
+  let fx=wrap.querySelector(':scope>.cl-fx'); if(!fx){ fx=document.createElement('div'); fx.className='cl-fx'; wrap.insertBefore(fx, wrap.firstChild); }
+  if(fx.childElementCount>6) fx.firstChild.remove();
+  const h=document.createElement('i'); h.className='cl-flash'; h.style.setProperty('--c', neonCol(Math.round((p.y-N.T)/(N.Hb-N.T)*40)/40)); fx.appendChild(h);
+  const x=(N.ox||0)+p.x*s, y=(N.oy||0)+p.y*s, tr=k=>'translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) scale('+k+')';
+  const a=h.animate([{opacity:0, transform:tr(.35)},{opacity:1, transform:tr(1), offset:.16},{opacity:0, transform:tr(1.45)}],{duration:560, easing:'cubic-bezier(.2,.6,.4,1)', fill:'forwards'});
+  const rm=()=>h.remove(); a.onfinish=rm; a.oncancel=rm;
 }
 function chkMsg(txt,cls){
   const m=$('check-msg');
