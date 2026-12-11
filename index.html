@@ -1441,7 +1441,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 308</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 311</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1519,7 +1519,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
             <button class="btn primary" id="ed-save">Enregistrer le lick</button>
           </div>
         </div>
-        <p style="margin:0;font-size:13px;color:var(--muted)">Écris le lick en Do : la page Jouer le transpose dans la tonalité choisie. Clique les touches pour ajouter les notes. Les mesures incomplètes sont complétées par des silences à l'enregistrement. Son de piano : banque FluidR3 GM (licence CC BY 3.0).</p>
+        <p style="margin:0;font-size:13px;color:var(--muted)">Écris le lick en Do : la page Jouer le transpose dans la tonalité choisie. Clique les touches pour ajouter les notes. Son de piano : banque FluidR3 GM (licence CC BY 3.0).</p>
       </div>
     </section>
   </div>
@@ -1557,30 +1557,32 @@ const BUILTIN=[
 /* licks fournis avec l'appli téléchargée : ajoutés une seule fois (mode local) comme des licks normaux,
    rangés dans leurs dossiers. Chaque id n'est ajouté qu'une fois : supprimé, il ne revient pas. */
 const SEED={
+  // v311 (demande de l'utilisateur) : arborescence « Mélodies » recopiée de la base en ligne (11/12/2026)
   folders:[
-    {id:'m7', name:'licks mineur 7', parent:null},
-    {id:'gammes', name:'Gammes', parent:null},
-    {id:'251-maj', name:'2-5-1 majeur', parent:null},
-    {id:'251-min', name:'2-5-1 mineur', parent:null},
-    {id:'gammes-maj', name:'Gammes majeures', parent:'gammes'},
-    {id:'gammes-min', name:'Gammes mineures', parent:'gammes'},
+    {id:'v311-gammes', name:'Gammes', parent:null},
+    {id:'v311-intervalles', name:'Intervalles', parent:null},
+    {id:'v311-maj', name:'Majeures', parent:'v311-gammes'},
+    {id:'v311-minnat', name:'Mineure naturelle', parent:'v311-gammes'},
+    {id:'v311-minharm', name:'Mineure Harmonique', parent:'v311-gammes'},
+    {id:'v311-minmel', name:'Mineur mélodique', parent:'v311-gammes'},
+    {id:'v311-penta', name:'Pentatonique', parent:'v311-gammes'},
+    {id:'v311-blues', name:'Blues', parent:'v311-gammes'},
     // v240 : dans le gros dossier « Accords et intervalles » (parent = l'id fixe 'cat-acc')
     {id:'acc-accords', name:'Accords', parent:'cat-acc'},
     {id:'acc-cadences', name:'Cadences', parent:'cat-acc'},
     {id:'acc-intervalles', name:'Intervalles', parent:'cat-acc'},
   ],
   licks:[
-    // licks mineur 7 (écrits dans l'appli en ligne)
-    {id:'m7-1', name:'1', folder:'m7', tip:'', chords:[], notes:[n(4,1),n(1,1,1),n(2,1),n(4,1),n(5,1),n(7,1),n(9,1),n(12,1),n(16,4),n(null,4)]},
-    {id:'m7-2', name:'2', folder:'m7', tip:'', chords:[], notes:[n(9,1),n(5,1),n(4,1),n(3,1),n(2,1),n(4,1),n(5,1),n(7,1),n(9,4),n(null,4)]},
-    {id:'m7-3', name:'3', folder:'m7', tip:'', chords:[], notes:[n(2,1),n(5,1),n(9,1),n(12,1),n(11,1),n(9,1),n(7,1),n(6,1,5),n(5,4),n(null,4)]},
-    {id:'m7-4', name:'4', folder:'m7', tip:'', chords:[], notes:[n(19,1),n(17,1),n(9,1),n(12,1),n(16,1),n(14,1),n(null,2),n(null,8)]},
-    // les 12 gammes majeures : mêmes degrés, chacune dans sa tonalité (armure correcte en début de portée)
-    ...[['C','do','Do'],['G','sol','Sol'],['D','re','Ré'],['A','la','La'],['E','mi','Mi'],['B','si','Si'],
-        ['F#','fad','Fa♯'],['Db','reb','Ré♭'],['Ab','lab','La♭'],['Eb','mib','Mi♭'],['Bb','sib','Si♭'],['F','fa','Fa']]
-      .map(([key,id,nom])=>({id:id+'-majeur', name:nom+' majeur', folder:'gammes-maj', tip:'', chords:[], key,
-        notes:[n(0,2),n(2,2),n(4,2),n(5,2),n(7,2),n(9,2),n(11,2),n(12,2)]})),
+    // Mélodies > Intervalles : tonique puis l'intervalle (silences de fin enlevés)
+    ...[['2nde-min','2nde mineure',1],['2nde-maj','2nde majeure',2],['3ce-min','Tierce mineure',3],['4te','Quarte juste',5],
+        ['triton','Triton',6,5],['5te','Quinte juste',7],['5te-aug','Quinte augmentée',8,5],['6te-min','Sixte mineure',8],
+        ['6te-maj','Sixte majeure',9],['7e-min','Septième mineure',10],['7e-maj','Septième majeure',11,null,1],['octave','Octave',12]]
+      .map(([id,name,s,g,d])=>({id:'v311-iv-'+id, name, folder:'v311-intervalles', tip:'', chords:[], notes:[n(0,d||2),n(s,d||2,g)]})),
   ]};
+/* v311 : anciens dossiers fournis (avant l'arborescence Mélodies) à retirer des appareils déjà installés.
+   On n'enlève que les licks fournis (même nom) ; un dossier n'est supprimé que s'il est ensuite vide (ni lick, ni sous-dossier) */
+const SEED_OLD={ folders:[['licks mineur 7',null],['2-5-1 majeur',null],['2-5-1 mineur',null],['Gammes majeures','Gammes'],['Gammes mineures','Gammes']],
+  licks:{'licks mineur 7':['1','2','3','4'], 'Gammes majeures':['Do','Sol','Ré','La','Mi','Si','Fa♯','Ré♭','La♭','Mi♭','Si♭','Fa'].map(x=>x+' majeur')} };
 
 const state={view:'play', key:'C', bpm:120, mode:'call', comp:true, ride:true, randKey:false, cur:'b0'};
 let custom=[];             // licks créés : {id:'c:<docId>', name, notes, chords, tip}
@@ -1661,11 +1663,15 @@ function drawScore(box, lick, keyId, pick){
   // v225 (demande de l'utilisateur) : une portée, la clé (sol ou fa) et l'armure (remise en v226) — ni barres de mesure, ni chiffrage.
   // Une seule portée continue et une seule voix : une altération accidentelle vaut jusqu'au bout du lick
   const NOBAR=VF.Barline.type.NONE;
-  const s1=new VF.Stave(10,40,W-20); s1.addClef(CLEF).addKeySignature(k.id); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
+  // v310 (demande de l'utilisateur) : par défaut, PAS d'altérations à la clé : chaque dièse / bémol est écrit devant sa note
+  const KS=state.keySig? k.id : 'C';
+  const s1=new VF.Stave(10,40,W-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
   const labels={};
   (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
   [s1].forEach((stave,b)=>{
-    const idxs=evs.map((e,i)=>i);
+    // v309 : page Jouer : les silences en fin de lick (anciens compléments automatiques) ne sont pas dessinés
+    let lastN=evs.length-1; if(!pick) while(lastN>=0 && evs[lastN].midi===null) lastN--;
+    const idxs=evs.map((e,i)=>i).filter(i=>i<=lastN);
     if(!idxs.length) return;
     const notes=idxs.map(i=>{
       const e=evs[i], rest=e.midi===null;
@@ -1684,7 +1690,7 @@ function drawScore(box, lick, keyId, pick){
     if(grp.length) groups.push(grp);
     const tuplets=groups.map(g=>new VF.Tuplet(g,{num_notes:3, notes_occupied:2}));
     const voice=new VF.Voice({num_beats:8,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
-    VF.Accidental.applyAccidentals([voice], k.id);
+    VF.Accidental.applyAccidentals([voice], KS);
     // v261 (bug signalé) : les ligatures étaient calculées sur toutes les notes sans les silences, si bien qu'une croche
     // normale se reliait aux croches d'un triolet (ou par-dessus un silence). Maintenant on relie seulement des croches /
     // doubles croches qui se suivent SANS silence, dans le MÊME temps (notes normales) ou le MÊME groupe de triolet.
@@ -3107,6 +3113,17 @@ function seedLocal(){
   const done=new Set(LS.get('gl-seeded')||[]), map={}, added=[];
   const norm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
   let changed=false;
+  // v311 : une seule fois par appareil, on enlève l'ancien contenu fourni (voir SEED_OLD)
+  if(!done.has('mig:v311')){
+    done.add('mig:v311');
+    const findF=(name,pName)=>{ const p=pName? folders.find(x=>norm(x.name)===norm(pName) && !x.parent) : null;
+      if(pName && !p) return null; return folders.find(x=>norm(x.name)===norm(name) && (x.parent||null)===(p? p.id : null)); };
+    const old=SEED_OLD.folders.map(([nm,pn])=>({nm, f:findF(nm,pn)})).filter(o=>o.f);
+    old.forEach(({nm,f})=>{ const names=(SEED_OLD.licks[nm]||[]).map(norm);
+      const before=custom.length; custom=custom.filter(l=>!(l.folder===f.id && names.includes(norm(l.name)))); if(custom.length!==before) changed=true; });
+    old.forEach(({f})=>{ if(!custom.some(l=>l.folder===f.id) && !folders.some(x=>x.parent===f.id)){ folders=folders.filter(x=>x!==f); changed=true; } });
+    if(changed && config.active){ const ids=new Set(custom.map(l=>l.id)); config.active=config.active.filter(id=>ids.has(id)||!String(id).startsWith('c:')); LS.set('gl-config',{...config}); }
+  }
   for(const f of SEED.folders){
     // parent = un des 2 gros dossiers fixes (id gardé tel quel) ou un dossier du SEED déjà placé
     const parent=f.parent? (CATS.some(c=>c.id===f.parent)? f.parent : (map[f.parent]||null)) : null;
@@ -4622,7 +4639,7 @@ async function saveEditor(){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
   if(!ed_.notes.some(x=>x.s!==null)){ edMsg('Ajoute au moins une note avant d\'enregistrer.'); return; }
   if(!$('ed-name').value.trim()){ edMsg('Donne un nom à ton lick.'); $('ed-name').focus(); return; }
-  const l=edLick(); l.notes=fillRests(l.notes);
+  const l=edLick();   // v309 (demande de l'utilisateur) : plus de silences ajoutés pour compléter la portée
   $('ed-save').disabled=true;
   try{
     const wasNew=!ed_.id;
