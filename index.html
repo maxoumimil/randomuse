@@ -308,7 +308,8 @@ h1 span{color:var(--green)}
 .score .bad, .score .bad *{fill:#C62828 !important; stroke:#C62828}
 /* courbe : segments des notes, invisibles sauf au déchiffrage */
 .score path.cseg{fill:none; stroke:transparent; stroke-width:9; stroke-linecap:round}
-.score path.cseg.ok{fill:none !important; stroke:#F2B600 !important}
+/* note chantée juste sur la courbe = exactement le même surlignage que pendant la lecture (calque cl-yel : #FFC21A, CW+3, halo) */
+.score path.cseg.ok{fill:none !important; stroke:#FFC21A !important; stroke-width:11; filter:drop-shadow(0 0 6px rgba(255,190,20,.85))}
 .score path.cseg.bad{fill:none !important; stroke:#C62828 !important}
 /* panneau du métronome : sort en zoomant sous le camembert (ou sous son bouton si le camembert est caché / écran étroit).
    Position fixe calculée par metroPlace() : il ne rallonge jamais la page ; --fit le réduit s'il manque de hauteur */
@@ -1425,7 +1426,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 303</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 305</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3995,7 +3996,7 @@ async function micStart(owner){
       return;
     }
   }
-  st.textContent='Autorise l\'accès au micro si ton navigateur te le demande…';
+  st.textContent='';
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
     const src=ac.createMediaStreamSource(stream), an=ac.createAnalyser(); an.fftSize=2048; src.connect(an);
@@ -4180,7 +4181,7 @@ function chkPaint(instant){
     if(!want || !o.el.isConnected) return;
     const svg=o.el.ownerSVGElement; if(!svg) return;
     let bb; try{ bb=o.el.getBBox(); }catch(_){ return; }
-    const NS='http://www.w3.org/2000/svg', pad=8, id='chkclip'+(++chkClipN);
+    const NS='http://www.w3.org/2000/svg', pad=o.el.classList.contains('cseg')? 22 : 8, id='chkclip'+(++chkClipN);   // courbe : marge pour le halo
     const clip=document.createElementNS(NS,'clipPath'); clip.setAttribute('id',id);
     const r=document.createElementNS(NS,'rect'), x0=bb.x-pad, w=bb.width+2*pad;
     r.setAttribute('x',x0); r.setAttribute('y',bb.y-pad); r.setAttribute('height',bb.height+2*pad); r.setAttribute('width',instant?w:0);
