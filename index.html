@@ -242,6 +242,12 @@ html.touch .disp-btn, html.touch .nav{-webkit-backdrop-filter:none; backdrop-fil
 /* v267 (60 im/s) : sur téléphone, plus aucun flou d'arrière-plan : la barre du bas et l'en-tête flottant étaient posés sur les halos
    animés du fond, donc le téléphone recalculait le flou à CHAQUE image (et pendant toute la glissade de l'en-tête) */
 html.touch body.on-play .top, html.touch .play-btns, html.touch .toast, html.touch .trip-pop{-webkit-backdrop-filter:none !important; backdrop-filter:none !important}
+/* v306 (demande de l'utilisateur : la glissade entre pages saccadait en Néon, pas en Or) : le thème Or cache les halos animés du fond,
+   le Néon les gardait (3 disques géants qui dérivent + fondu de .6 s en entrant / sortant de Jouer, recalculés pendant la glissade).
+   Sur téléphone : halos immobiles (même aspect), pas de fondu, et rien ne bouge dans le fond pendant une glissade (html.swiping) */
+html.touch .bg-fx{transition:none}
+html.touch .bg-fx i{animation:none; will-change:auto}
+html.swiping .bg-fx>div{transition:none}
 /* en-tête */
 .top{padding-block:4px 6px}
 /* téléphone / tablette, page Jouer : titre et onglets cachés ; glisser le doigt vers le bas les fait revenir */
@@ -1426,7 +1432,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 305</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 306</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2644,7 +2650,7 @@ function metroAnim(){
     if(last){ const ph=Math.min(1,(now-last[0])/(60/state.bpm)), side=last[1]%2?-1:1; ang=side*A*Math.cos(Math.PI*ph); pulse=Math.pow(1-ph,2); }
     arm.style.transform='rotate('+ang.toFixed(2)+'deg)';
     // le fond « respire » à chaque temps (seulement visible sur la page Jouer)
-    if(fx && state.view==='play') fx.style.setProperty('--pulse',pulse.toFixed(3));
+    if(fx && state.view==='play' && !document.documentElement.classList.contains('swiping')) fx.style.setProperty('--pulse',pulse.toFixed(3));
     metroRaf=requestAnimationFrame(frame);
   };
   frame();
@@ -2913,7 +2919,8 @@ if(TOUCH){
     if(g.P && g.a){ const b=has? g.tabs[j] : null, p=Math.min(1,Math.abs(dx)/(W*.5));
       const l=b? g.a.l+(b.l-g.a.l)*p : g.a.l, w=b? g.a.w+(b.w-g.a.w)*p : g.a.w;
       g.P.style.width=w+'px'; g.P.style.transform='translateX('+l+'px)'; } };
-  const t2begin=g=>{ g.W=innerWidth; g.P=pill(); g.tabs=PAGES.map((_,k)=>tabBox(k)); g.a=g.tabs[g.i];
+  const swiping=on=>document.documentElement.classList.toggle('swiping',on);   // v306 : fond figé pendant la glissade
+  const t2begin=g=>{ swiping(true); g.W=innerWidth; g.P=pill(); g.tabs=PAGES.map((_,k)=>tabBox(k)); g.a=g.tabs[g.i];
     if(g.P) g.P.style.transition='none';
     g.v.style.transition='none'; g.v.style.willChange='transform, opacity'; };
   const t2clear=v=>{ v.style.transform=''; v.style.opacity=''; v.style.transition=''; v.style.willChange=''; };
@@ -2935,17 +2942,17 @@ if(TOUCH){
         // …et son arrivée ne commence qu'une fois ce dessin affiché, pour ne pas perdre d'images
         // (secours si les images ne viennent pas : on démarre quand même après 90 ms)
         let go2=false; const arrive=()=>{ if(go2) return; go2=true;
-          if(!n){ t2busy=false; return; }
+          if(!n){ t2busy=false; swiping(false); return; }
           const a=n.animate([{transform:'translate3d('+(dir*W*.35)+'px,0,0)',opacity:0},{transform:'translate3d(0,0,0)',opacity:1}],{duration:260,easing:EASE});
           n.style.opacity='';
-          const fin=()=>{ n.style.willChange=''; t2busy=false; }; a.onfinish=fin; setTimeout(fin,320); };
+          const fin=()=>{ n.style.willChange=''; t2busy=false; swiping(false); }; a.onfinish=fin; setTimeout(fin,320); };
         requestAnimationFrame(()=>requestAnimationFrame(arrive)); setTimeout(arrive,90); };
       out.onfinish=next; setTimeout(next,190);
     } else {
       // pas assez loin : retour en place
       const back=v.animate([{transform:'translate3d('+curX+'px,0,0)',opacity:curO},{transform:'translate3d(0,0,0)',opacity:1}],{duration:220,easing:EASE});
       t2clear(v); v.style.willChange='transform, opacity';
-      const fin=()=>{ v.style.willChange=''; }; back.onfinish=fin; setTimeout(fin,280);
+      const fin=()=>{ v.style.willChange=''; swiping(false); }; back.onfinish=fin; setTimeout(fin,280);
       if(P) P.style.transition=''; movePill();
     }
   };
