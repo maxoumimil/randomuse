@@ -573,6 +573,35 @@ html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
   opacity:0; transform:scale(.2); transition:opacity .12s ease, transform .14s cubic-bezier(.2,.8,.3,1)}
 .lick-peek.open{opacity:1; transform:scale(1)}
 html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+/* v315 : vidéo d'un lick — aperçu (appui long) et écran de tournage */
+.peek-vid{display:none; width:100%; border-radius:10px; background:#000; margin:6px 0 4px; object-fit:cover}
+.lick-peek.vid .peek-vid{display:block}
+.lick-peek.vid .peek-in{display:none}
+#ed-video{position:relative}
+#ed-video .vid-dot{position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:#E5484D; box-shadow:0 0 6px #E5484D; display:none}
+#ed-video.has .vid-dot{display:block}
+html:has(.vrec), html:has(.vrec) body{overflow:hidden}
+.vrec{position:fixed; inset:0; z-index:200; background:#000; color:#fff; display:flex; flex-direction:column; touch-action:none; font-family:var(--font-body)}
+.vr-stage{flex:1; position:relative; min-height:0; min-width:0; display:flex; align-items:center; justify-content:center; overflow:hidden}
+.vr-stage video{width:100%; height:100%; object-fit:contain; background:#000; display:block}
+.vr-live.mirror{transform:scaleX(-1)}
+.vr-time{position:absolute; top:calc(12px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); background:#E5484D; padding:4px 12px; border-radius:99px; font-weight:700; font-size:14px; line-height:1.2}
+.vr-msg{position:absolute; left:16px; right:16px; bottom:14px; margin:0; text-align:center; font-size:14px; line-height:1.4; text-shadow:0 1px 3px #000}
+.vr-msg:empty{display:none}
+.vr-bar{display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; padding:14px 16px calc(14px + env(safe-area-inset-bottom)); background:#0B0B10}
+.vr-b{height:46px; min-width:46px; padding:0 18px; border-radius:23px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.1); color:#fff; font:600 15px/1 var(--font-body); display:inline-flex; align-items:center; justify-content:center; cursor:pointer}
+.vr-b.ico{width:46px; padding:0}
+.vr-b svg{width:22px; height:22px}
+.vr-b.main{background:#fff; color:#111; border-color:#fff}
+.vr-b.danger{color:#FF7A7E; border-color:rgba(255,122,126,.5)}
+.vr-rec{width:70px; height:70px; border-radius:50%; border:4px solid #fff; background:transparent; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer}
+.vr-rec i{display:block; width:54px; height:54px; border-radius:50%; background:#E5484D; transition:width .2s, height .2s, border-radius .2s}
+.vr-rec.on i{width:26px; height:26px; border-radius:6px}
+.vr-rec:disabled{opacity:.4}
+@media (orientation:landscape) and (max-height:560px){
+  .vrec{flex-direction:row}
+  .vr-bar{flex-direction:column; flex-wrap:nowrap; padding:12px calc(14px + env(safe-area-inset-right)) 12px 14px}
+}
 .peek-title{font-size:11px; font-weight:700; color:#56665F; padding:0 2px}
 .peek-score{min-height:0}
 .peek-score svg{display:block; margin:-8px 0 -10px}
@@ -1445,7 +1474,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 314</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 315</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1478,6 +1507,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
           <div class="dur-row">
             <div class="chips" id="ed-durs"></div>
             <div class="chips dur-tools">
+              <button class="chip dur-chip ed-ico" id="ed-video" aria-label="Filmer le lick" title="Filmer le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.6l5.5-3.1v9l-5.5-3.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="vid-dot"></span></button>
               <button class="chip dur-chip ed-ico" id="ed-undo" aria-label="Effacer la dernière note" title="Effacer la dernière note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9.2L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
@@ -3111,6 +3141,7 @@ async function saveLick(id, l){
 async function deleteLick(id){
   if(db) await db.collection('licks').doc(id.slice(2)).delete();
   else { custom=custom.filter(c=>c.id!==id); LS.set('gl-licks',custom); }
+  if(vidMeta.has(id)) vidDel(id).catch(()=>{});   // v315 : sa vidéo part avec lui
 }
 function refreshAll(){ if(state.view==='play') renderPlay(); else renderList(); }
 function seedLocal(){
@@ -3375,19 +3406,36 @@ function peekShow(card, l, force){
   peekT=setTimeout(()=>{
     if(!card.isConnected) return;
     if(!peekEl){ peekEl=document.createElement('div'); peekEl.className='lick-peek'; peekEl.setAttribute('aria-hidden','true');
-      peekEl.innerHTML='<div class="peek-title"></div><div class="peek-in"><div class="score peek-score"></div></div>'; document.body.appendChild(peekEl); }
+      peekEl.innerHTML='<div class="peek-title"></div><div class="peek-in"><div class="score peek-score"></div></div><video class="peek-vid" playsinline loop preload="auto"></video>'; document.body.appendChild(peekEl); }
     const k=keyObj(l.key||state.key);
     peekEl.querySelector('.peek-title').textContent=l.name+' · '+k.label;
     // déjà ouvert (doigt glissé sur un autre lick) : on change juste le contenu, sans refaire le zoom
     const was=peekEl.classList.contains('open'); clearTimeout(peekOffT); peekEl.style.display='block';
-    // dessinée large (notes bien espacées) puis réduite à la taille de la bulle : notes fines qui ne se touchent pas
-    const pin=peekEl.querySelector('.peek-in'), ps=peekEl.querySelector('.peek-score');
-    pin.style.width='620px';
-    try{ drawScore(ps, l, k.id); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
-    pin.style.width='';
-    const sv=ps.querySelector('svg');
-    if(sv){ const w=+sv.getAttribute('width')||680, h=+sv.getAttribute('height')||180;
-      sv.setAttribute('viewBox','0 0 '+w+' '+h); sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; }
+    // v315 : le lick a une vidéo → elle remplace la partition, avec le son
+    const meta=vidMeta.get(l.id), pv=peekEl.querySelector('.peek-vid');
+    peekEl.classList.toggle('vid', !!meta); peekEl.dataset.lid=l.id;
+    if(meta){
+      const ar=(meta.w&&meta.h)? meta.w/meta.h : 16/9;
+      peekEl.style.width=Math.round(Math.min(440, innerWidth-20, (innerHeight*0.66)*ar+16))+'px';
+      pv.style.aspectRatio=String(ar);
+      vidUrl(l.id).then(u=>{
+        if(!u || peekEl.dataset.lid!==l.id || !peekEl.classList.contains('vid')) return;
+        if(pv.src!==u) pv.src=u;
+        try{ pv.currentTime=0; }catch(_){}
+        pv.muted=false; const p=pv.play(); if(p) p.catch(()=>{ pv.muted=true; pv.play().catch(()=>{}); });
+      });
+    } else {
+      peekEl.style.width='';
+      pv.pause();
+      // dessinée large (notes bien espacées) puis réduite à la taille de la bulle : notes fines qui ne se touchent pas
+      const pin=peekEl.querySelector('.peek-in'), ps=peekEl.querySelector('.peek-score');
+      pin.style.width='620px';
+      try{ drawScore(ps, l, k.id); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
+      pin.style.width='';
+      const sv=ps.querySelector('svg');
+      if(sv){ const w=+sv.getAttribute('width')||680, h=+sv.getAttribute('height')||180;
+        sv.setAttribute('viewBox','0 0 '+w+' '+h); sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; }
+    }
     // v297 : place AU-DESSUS de la carte (le doigt ne la cache pas), sinon dessous ; jamais hors de l'écran
     const r=card.getBoundingClientRect(), pw=peekEl.offsetWidth, ph=peekEl.offsetHeight, m=10;
     let x=r.left+r.width/2-pw/2; x=Math.max(m, Math.min(x, innerWidth-pw-m));
@@ -3399,7 +3447,8 @@ function peekShow(card, l, force){
   },40);
 }
 /* disparaît par un zoom arrière rapide (vers la carte), puis display:none */
-function peekHide(){ clearTimeout(peekT); if(peekEl && peekEl.style.display!=='none'){ peekEl.classList.remove('open'); clearTimeout(peekOffT);
+function peekHide(){ clearTimeout(peekT); if(peekEl){ const pv=peekEl.querySelector('.peek-vid'); if(pv) pv.pause(); peekEl.dataset.lid=''; }
+  if(peekEl && peekEl.style.display!=='none'){ peekEl.classList.remove('open'); clearTimeout(peekOffT);
   peekOffT=setTimeout(()=>{ if(!peekEl.classList.contains('open')) peekEl.style.display='none'; },150); } }
 window.addEventListener('scroll',peekHide,{passive:true});
 function renderList(){
@@ -4569,6 +4618,192 @@ function chkFinish(){
   chk.timer=setTimeout(()=>{ if(chk.on && chk.done){ if(config.interval && !paused) nextLick(); else chkReset(); } }, 2500);
 }
 
+/* ---------- v315 : VIDÉO D'UN LICK ----------
+   Éditeur : bouton caméra (#ed-video) → écran de tournage plein écran (caméra + micro, MediaRecorder).
+   Mes licks : appui long (ou survol) sur la carte = la vidéo avec le son à la place de la partition (peekShow).
+   Les vidéos restent sur l'appareil : IndexedDB « randomuse-videos », clé = id du lick, valeur {blob, w, h}.
+   Elles ne sont pas synchronisées entre appareils ni avec claude.ai. */
+let vidMeta=new Map();          // id du lick → {w,h} (chargé au démarrage)
+const vidUrls=new Map();        // id → adresse blob: (créée au 1er aperçu)
+let vdbP=null;
+function vdbOpen(){
+  if(!vdbP) vdbP=new Promise((res,rej)=>{
+    if(!window.indexedDB){ rej(new Error('idb')); return; }
+    const r=indexedDB.open('randomuse-videos',1);
+    r.onupgradeneeded=()=>{ r.result.createObjectStore('v'); };
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+  });
+  return vdbP;
+}
+function vdbDo(mode, fn){
+  return vdbOpen().then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction('v',mode), q=fn(tx.objectStore('v'));
+    tx.oncomplete=()=>res(q&&q.result); tx.onerror=tx.onabort=()=>rej(tx.error);
+  }));
+}
+function vidUrlDrop(id){ const u=vidUrls.get(id); if(u){ URL.revokeObjectURL(u); vidUrls.delete(id); } }
+function vidPut(id, rec){
+  return vdbDo('readwrite', s=>s.put(rec, id)).then(()=>{
+    vidMeta.set(id,{w:rec.w,h:rec.h}); vidUrlDrop(id);
+    try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(_){}   // le système ne l'efface pas pour faire de la place
+  });
+}
+function vidDel(id){ return vdbDo('readwrite', s=>s.delete(id)).then(()=>{ vidMeta.delete(id); vidUrlDrop(id); }); }
+function vidUrl(id){
+  if(vidUrls.has(id)) return Promise.resolve(vidUrls.get(id));
+  return vdbDo('readonly', s=>s.get(id)).then(r=>{ if(!r||!r.blob) return null; const u=URL.createObjectURL(r.blob); vidUrls.set(id,u); return u; }).catch(()=>null);
+}
+// au démarrage : quels licks ont une vidéo (les fichiers eux-mêmes ne sont lus qu'à l'aperçu)
+vdbOpen().then(db=>{
+  const tx=db.transaction('v','readonly'), m=new Map(), c=tx.objectStore('v').openCursor();
+  c.onsuccess=()=>{ const k=c.result; if(k){ m.set(k.key,{w:k.value&&k.value.w, h:k.value&&k.value.h}); k.continue(); } };
+  tx.oncomplete=()=>{ vidMeta=m; if(!$('editor-sec').hidden) renderEditor(); };
+}).catch(()=>{});
+
+/* écran de tournage */
+let vr=null;
+const VR_MAX=60;   // durée maximum (s)
+const ICO_X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const ICO_FLIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12.2a3.2 3.2 0 0 1 5.6-1.6M15 13.8a3.2 3.2 0 0 1-5.6 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.9 8.6v2.2h-2.2M9.1 17.4v-2.2h2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function vrMime(){
+  if(typeof MediaRecorder==='undefined') return null;
+  return ['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']
+    .find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(_){ return false; } }) || '';
+}
+function vrOpen(){
+  if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
+  if(vr) return;
+  try{ stop(); }catch(_){}
+  if(mic) micStop();   // le micro de l'éditeur (« Chanter les notes ») laisse la place à la caméra
+  const el=document.createElement('div'); el.className='vrec'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Filmer le lick');
+  el.innerHTML='<div class="vr-stage"><video class="vr-live" playsinline muted autoplay></video><video class="vr-play" playsinline controls hidden></video>'
+    +'<div class="vr-time" hidden>0:00</div><p class="vr-msg" aria-live="polite"></p></div>'
+    +'<div class="vr-bar">'
+    +'<button class="vr-b ico vr-close" aria-label="Fermer" title="Fermer">'+ICO_X+'</button>'
+    +'<button class="vr-b ico vr-flip" aria-label="Changer de caméra" title="Changer de caméra">'+ICO_FLIP+'</button>'
+    +'<button class="vr-rec" aria-label="Commencer à filmer" title="Commencer à filmer"><i></i></button>'
+    +'<button class="vr-b danger vr-del" hidden>Supprimer</button>'
+    +'<button class="vr-b vr-redo" hidden>Refaire</button>'
+    +'<button class="vr-b main vr-keep" hidden>Garder</button>'
+    +'</div>';
+  document.body.appendChild(el);
+  ['touchstart','touchmove','touchend'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
+  const q=s=>el.querySelector(s);
+  vr={el, q, face:'user', stream:null, mr:null, chunks:[], blob:null, w:0, h:0, t0:0, tick:0, url:null, existing:false};
+  q('.vr-close').onclick=vrClose;
+  q('.vr-flip').onclick=()=>{ vr.face=vr.face==='user'?'environment':'user'; vrCam(); };
+  q('.vr-rec').onclick=()=>{ vr.mr? vrStop() : vrStart(); };
+  q('.vr-redo').onclick=()=>{ vrReviewOff(); vr.blob=null; vr.existing=false; vrCam(); };
+  q('.vr-keep').onclick=vrKeep;
+  q('.vr-del').onclick=vrDelete;
+  // le lick a déjà une vidéo (gardée ou en attente) : on la montre d'abord
+  if(ed_.video instanceof Blob){ vr.blob=ed_.video; vr.w=ed_.videoW||0; vr.h=ed_.videoH||0; vr.existing=true; vrReview(); }
+  else if(ed_.id && vidMeta.has(ed_.id)){
+    vdbDo('readonly', s=>s.get(ed_.id)).then(r=>{ if(!vr) return; if(r&&r.blob){ vr.blob=r.blob; vr.w=r.w; vr.h=r.h; vr.existing=true; vrReview(); } else vrCam(); }).catch(()=>{ if(vr) vrCam(); });
+  } else vrCam();
+}
+function vrMsg(t){ if(vr) vr.q('.vr-msg').textContent=t||''; }
+function vrCamOff(){ if(vr && vr.stream){ vr.stream.getTracks().forEach(t=>t.stop()); vr.stream=null; vr.q('.vr-live').srcObject=null; } }
+async function vrCam(){
+  if(!vr) return;
+  vrCamOff(); vrMsg('');
+  const q=vr.q, live=q('.vr-live');
+  live.hidden=false; q('.vr-play').hidden=true;
+  ['.vr-del','.vr-redo','.vr-keep'].forEach(s=>q(s).hidden=true);
+  q('.vr-rec').hidden=false; q('.vr-flip').hidden=false; q('.vr-rec').disabled=true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||vrMime()===null){
+    vrMsg(inFrame()? 'La page Claude bloque la caméra. Utilise l\'appli RandoMuse sur ton téléphone.' : 'Ce navigateur ne peut pas filmer. Utilise Chrome.'); return; }
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:vr.face}, width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:30}},
+      audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    if(!vr){ s.getTracks().forEach(t=>t.stop()); return; }
+    vr.stream=s; live.srcObject=s; live.classList.toggle('mirror', vr.face==='user');
+    live.play().catch(()=>{});
+    q('.vr-rec').disabled=false;
+    vrMsg('Appuie sur le bouton rouge et joue ton lick ('+VR_MAX+' s maximum).');
+  }catch(e){
+    const n=e&&e.name;
+    vrMsg(n==='NotFoundError'||n==='OverconstrainedError' ? 'Aucune caméra trouvée.'
+      : inFrame() ? 'La page Claude bloque la caméra. Utilise l\'appli RandoMuse sur ton téléphone.'
+      : 'L\'accès à la caméra ou au micro a été refusé. Autorise-les dans les réglages du site (icône à gauche de l\'adresse), puis réessaie.');
+  }
+}
+function vrStart(){
+  if(!vr || !vr.stream || vr.mr) return;
+  const mime=vrMime(), opt={videoBitsPerSecond:2500000, audioBitsPerSecond:128000};
+  if(mime) opt.mimeType=mime;
+  let mr; try{ mr=new MediaRecorder(vr.stream, opt); }catch(_){ try{ mr=new MediaRecorder(vr.stream); }catch(e){ vrMsg('Impossible de filmer sur cet appareil.'); return; } }
+  vr.mr=mr; vr.chunks=[];
+  mr.ondataavailable=e=>{ if(e.data && e.data.size) vr && vr.chunks.push(e.data); };
+  mr.onstop=()=>{
+    if(!vr) return;
+    const live=vr.q('.vr-live');
+    vr.w=live.videoWidth||0; vr.h=live.videoHeight||0;
+    vr.blob=new Blob(vr.chunks, {type:mr.mimeType||mime||'video/webm'}); vr.chunks=[]; vr.mr=null;
+    vrCamOff(); vrReview();
+  };
+  mr.start(500);
+  vr.t0=performance.now();
+  const rec=vr.q('.vr-rec'), tm=vr.q('.vr-time');
+  rec.classList.add('on'); rec.setAttribute('aria-label','Arrêter'); rec.title='Arrêter';
+  vr.q('.vr-flip').hidden=true; vr.q('.vr-close').hidden=true; tm.hidden=false; tm.textContent='0:00'; vrMsg('');
+  vr.tick=setInterval(()=>{
+    if(!vr) return; const s=Math.floor((performance.now()-vr.t0)/1000);
+    tm.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    if(s>=VR_MAX) vrStop();
+  },250);
+}
+function vrStop(){
+  if(!vr || !vr.mr) return;
+  clearInterval(vr.tick);
+  const rec=vr.q('.vr-rec'); rec.classList.remove('on'); rec.setAttribute('aria-label','Commencer à filmer'); rec.title='Commencer à filmer';
+  vr.q('.vr-time').hidden=true; vr.q('.vr-close').hidden=false;
+  try{ vr.mr.stop(); }catch(_){ vr.mr=null; }
+}
+function vrReviewOff(){ if(!vr) return; const p=vr.q('.vr-play'); p.pause(); p.removeAttribute('src'); try{ p.load(); }catch(_){} if(vr.url){ URL.revokeObjectURL(vr.url); vr.url=null; } }
+function vrReview(){
+  if(!vr || !vr.blob) return;
+  const q=vr.q, p=q('.vr-play');
+  vrReviewOff();
+  q('.vr-live').hidden=true; p.hidden=false;
+  vr.url=URL.createObjectURL(vr.blob); p.src=vr.url; p.play().catch(()=>{});
+  q('.vr-rec').hidden=true; q('.vr-flip').hidden=true; q('.vr-close').hidden=false;
+  q('.vr-redo').hidden=false;
+  q('.vr-keep').hidden=vr.existing;     // vidéo déjà gardée : on peut la refaire ou la supprimer
+  q('.vr-del').hidden=!vr.existing;
+  vrMsg('');
+}
+function vrKeep(){
+  if(!vr || !vr.blob) return;
+  const rec={blob:vr.blob, w:vr.w, h:vr.h};
+  if(ed_.id){
+    // lick déjà enregistré : la vidéo est gardée tout de suite
+    vidPut(ed_.id, rec).then(()=>{ toast('Vidéo enregistrée avec le lick'); renderEditor(); renderList(); })
+      .catch(()=>toast('La vidéo n\'a pas pu être gardée (plus de place sur le téléphone ?)'));
+    ed_.video=undefined;
+  } else {
+    ed_.video=vr.blob; ed_.videoW=vr.w; ed_.videoH=vr.h;
+    toast('La vidéo sera gardée quand tu enregistreras le lick');
+  }
+  vrClose(); renderEditor();
+}
+function vrDelete(){
+  if(!vr) return;
+  if(ed_.video instanceof Blob){ ed_.video=undefined; toast('Vidéo supprimée'); }
+  else if(ed_.id && vidMeta.has(ed_.id)) vidDel(ed_.id).then(()=>{ toast('Vidéo supprimée'); renderEditor(); }).catch(()=>{});
+  vrClose(); renderEditor();
+}
+function vrClose(){
+  if(!vr) return;
+  clearInterval(vr.tick);
+  if(vr.mr){ vr.mr.onstop=null; try{ vr.mr.stop(); }catch(_){} vr.mr=null; }
+  vrCamOff(); vrReviewOff();
+  vr.el.remove(); vr=null;
+}
+$('ed-video').onclick=vrOpen;
+document.addEventListener('keydown',e=>{ if(vr && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(vr.mr) vrStop(); else vrClose(); } }, true);
+
 /* ---------- exporter / importer ---------- */
 $('export-btn').onclick=async()=>{
   const data={app:'Randomuse', format:1, exportedAt:new Date().toISOString(),
@@ -4708,6 +4943,8 @@ function renderEditor(){
   const sel=ed_.sel!=null;
   { const u=$('ed-undo'), l=sel?'Supprimer la note sélectionnée':'Effacer la dernière note'; u.setAttribute('aria-label',l); u.title=l; }   // v260 : bouton-icône
   $('ed-desel').hidden=!sel;
+  { const v=$('ed-video'), has=ed_.video instanceof Blob || (!!ed_.id && vidMeta.has(ed_.id));
+    v.classList.toggle('has',has); const t=has?'Voir ou refaire la vidéo du lick':'Filmer le lick'; v.setAttribute('aria-label',t); v.title=t; }
   $('ed-rest').textContent=sel?'Changer en silence':'Silence';
   $('ed-hint').textContent=ed_.chord
     ? 'Accord activé : chaque touche s\'ajoute à '+(sel?'la note sélectionnée':'la dernière note')+' (une touche déjà dans l\'accord l\'en retire). Désactive « Accord » pour écrire la note suivante.'
@@ -4742,8 +4979,9 @@ async function saveEditor(){
   const l=edLick();   // v309 (demande de l'utilisateur) : plus de silences ajoutés pour compléter la portée
   $('ed-save').disabled=true;
   try{
-    const wasNew=!ed_.id;
+    const wasNew=!ed_.id, vid=ed_.video instanceof Blob? {blob:ed_.video, w:ed_.videoW||0, h:ed_.videoH||0} : null;
     const id=await saveLick(ed_.id,l);
+    if(vid){ try{ await vidPut(id, vid); }catch(_){ toast('La vidéo n\'a pas pu être gardée (plus de place sur le téléphone ?)'); } }
     if(wasNew && config.active){ config.active=[...new Set(config.active.concat(id))]; saveConfig(); }
     toast(wasNew?'Lick enregistré et ajouté à la rotation':'Modifications enregistrées');
     resetEditor(); renderList();
