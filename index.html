@@ -1441,7 +1441,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 311</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 312</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4030,9 +4030,11 @@ async function micStart(owner){
     }
   }
   st.textContent='';
+  // pitchfinder (YIN) : chargé au 1er usage ; sans réseau on n'attend pas plus de 2,5 s (l'ancien YIN prend le relais)
+  await Promise.race([pfInit(), new Promise(r=>setTimeout(r,2500))]);
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-    const src=ac.createMediaStreamSource(stream), an=ac.createAnalyser(); an.fftSize=2048; src.connect(an);
+    const src=ac.createMediaStreamSource(stream), an=ac.createAnalyser(); an.fftSize=8192; src.connect(an);
     mic={owner, stream, src, an, buf:new Float32Array(an.fftSize), cur:null, stable:0, silent:0, armed:true, last:null, muteUntil:0, raf:0};
     chkFr=1;
     if(owner==='play'){ await micTap(); if(!mic) return; chk.on=true; chkReset(); }
@@ -4078,10 +4080,45 @@ function yinCore(buf, sr, W, fmin){
 /* le son est d'abord réduit de moitié (1 échantillon sur 2, après une moyenne) : 4 fois moins de calcul,
    la précision reste largement suffisante (au centième de demi-ton) */
 let yinHalf=null;
+/* v312 : la hauteur est mesurée par la bibliothèque pitchfinder (algorithme YIN), chargée depuis jsdelivr au 1er usage du micro.
+   Sans réseau (bibliothèque non chargée), l'ancien YIN maison (yinOwn) prend le relais.
+   pitchfinder analyse le DÉBUT du tampon qu'on lui donne (2^k+1 échantillons → 2^k analysés) : on lui passe les 2050 derniers
+   échantillons réduits de moitié (1025 à sr/2) = les 43 ms les plus récentes, notes jusqu'à ~47 Hz. */
+let pfMake=null, pfLoad=null, pfDet=null, pfDet4=null, pfSr=0, pfBuf=null;
+function pfInit(){
+  if(pfMake) return Promise.resolve();
+  if(!pfLoad) pfLoad=import('https://cdn.jsdelivr.net/npm/pitchfinder@2.3.4/+esm')
+    .then(m=>{ pfMake=m.YIN||(m.default&&m.default.YIN)||null; })
+    .catch(()=>{ pfLoad=null; });
+  return pfLoad;
+}
+/* sons trop faibles ignorés : seuil = 3 × le bruit de fond mesuré (entre 0,015 et 0,06).
+   Le bruit de fond descend vite quand c'est calme et ne remonte que très lentement (une note chantée ne le fait pas monter) */
+let micFloor=0.006;
+function micGate(rms){
+  if(rms<micFloor) micFloor+=(rms-micFloor)*0.1; else micFloor+=(rms-micFloor)*0.0005;
+  return Math.min(0.06, Math.max(0.015, micFloor*3));
+}
 function yin(buf, sr){
   const W=1024;
   let rms=0; for(let i=buf.length-W;i<buf.length;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/W); micRms=rms;
-  if(rms<0.012) return -1;
+  if(rms<micGate(rms)) return -1;
+  if(pfMake && buf.length>=4100){
+    if(!pfDet || pfSr!==sr){ pfDet=pfMake({sampleRate:sr/2, threshold:0.1, probabilityThreshold:0.1}); pfDet4=pfMake({sampleRate:sr/4, threshold:0.1, probabilityThreshold:0.1}); pfSr=sr; }
+    if(!pfBuf) pfBuf=new Float32Array(1025);
+    // volume ramené à 1 : pitchfinder remplace la 1re valeur de sa courbe par 1, ce qui le trompe sur les sons doux et graves
+    const norm=()=>{ let s=0; for(let i=0;i<1025;i++) s+=pfBuf[i]*pfBuf[i]; const k=1/(Math.sqrt(s/1025)||1); for(let i=0;i<1025;i++) pfBuf[i]*=k; };
+    let off=buf.length-2050; for(let i=0;i<1025;i++) pfBuf[i]=(buf[off+2*i]+buf[off+2*i+1])*0.5;
+    norm(); let f=pfDet(pfBuf);
+    if(!f || f>=1600){ // notes graves (voix de basse) : 2e essai sur une fenêtre 2 fois plus longue (son réduit au quart)
+      off=buf.length-4100; for(let i=0;i<1025;i++){ const j=off+4*i; pfBuf[i]=(buf[j]+buf[j+1]+buf[j+2]+buf[j+3])*0.25; }
+      norm(); f=pfDet4(pfBuf); if(f && f>200) f=null;
+    }
+    return (f && f>55 && f<1600)? f : -1;
+  }
+  return yinOwn(buf, sr);
+}
+function yinOwn(buf, sr){
   const n=buf.length>>1; if(!yinHalf||yinHalf.length!==n) yinHalf=new Float32Array(n);
   const off=buf.length-2*n; for(let i=0;i<n;i++) yinHalf[i]=(buf[off+2*i]+buf[off+2*i+1])*0.5;
   const h=sr/2;
@@ -4105,7 +4142,7 @@ async function micTap(){
     if(!mic) return false;
     const node=new AudioWorkletNode(ac,'rm-tap'), g=ac.createGain(); g.gain.value=0;
     mic.src.connect(node); node.connect(g); g.connect(ac.destination);
-    mic.tap=node; mic.tapG=g; mic.ring=new Float32Array(2048);
+    mic.tap=node; mic.tapG=g; mic.ring=new Float32Array(8192);
     node.port.onmessage=e=>tapIn(e.data);
     chkFr=(1000/60)/(384/ac.sampleRate*1000);
     return true;
@@ -4199,6 +4236,7 @@ function chkReset(){
   chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
   chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
+  chk.nt=null; chk.silT=null; chk.skipP=null;
   chkPaint(); chkMsg();
 }
 /* coloriage du déchiffrage : une copie colorée de la note est posée par-dessus, découverte de gauche à droite
@@ -4308,7 +4346,8 @@ function chkWant(k){ return chk.rel && chk.pos>0 ? chk.ref+(chk.exp[k].midi-chk.
 function chkNear(m,k){
   const t=chk.exp[k]; let best={dist:Infinity, dm:0};
   for(const dm of t.xd){
-    const d=!chk.rel? pcDist(m,mod(t.pc+dm,12)) : chk.pos===0? (k===0?0:Infinity) : Math.abs(m-(chkWant(k)+dm));
+    // v312 : octave ignorée aussi en mode courbe (seul l'écart ramené dans l'octave compte)
+    const d=!chk.rel? pcDist(m,mod(t.pc+dm,12)) : chk.pos===0? (k===0?0:Infinity) : pcDist(m,mod(chkWant(k)+dm,12));
     if(d<best.dist) best={dist:d, dm};
   }
   return best;
@@ -4331,7 +4370,8 @@ const CHK_WRONG_FAST=3;
 function chkError(wp, why){
   const t=chk.exp[chk.pos], r=Math.round(wp);
   chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chk.att=new Set(); chkPaint();
-  const what=why? why : chk.rel? 'tu as chanté '+ivName(Math.round(wp-chk.ref))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
+  const wiv=chk.rel&&chk.pos>0? t.midi-chk.exp[chk.pos-1].midi : 0, siv=wiv+(mod(wp-(chk.ref||0)-wiv+6,12)-6); // écart chanté, ramené près de l'écart écrit
+  const what=why? why : chk.rel? 'tu as chanté '+ivName(Math.round(siv))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
     : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name;
   const msg='Raté : '+what+' · on reprend au début';
   chkMsg(msg,'bad'); shakeSheet();
@@ -4339,8 +4379,8 @@ function chkError(wp, why){
   clearTimeout(chk.timer);
   chk.timer=setTimeout(()=>{
     if(!chk.on) return;
-    const held=chk.sil<chkN(CHK_SIL); chkReset();
-    if(held) chk.lock=r; // la note fausse encore tenue ne compte pas comme une nouvelle tentative : il faut la quitter
+    const held=chk.sil<chkN(CHK_SIL) || performance.now()-(chk.sndT||0)<NT_SIL; chkReset();
+    if(held){ chk.lock=r; chk.skipP=r; } // la note fausse encore tenue ne compte pas comme une nouvelle tentative : il faut la quitter
     chkMsg(msg,'bad');
   }, 600);
 }
@@ -4395,71 +4435,74 @@ function chkRelease(n){
   else if(chk.pos>0){ const base=chk.ref+(t.midi-chk.exp[chk.pos-1].midi); miss=t.xd.filter(dm=>!got.includes(base+dm)).map(dm=>chkName(base+dm)); }
   chkError(n, 'accord incomplet'+(miss.length? ' (il manquait '+miss.join(', ')+')' : ''));
 }
+/* v312 : déchiffrage au micro par NOTES ENTIÈRES
+   - les sons trop faibles (bruit de fond) sont déjà écartés par yin() (seuil de volume adaptatif)
+   - une note = un son continu à peu près à la même hauteur ; elle se termine par un silence (NT_SIL ms),
+     un changement de hauteur tenu NT_MOVE_MS ms, ou une nouvelle attaque (le volume remonte d'un coup : notes répétées)
+   - le DÉBUT de chaque note (attaque, glissade) est ignoré : 30 % de sa durée, entre NT_ATT_MIN et NT_ATT_MAX ms
+   - hauteur retenue = MOYENNE de tout le reste de la note, octave ignorée (chaque mesure est ramenée dans l'octave de la note)
+   - la note est jugée quand elle se termine, ou quand elle est tenue NT_HOLD ms (sans attendre qu'on la lâche) ;
+     un bout de son trop court (moins de NT_MIN ms après l'attaque) ne compte pas */
+const NT_ATT_MIN=60, NT_ATT_MAX=120, NT_MIN=40, NT_HOLD=600, NT_SIL=70, NT_MOVE=0.8, NT_MOVE_MS=45;
+function ntStart(t, mf){ chk.nt={t0:t, t1:t, ref:mf, fr:[{t, v:mf}], dev:[], judged:false}; }
+function ntPush(n, t, v){ n.fr.push({t, v}); n.t1=t; }
+// moyenne de la note après son attaque (attack = durée ignorée, sinon calculée sur la durée actuelle) ; null si trop peu de son
+function ntMean(n, attack){
+  const A=attack!=null? attack : Math.min(NT_ATT_MAX, Math.max(NT_ATT_MIN, (n.t1-n.t0)*0.3)), from=n.t0+A;
+  if(n.t1-from<NT_MIN) return null;
+  let s=0, c=0; for(const x of n.fr) if(x.t>=from){ s+=x.v; c++; }
+  return c? s/c : null;
+}
+function ntEnd(){
+  const n=chk.nt; chk.nt=null;
+  if(!n || n.judged) return;
+  const m=ntMean(n); if(m!=null) chkJudge(m);
+}
+function chkJudge(m){
+  if(!chk.on || chk.done || !chk.exp.length) return;
+  if(chkDist(m,chk.pos)>CHK_TOL){ chkError(m); return; }
+  chkAccept(m, false); chkPaint();
+  if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
+}
 function chkFrame(mf, rms){
+  const now=performance.now();
+  if(mf!==null) chk.sndT=now;
   chk.env.push(rms||0); if(chk.env.length>chkN(8)) chk.env.shift();
-  // une note fausse bien posée puis coupée (jeu rapide détaché) compte aussi comme une faute
-  if(mf===null && chk.sil+1>=chkN(CHK_SIL) && chk.wrong!==null && chk.wn>=chkN(CHK_WRONG_FAST) && chk.on && !chk.done && !playing && chk.exp.length){ chk.sil++; chkError(chk.wrong); return; }
-  if(mf===null){ if(++chk.sil>=chkN(CHK_SIL)){
-      // la note tenue s'est coupée : on s'en souvient un moment, au cas où ce n'était qu'un creux du son
-      if(chk.lock!==null) chk.prev={p:chk.lock, bad:chk.lockBad, t:performance.now()};
-      chk.lock=null; chk.hist=[]; chk.wrong=null; chk.wn=0; }
-    return; }
-  chk.sil=0;
-  if(!chk.on || chk.done || !chk.exp.length || playing) return; // pendant que l'appli joue, on n'écoute pas le haut-parleur
-  // attaque nette (le volume remonte d'un coup) = nouvelle note, même à la même hauteur : notes répétées jouées vite
-  // (pas de « chk.prev » ici : une vraie nouvelle attaque est une nouvelle note, rejouer la même note par erreur doit compter)
-  if(chk.lock!==null && chk.lockAge>=chkN(3) && rms>0.03 && chk.env.length>chkN(3) && rms>3*Math.min(...chk.env.slice(-chkN(3)-1,-1))){
-    chk.prev=null; chk.lock=null; chk.hist=[]; chk.wrong=null; chk.wn=0;
+  chk.sil=mf===null? chk.sil+1 : 0;
+  // pendant que l'appli joue, on n'écoute pas le haut-parleur
+  if(!chk.on || chk.done || !chk.exp.length || playing){ chk.nt=null; return; }
+  // après une faute, la note fausse encore tenue ne compte pas : il faut la quitter (silence ou autre hauteur)
+  if(chk.skipP!=null){
+    if(mf===null){ if(now-(chk.sndT||0)>=NT_SIL) chk.skipP=null; return; }
+    if(pcDist(mf,mod(chk.skipP,12))<=NT_MOVE) return;
+    chk.skipP=null;
   }
-  if(chk.lock!==null) chk.lockAge++;
-  chk.hist.push(mf); if(chk.hist.length>chkH()) chk.hist.shift();
-  // note jouée très vite : une mesure juste RÉCENTE (moins de 6 mesures) prouve qu'elle est passée
-  if(chk.seen>0) chk.seen++;
-  if(chk.seen>chkN(7)) chk.seen=0;
-  if(chk.lock===null && !(chk.rel && chk.pos===0) && chkDist(mf,chk.pos)<=CHK_TOL) chk.seen=1;
-  // réponse rapide : dès 2 mesures d'affilée à la même hauteur (sans attendre la 3e), la note est jugée
-  const H=chkH(), hl=chk.hist.length;
-  if(hl<chkQ()) return;
-  let med;
-  if(hl<H){ if(Math.max(...chk.hist)-Math.min(...chk.hist)>0.5) return; med=chk.hist.reduce((a,b)=>a+b,0)/hl; }
-  else med=[...chk.hist].sort((a,b)=>a-b)[H>>1];
-  const t=chk.exp[chk.pos];
-  const want=chkWant(chk.pos);
-  const dist=chkDist(med,chk.pos);
-  if(chk.lock!==null){
-    // après une erreur, revenir pile sur la bonne note suffit (pas besoin de s'arrêter)
-    const fix=chk.lockBad && dist<=0.45;
-    if(!fix && chkSame(med,chk.lock,dist)){ // l'utilisateur tient encore sa note
-      if(chk.rel && !chk.lockBad) chk.ref+=(med-chk.ref)*0.15; // la référence suit la hauteur où la note s'est posée
-      return;
-    }
-    chk.lock=null; chk.wrong=null; chk.wn=0;
-  }
-  // 1re note en mode courbe : on attend qu'elle soit posée (pas pendant la glissade d'attaque)
-  if(chk.rel && chk.pos===0 && Math.max(...chk.hist)-Math.min(...chk.hist)>0.5) return;
-  // jeu rapide : la note attendue est passée trop vite pour être validée, et on est déjà sur la suivante → on valide les deux
-  const skip=dist>CHK_TOL && chk.seen>0 && chk.pos+1<chk.exp.length && chkDist(med,chk.pos+1)<=CHK_TOL;
-  if(skip) chkAccept(med, true);
-  if(skip || dist<=CHK_TOL){
-    chkAccept(med, false);
-  } else {
-    // le son revient juste après une coupure, sur la note qu'on tenait : ce n'est pas une nouvelle note
-    if(chk.prev && performance.now()-chk.prev.t<CHK_PREV_MS && chkSame(med,chk.prev.p,dist)){
-      chk.lock=chk.prev.p; chk.lockBad=chk.prev.bad; chk.prev=null; chk.wrong=null; chk.wn=0; return;
-    }
-    // note fausse : comptée si elle est tenue CHK_WRONG mesures, OU si elle a été posée (CHK_WRONG_FAST mesures)
-    // puis quittée pour autre chose que la bonne note (jeu rapide) ; glisser vers la bonne note n'est pas une faute
-    if(chk.wrong!==null && Math.abs(med-chk.wrong)<=0.5){ chk.wn++; }
-    else {
-      const pw=chk.wrong, pn=chk.wn; chk.wrong=med; chk.wn=1;
-      if(pw!==null && pn>=chkN(CHK_WRONG_FAST)){ chkError(pw); return; }
-    }
-    if(chk.wn>=chkN(CHK_WRONG)) chkError(chk.wrong);
+  const n=chk.nt;
+  if(mf===null){
+    if(n){ if(chk.silT==null) chk.silT=now; else if(now-chk.silT>=NT_SIL) ntEnd(); }
     return;
   }
-  chkPaint();
-  if(chk.pos<chk.exp.length){ chkMsg(); return; }
-  chkFinish();
+  chk.silT=null;
+  if(!n){ ntStart(now, mf); return; }
+  // nouvelle attaque nette (le volume remonte d'un coup) = nouvelle note, même à la même hauteur
+  if(now-n.t0>NT_ATT_MIN+NT_MIN && rms>0.03 && chk.env.length>chkN(3) && rms>3*Math.min(...chk.env.slice(-chkN(3)-1,-1))){
+    ntEnd(); ntStart(now, mf); return;
+  }
+  const v=n.ref+(mod(mf-n.ref+6,12)-6);          // ramenée dans l'octave de la note
+  const base=ntMean(n, NT_ATT_MIN); if(base!=null) n.ref=base;  // la référence suit la hauteur posée
+  if(Math.abs(v-n.ref)>NT_MOVE){
+    // changement de hauteur : il doit durer NT_MOVE_MS ms (un vibrato ou un accroc isolé ne coupe pas la note)
+    n.dev.push({t:now, v:mf});
+    if(now-n.dev[0].t>=NT_MOVE_MS){
+      const d=n.dev; ntEnd(); ntStart(d[0].t, d[0].v);
+      for(let i=1;i<d.length;i++) ntPush(chk.nt, d[i].t, chk.nt.ref+(mod(d[i].v-chk.nt.ref+6,12)-6));
+    }
+    return;
+  }
+  n.dev=[];
+  ntPush(n, now, v);
+  // note tenue longtemps : on la juge sans attendre qu'elle se termine (moyenne de tout ce qui suit l'attaque)
+  if(!n.judged && now-n.t0>=NT_HOLD){ const m=ntMean(n); if(m!=null){ n.judged=true; chkJudge(m); } }
 }
 function chkFinish(){
   chk.done=true;
