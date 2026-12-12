@@ -1487,7 +1487,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 319</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 320</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4648,8 +4648,18 @@ function chkFrame(mf, rms){
     ntEnd(); ntStart(now, mf); return;
   }
   const v=n.ref+(mod(mf-n.ref+6,12)-6);          // ramenée dans l'octave de la note
-  const base=ntMean(n, NT_ATT_MIN); if(base!=null) n.ref=base;  // la référence suit la hauteur posée
-  if(Math.abs(v-n.ref)>NT_MOVE){
+  const base=ntMean(n, NT_ATT_MIN);
+  // v320 : note qui vient de commencer = la voix arrive encore (glissade) : la référence SUIT le son, pas de coupure.
+  // Avant, la 1re mesure de la glissade servait de référence → la note posée était prise pour un nouveau changement,
+  // coupée en deux, et le 2e morceau comparé à la note suivante = « Raté » sur des notes justes jouées liées.
+  if(base==null){ n.ref=v; n.dev=[]; ntPush(n, now, v); return; }
+  n.ref=base;   // la référence suit la hauteur posée
+  // v320 : petit changement (seconde mineure chantée serrée) : si la note en cours est la note attendue
+  // et que le son va vers la note SUIVANTE du lick, c'est un changement de note (un vibrato, lui, n'y va pas)
+  const gap=Math.abs(v-n.ref);
+  const toNext= gap>0.3 && gap<=NT_MOVE && chk.pos+1<chk.exp.length && !(chk.rel && chk.pos===0)
+    && chkDist(n.ref,chk.pos)<=chkTol() && chkDist(mf,chk.pos+1)<chkDist(mf,chk.pos);
+  if(gap>NT_MOVE || toNext){
     // changement de hauteur : il doit durer NT_MOVE_MS ms (un vibrato ou un accroc isolé ne coupe pas la note)
     n.dev.push({t:now, v:mf});
     if(now-n.dev[0].t>=NT_MOVE_MS){
