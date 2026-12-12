@@ -1445,7 +1445,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 313</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 314</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4331,7 +4331,10 @@ function chkPaintLayer(o, hi, want, svg, bb, instant){
   o.fill=f;
   if(instant) return;
   let sec=0.35; try{ const ev=events(curLick(), keyObj(state.key))[hi]; if(ev && ev.d) sec=ev.d*beat()/2; }catch(_){}
-  const D=Math.max(220, Math.min(1200, sec*1000));
+  // v314 : peu de notes = la courbe s'étale, chaque note est longue à l'écran → elle se remplit plus vite
+  // (8 notes ou plus : vitesse normale ; 2 notes : 3 fois plus vite)
+  const few=Math.min(1, Math.max(0.33, ((chk.exp&&chk.exp.length)||8)/8*1.33-0.33));
+  const D=Math.max(160, Math.min(1200, sec*1000)*few);
   if(svg._neon) chkFlash(svg, o.el, hi);
   let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
   if(reduce || !c.animate) return;
