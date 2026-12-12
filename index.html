@@ -1497,7 +1497,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 323</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 324</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1638,6 +1638,7 @@ const SEED={
   ]};
 /* v311 : anciens dossiers fournis (avant l'arborescence Mélodies) à retirer des appareils déjà installés.
    On n'enlève que les licks fournis (même nom) ; un dossier n'est supprimé que s'il est ensuite vide (ni lick, ni sous-dossier) */
+const ED_MAX=29;   // v324 : note la plus haute de l'éditeur, en demi-tons depuis Do4 (29 = fa au-dessus de la portée en clé de sol)
 const SEED_OLD={ folders:[['licks mineur 7',null],['2-5-1 majeur',null],['2-5-1 mineur',null],['Gammes majeures','Gammes'],['Gammes mineures','Gammes']],
   licks:{'licks mineur 7':['1','2','3','4'], 'Gammes majeures':['Do','Sol','Ré','La','Mi','Si','Fa♯','Ré♭','La♭','Mi♭','Si♭','Fa'].map(x=>x+' majeur')} };
 
@@ -3837,10 +3838,10 @@ function buildEditor(){
     r.onchange=q.onchange=renderEdScore;
     s.append(r,q); cs.appendChild(s);
   });
-  // clavier G3 → C6 (demi-tons -5 à 24 depuis Do4)
-  const kb=$('ed-kb'); const whites=[]; for(let s=-5;s<=24;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
+  // clavier G3 → F6 (demi-tons -5 à ED_MAX depuis Do4) ; v324 : jusqu'au fa au-dessus de la portée (avant : do6)
+  const kb=$('ed-kb'); const whites=[]; for(let s=-5;s<=ED_MAX;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
   const w=100/whites.length, bw=w*0.62;
-  for(let s=-5;s<=24;s++){
+  for(let s=-5;s<=ED_MAX;s++){
     const el=document.createElement('div'); const pc=mod(s,12);
     const isW=[0,2,4,5,7,9,11].includes(pc);
     if(isW){ const i=whites.indexOf(s); el.className='wk'+(pc===0?' c':''); el.style.left=(i*w)+'%'; el.style.width=w+'%'; el.textContent=pc===0?'Do'+(Math.floor(s/12)+4):''; }
@@ -3876,7 +3877,7 @@ function buildEditor(){
     else if(e.key==='ArrowLeft'){ e.preventDefault(); ed_.sel=Math.max(0,ed_.sel-1); renderEditor(); }
     else if(e.key==='ArrowRight'){ e.preventDefault(); ed_.sel=Math.min(ed_.notes.length-1,ed_.sel+1); renderEditor(); }
     else if((e.key==='ArrowUp'||e.key==='ArrowDown') && x.s!==null){
-      e.preventDefault(); const s=Math.max(-5,Math.min(24,x.s+(e.key==='ArrowUp'?1:-1))); setPitch(s); }
+      e.preventDefault(); const s=Math.max(-5,Math.min(ED_MAX,x.s+(e.key==='ArrowUp'?1:-1))); setPitch(s); }
   });
   $('ed-listen').onclick=listenEditor;
   $('ed-save').onclick=saveEditor;
@@ -4032,7 +4033,7 @@ function onMidi(e){
   // v248 : sur les autres pages (et dans Mes licks sans l'éditeur), le clavier sonne aussi
   if(state.view!=='licks'||$('editor-sec').hidden){ ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); return; }
   const s=note-60;
-  if(s<-5||s>24){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le do deux octaves au-dessus.'); return; }
+  if(s<-5||s>ED_MAX){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le fa au-dessus de la portée.'); return; }
   // touches jouées ensemble : elles forment un accord sur la note qu'on vient d'écrire
   const ci=chordTarget();
   if(together && !ed_.chord && ci>=0){ chordToggle(ci, s, true, true); ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); }
@@ -4285,7 +4286,7 @@ function micLoop(){
 }
 function micCommit(m){
   if($('editor-sec').hidden) return;
-  let s=m-60+micOct; while(s<-5) s+=12; while(s>24) s-=12;
+  let s=m-60+micOct; while(s<-5) s+=12; while(s>ED_MAX) s-=12;
   addNote(s, true);
   const k=$('ed-kb').children[s+5]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),200); }
 }
@@ -5137,7 +5138,7 @@ function renderEdScore(){
   drawScore($('ed-score'), edLick(), 'C', {sel:ed_.sel, onDown:startDrag});
 }
 /* glisser une note vers le haut ou le bas : elle suit les lignes et interlignes de la portée */
-const WHITE=[-5,-3,-1,0,2,4,5,7,9,11,12,14,16,17,19,21,23,24];
+const WHITE=[-5,-3,-1,0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29];
 let drag=null;
 function startDrag(i,e){
   e.preventDefault();
