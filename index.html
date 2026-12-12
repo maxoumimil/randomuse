@@ -1487,7 +1487,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 320</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 321</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4591,7 +4591,7 @@ function chkRelease(n){
    encore 40 ms après → les notes rapides étaient perdues, puis la suivante comptée fausse).
    Une note JUSTE est acceptée même très courte ; une note est déclarée FAUSSE seulement si elle a été vraiment posée :
    au moins NT_WRONG ms de son stable (écart-type ≤ NT_SD) — une glissade ou un passage entre deux notes n'est pas une faute. */
-const NT_ATT_MIN=20, NT_ATT_MAX=120, NT_MIN=40, NT_HOLD=600, NT_SIL=70, NT_MOVE=0.8, NT_MOVE_MS=45, NT_WRONG=70, NT_SD=0.4;   // v318 : 70 ms (début ET fin de note ignorés)
+const NT_ATT_MIN=20, NT_ATT_MAX=120, NT_MIN=40, NT_HOLD=600, NT_SIL=70, NT_MOVE=0.8, NT_MOVE_MS=45, NT_WRONG=70, NT_SD=0.4, NT_FAST_ATT=40, NT_FAST=50;   // v318 : 70 ms (début ET fin de note ignorés)
 function ntStart(t, mf){ chk.nt={t0:t, t1:t, ref:mf, fr:[{t, v:mf}], dev:[], judged:false}; }
 function ntPush(n, t, v){ n.fr.push({t, v}); n.t1=t; }
 // moyenne de la note après son attaque (attack = durée ignorée, sinon calculée sur la durée actuelle) ; null si trop peu de son
@@ -4657,8 +4657,17 @@ function chkFrame(mf, rms){
   // v320 : petit changement (seconde mineure chantée serrée) : si la note en cours est la note attendue
   // et que le son va vers la note SUIVANTE du lick, c'est un changement de note (un vibrato, lui, n'y va pas)
   const gap=Math.abs(v-n.ref);
-  const toNext= gap>0.3 && gap<=NT_MOVE && chk.pos+1<chk.exp.length && !(chk.rel && chk.pos===0)
-    && chkDist(n.ref,chk.pos)<=chkTol() && chkDist(mf,chk.pos+1)<chkDist(mf,chk.pos);
+  let toNext=false;
+  if(gap>0.3 && gap<=NT_MOVE){
+    // note déjà validée (v321 : validation rapide) : chk.pos est déjà la note suivante
+    if(n.judged && chk.pos>0 && chk.pos<chk.exp.length){
+      // plus proche de la note suivante que de la note qui vient d'être validée (là où elle « devait » être)
+      const curD=chk.rel? Math.abs(mod(mf-chk.ref+6,12)-6) : pcDist(mf, chk.exp[chk.pos-1].pc);
+      toNext= chkDist(mf,chk.pos)<=chkTol() && chkDist(mf,chk.pos)<curD;
+    }
+    else toNext= chk.pos+1<chk.exp.length && !(chk.rel && chk.pos===0)
+      && chkDist(n.ref,chk.pos)<=chkTol() && chkDist(mf,chk.pos+1)<chkDist(mf,chk.pos);
+  }
   if(gap>NT_MOVE || toNext){
     // changement de hauteur : il doit durer NT_MOVE_MS ms (un vibrato ou un accroc isolé ne coupe pas la note)
     n.dev.push({t:now, v:mf});
@@ -4670,6 +4679,13 @@ function chkFrame(mf, rms){
   }
   n.dev=[];
   ntPush(n, now, v);
+  // v321 (« trop lent ») : VALIDATION RAPIDE d'une note juste — dès que la voix est posée (après NT_FAST_ATT ms d'attaque,
+  // NT_FAST ms de son stable, bien sur la note attendue), sans attendre la fin de la note. Une note fausse, elle,
+  // est toujours jugée à la fin de la note (ou tenue NT_HOLD ms), pour ne pas compter les glissades comme fautes.
+  if(!n.judged && n.t1-n.t0>=NT_FAST_ATT+NT_FAST){
+    const s=ntStats(n, NT_FAST_ATT);
+    if(s && s.span>=NT_FAST && s.sd<=0.35 && chkDist(s.m,chk.pos)<=chkTol()*0.85){ n.judged=true; chkJudge(s.m); return; }
+  }
   // note tenue longtemps : on la juge sans attendre qu'elle se termine (moyenne de tout ce qui suit l'attaque)
   if(!n.judged && now-n.t0>=NT_HOLD){ const m=ntMean(n); if(m!=null){ n.judged=true; chkJudge(m); } }
 }
