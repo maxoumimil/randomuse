@@ -669,6 +669,10 @@ body[data-view="play"] .bg-fx{opacity:1}
 .clayer .cl-fx, .cwrap>.cl-fx{position:absolute; left:0; top:0; width:0; height:0; z-index:-1}
 .cwrap>.cl-fx{z-index:0}
 .cwrap>svg{position:relative}   /* v308 : le halo d'une note chantée reste derrière le trait */
+/* v313 : note chantée juste sur la courbe = petit calque découvert par transform (voir chkPaintLayer) */
+.cwrap>.ck-c{position:absolute; top:-30px; bottom:-30px; overflow:hidden; pointer-events:none; z-index:1; will-change:transform}
+.cwrap>.ck-c>.ck-i{position:absolute; top:30px; will-change:transform}
+.cwrap>.ck-c .ck-svg{position:absolute; left:0; top:0; overflow:visible; display:block}
 .score-wrap:has(.curve-svg.neon){overflow:visible}   /* le halo d'une note tout en haut / en bas n'est pas coupé net */
 .clayer .cl-flash, .cwrap>.cl-fx .cl-flash{position:absolute; left:-40px; top:-40px; width:80px; height:80px; border-radius:50%; opacity:0; will-change:transform,opacity; pointer-events:none;
   background:radial-gradient(circle closest-side, color-mix(in srgb, var(--c,#fff) 95%, transparent) 0, color-mix(in srgb, var(--c,#fff) 50%, transparent) 38%, color-mix(in srgb, var(--c,#fff) 14%, transparent) 70%, transparent 100%)}
@@ -1441,7 +1445,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 312</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 313</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4253,6 +4257,7 @@ function chkPaint(instant){
     if(!want || !o.el.isConnected) return;
     const svg=o.el.ownerSVGElement; if(!svg) return;
     let bb; try{ bb=o.el.getBBox(); }catch(_){ return; }
+    if(o.el.classList.contains('cseg') && svg.parentNode && svg.parentNode.classList.contains('cwrap')){ chkPaintLayer(o, hi, want, svg, bb, instant); return; }
     const NS='http://www.w3.org/2000/svg', pad=o.el.classList.contains('cseg')? 22 : 8, id='chkclip'+(++chkClipN);   // courbe : marge pour le halo
     const clip=document.createElementNS(NS,'clipPath'); clip.setAttribute('id',id);
     const r=document.createElementNS(NS,'rect'), x0=bb.x-pad, w=bb.width+2*pad;
@@ -4286,6 +4291,55 @@ function chkPaint(instant){
     const step=now=>{ const t=Math.min(1,(now-t0)/D), e=seg? t : 1-Math.pow(1-t,3); r.setAttribute('width',(w*e).toFixed(2)); if(t<1) f.raf=requestAnimationFrame(step); };
     f.raf=requestAnimationFrame(step);
   });
+}
+/* v313 : remplissage d'une note de la COURBE au déchiffrage, fluide à 60 images/s même quand le micro occupe le processeur.
+   La note colorée (avec son halo) est dessinée UNE fois dans un petit svg posé sur la courbe (dans la même boîte .cwrap),
+   puis découverte de gauche à droite par deux boîtes imbriquées qui glissent en sens inverse (translate3d) :
+   l'animation (WAAPI, linéaire) est jouée par la carte graphique, sans redessiner le halo à chaque image. */
+function chkPaintLayer(o, hi, want, svg, bb, instant){
+  const NS='http://www.w3.org/2000/svg', wrap=svg.parentNode;
+  const [cw,ch]=clSize(svg), vb=svg.viewBox&&svg.viewBox.baseVal;
+  const sx=vb&&vb.width? cw/vb.width : 1, sy=vb&&vb.height? ch/vb.height : sx, vx=vb? vb.x : 0, vy=vb? vb.y : 0;
+  const pad=22, x0=(bb.x-pad-vx)*sx, w=(bb.width+2*pad)*sx;
+  // le petit svg : même taille et même cadrage que la courbe, avec seulement la note colorée
+  const s2=document.createElementNS(NS,'svg');
+  s2.setAttribute('width',cw); s2.setAttribute('height',ch);
+  if(vb && vb.width) s2.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.width+' '+vb.height);
+  s2.setAttribute('class','ck-svg');
+  let clone;
+  if(svg._neon){
+    if(!svg._gid){ const g0=svg.querySelector('#cgrad'); if(g0){ const g=g0.cloneNode(true); svg._gid='cgk'+(++chkClipN); g.setAttribute('id',svg._gid); g0.parentNode.appendChild(g); } }
+    clone=document.createElementNS(NS,'g'); clone.setAttribute('class','cseg-n '+want);
+    const d=o.el.getAttribute('d'), c=document.createElementNS(NS,'path'), wl=document.createElementNS(NS,'path');
+    c.setAttribute('d',d); c.setAttribute('class','cn-c'); c.style.stroke=svg._gid? 'url(#'+svg._gid+')' : '#B77BFF';
+    wl.setAttribute('d',d); wl.setAttribute('class','cn-w');
+    clone.append(c,wl);
+  } else {
+    clone=o.el.cloneNode(true);
+    clone.removeAttribute('id'); clone.classList.remove('on','hov','ok','bad'); clone.classList.add(want);
+  }
+  const tr=o.el.getAttribute('transform'); if(tr) clone.setAttribute('transform',tr);
+  s2.appendChild(clone);
+  // découpe : .ck-c (fenêtre qui glisse) > .ck-i (contre-glissement : le dessin reste immobile à l'écran)
+  const c=document.createElement('div'), inner=document.createElement('div');
+  c.className='ck-c'; inner.className='ck-i'; c.setAttribute('aria-hidden','true');
+  c.style.left=x0.toFixed(2)+'px'; c.style.width=w.toFixed(2)+'px';
+  inner.style.left=(-x0).toFixed(2)+'px'; inner.style.width=cw+'px'; inner.style.height=ch+'px';
+  inner.appendChild(s2); c.appendChild(inner);
+  const L=wrap.querySelector(':scope>.clayer'); if(L) wrap.insertBefore(c, L); else wrap.appendChild(c);
+  const f={cls:want, clone:c, clip:c, raf:0, anims:[]};
+  o.fill=f;
+  if(instant) return;
+  let sec=0.35; try{ const ev=events(curLick(), keyObj(state.key))[hi]; if(ev && ev.d) sec=ev.d*beat()/2; }catch(_){}
+  const D=Math.max(220, Math.min(1200, sec*1000));
+  if(svg._neon) chkFlash(svg, o.el, hi);
+  let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
+  if(reduce || !c.animate) return;
+  const opt={duration:D, easing:'linear', fill:'backwards'};
+  f.anims=[c.animate([{transform:'translate3d('+(-w).toFixed(2)+'px,0,0)'},{transform:'translate3d(0,0,0)'}], opt),
+           inner.animate([{transform:'translate3d('+w.toFixed(2)+'px,0,0)'},{transform:'translate3d(0,0,0)'}], opt)];
+  const done=()=>{ c.style.willChange='auto'; inner.style.willChange='auto'; };
+  f.anims[0].onfinish=done;
 }
 /* v308 : halo de la lecture néon (neonFlash) quand une note chantée juste s'allume, posé au début de son palier.
    Le calque de lecture est invisible hors lecture : le halo va dans la boîte .cwrap, derrière le dessin */
