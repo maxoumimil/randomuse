@@ -1474,7 +1474,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 315</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 316</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3411,37 +3411,42 @@ function peekShow(card, l, force){
     peekEl.querySelector('.peek-title').textContent=l.name+' · '+k.label;
     // déjà ouvert (doigt glissé sur un autre lick) : on change juste le contenu, sans refaire le zoom
     const was=peekEl.classList.contains('open'); clearTimeout(peekOffT); peekEl.style.display='block';
-    // v315 : le lick a une vidéo → elle remplace la partition, avec le son
     const meta=vidMeta.get(l.id), pv=peekEl.querySelector('.peek-vid');
-    peekEl.classList.toggle('vid', !!meta); peekEl.dataset.lid=l.id;
-    if(meta){
-      const ar=(meta.w&&meta.h)? meta.w/meta.h : 16/9;
-      peekEl.style.width=Math.round(Math.min(440, innerWidth-20, (innerHeight*0.66)*ar+16))+'px';
-      pv.style.aspectRatio=String(ar);
-      vidUrl(l.id).then(u=>{
-        if(!u || peekEl.dataset.lid!==l.id || !peekEl.classList.contains('vid')) return;
-        if(pv.src!==u) pv.src=u;
-        try{ pv.currentTime=0; }catch(_){}
-        pv.muted=false; const p=pv.play(); if(p) p.catch(()=>{ pv.muted=true; pv.play().catch(()=>{}); });
-      });
-    } else {
-      peekEl.style.width='';
-      pv.pause();
-      // dessinée large (notes bien espacées) puis réduite à la taille de la bulle : notes fines qui ne se touchent pas
-      const pin=peekEl.querySelector('.peek-in'), ps=peekEl.querySelector('.peek-score');
-      pin.style.width='620px';
-      try{ drawScore(ps, l, k.id); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
-      pin.style.width='';
-      const sv=ps.querySelector('svg');
-      if(sv){ const w=+sv.getAttribute('width')||680, h=+sv.getAttribute('height')||180;
-        sv.setAttribute('viewBox','0 0 '+w+' '+h); sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; }
-    }
+    peekEl.dataset.lid=l.id;
+    // la partition est toujours dessinée et placée d'abord : c'est elle qui fixe l'endroit de la bulle
+    peekEl.classList.remove('vid'); peekEl.style.width='';
+    // dessinée large (notes bien espacées) puis réduite à la taille de la bulle : notes fines qui ne se touchent pas
+    const pin=peekEl.querySelector('.peek-in'), ps=peekEl.querySelector('.peek-score');
+    pin.style.width='620px';
+    try{ drawScore(ps, l, k.id); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
+    pin.style.width='';
+    const sv=ps.querySelector('svg');
+    if(sv){ const w=+sv.getAttribute('width')||680, h=+sv.getAttribute('height')||180;
+      sv.setAttribute('viewBox','0 0 '+w+' '+h); sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; }
     // v297 : place AU-DESSUS de la carte (le doigt ne la cache pas), sinon dessous ; jamais hors de l'écran
     const r=card.getBoundingClientRect(), pw=peekEl.offsetWidth, ph=peekEl.offsetHeight, m=10;
     let x=r.left+r.width/2-pw/2; x=Math.max(m, Math.min(x, innerWidth-pw-m));
     let y=r.top-ph-8, below=false;
     if(y<m){ const yb=r.bottom+8; if(yb+ph<=innerHeight-m || innerHeight-r.bottom>r.top){ y=yb; below=true; } }
     y=Math.max(m, Math.min(y, innerHeight-ph-m));
+    // v316 : le lick a une vidéo → elle prend la place de la partition, au MÊME endroit : même largeur, même bord
+    // (celui du côté de la carte) ; si la place manque, la vidéo rapetisse au lieu d'aller ailleurs
+    if(meta){
+      const ar=(meta.w&&meta.h)? meta.w/meta.h : 16/9, padW=pw-pin.offsetWidth, extra=ph-pin.offsetHeight;
+      const edge=below? y : y+ph, room=below? innerHeight-m-y : y+ph-m;
+      let vw=pw-padW, vh=vw/ar;
+      const maxVh=room-extra-10; if(vh>maxVh){ vh=Math.max(70,maxVh); vw=vh*ar; }
+      peekEl.classList.add('vid'); peekEl.style.width=Math.round(vw+padW)+'px'; pv.style.aspectRatio=String(ar);
+      const nw=peekEl.offsetWidth, nh=peekEl.offsetHeight;
+      x=Math.max(m, Math.min(r.left+r.width/2-nw/2, innerWidth-nw-m));
+      y=Math.max(m, Math.min(below? edge : edge-nh, innerHeight-nh-m));
+      vidUrl(l.id).then(u=>{
+        if(!u || peekEl.dataset.lid!==l.id || !peekEl.classList.contains('vid')) return;
+        if(pv.src!==u) pv.src=u;
+        try{ pv.currentTime=0; }catch(_){}
+        pv.muted=false; const p=pv.play(); if(p) p.catch(()=>{ pv.muted=true; pv.play().catch(()=>{}); });
+      });
+    } else pv.pause();
     peekEl.style.left=x+'px'; peekEl.style.top=y+'px'; peekEl.style.transformOrigin=(r.left+r.width/2-x)+'px '+(below?'0':'100%');
     if(!was){ void peekEl.offsetWidth; requestAnimationFrame(()=>peekEl.classList.add('open')); }
   },40);
