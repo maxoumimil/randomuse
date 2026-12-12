@@ -838,6 +838,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 /* v239 : carte « Thèmes » dans Réglages — 2 vignettes cliquables, la choisie est entourée */
 #view-settings>.group{gap:14px}
 .theme-opts{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.io-help{margin:0 0 4px; font-size:13px; line-height:1.45; opacity:.8}
 .theme-opt{display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px; border-radius:14px; border:2px solid var(--line);
   background:var(--surface); cursor:pointer; font-weight:700; color:var(--ink); transition:border-color .15s, box-shadow .15s}
 .theme-opt[aria-pressed="true"]{border-color:var(--green); box-shadow:0 0 0 3px var(--green-soft)}
@@ -1473,8 +1474,20 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
           </div>
         </div>
       </div>
+      <!-- v319 : sauvegarde des licks (fichier) — remis à la demande de l'utilisateur, dans Réglages -->
+      <div class="panel">
+        <div class="group">
+          <span class="label">Sauvegarde de mes licks</span>
+          <p class="io-help">Exporter crée un fichier avec tous tes licks et dossiers (sans les vidéos). Importer ajoute les licks d'un fichier exporté (ceux déjà présents ne sont pas doublés).</p>
+          <div class="chips">
+            <button class="btn small" id="export-btn">Exporter</button>
+            <button class="btn small" id="import-btn">Importer</button>
+            <input type="file" id="import-file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+      </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 318</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 319</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3006,10 +3019,13 @@ if(TOUCH){
     }
   };
   // v279 : UN doigt suffit dans la bande du haut (du haut de l'écran jusqu'au bord haut du cadre de la portée)
+  /* v319 (demande : bande plus grande) — Jouer : jusqu'au BAS de la portée (titre + portée, pas les boutons ni le cercle) ;
+     Mes licks : jusqu'au début des cartes (glisser sur les cartes tourne leurs pages) ; Communauté et Réglages : toute la page */
   let bandH=58;
   const band=()=>{
-    if(state.view==='play'){ const s=document.querySelector('#view-play .sheet'); if(s){ const t=s.getBoundingClientRect().top; if(t>20) bandH=t; } return bandH; }
-    if(state.view==='community'||state.view==='settings'){ const tp=document.querySelector('.top'); return Math.max(bandH, tp? tp.offsetHeight : 0); }
+    if(state.view==='play'){ const s=document.querySelector('#view-play .sheet'); if(s){ const b=s.getBoundingClientRect().bottom; if(b>20) bandH=b; } return bandH; }
+    if(state.view==='licks'){ const vp=$('list-vp'), r=vp && vp.getBoundingClientRect(); return (r && r.top>20)? Math.max(58, r.top) : 58; }
+    if(state.view==='community'||state.view==='settings') return Infinity;
     return bandH; };
   const nFing=g=>g&&g.one? 1 : 2, pt=e=>t2&&t2.one? {x:e.touches[0].clientX, y:e.touches[0].clientY} : mid(e);
   document.addEventListener('touchstart',e=>{
@@ -4855,9 +4871,19 @@ $('export-btn').onclick=async()=>{
     catch(e){ if(!e||e.code!=='declined') toast('L\'export n\'a pas pu être enregistré.'); }
     return;
   }
+  // v319 : téléphone → menu « Partager » (s'envoyer le fichier par mail, WhatsApp, Drive…) ; sinon téléchargement
+  let shareFailed=false;
+  if(TOUCH && navigator.canShare && typeof File!=='undefined'){
+    let file=null, ok=false;
+    try{ file=new File([text], filename, {type:'application/json'}); ok=navigator.canShare({files:[file]}); }catch(_){}
+    if(ok){
+      try{ await navigator.share({files:[file], title:'Mes licks Randomuse'}); toast('Licks exportés'); return; }
+      catch(e){ if(e && e.name==='AbortError') return; shareFailed=true; }   // partage annulé : on ne fait rien
+    }
+  }
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download=filename;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
-  toast('Licks exportés dans tes téléchargements');
+  toast(shareFailed? 'Le partage n\'a pas marché : le fichier est dans tes téléchargements' : 'Licks exportés dans tes téléchargements');
 };
 $('import-btn').onclick=()=>{ if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; } $('import-file').click(); };
 function cleanImported(l){
@@ -4877,7 +4903,7 @@ function cleanImported(l){
   notes.forEach((x,i)=>{ if(x.t && !tieOK(notes,i)) delete x.t; });
   if(checkBars(notes)) return null;
   const chords=(Array.isArray(l.chords)?l.chords:[]).filter(c=>c&&[0,4,8,12].includes(c.p)&&Number.isInteger(c.r)&&c.r>=0&&c.r<12&&QUAL[c.q]).slice(0,4).map(c=>({p:c.p,r:c.r,q:c.q}));
-  return {name:String(l.name||'Lick importé').slice(0,60), tip:String(l.tip||'').slice(0,300), notes:fillRests(notes), chords, folder:l.folder, key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null};
+  return {name:String(l.name||'Lick importé').slice(0,60), tip:String(l.tip||'').slice(0,300), notes /* v319 : pas de silences ajoutés (comme l'enregistrement depuis v309) */, chords, folder:l.folder, key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null};
 }
 $('import-file').onchange=async e=>{
   const file=e.target.files&&e.target.files[0]; e.target.value=''; if(!file) return;
