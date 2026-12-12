@@ -580,6 +580,11 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 #ed-video{position:relative}
 #ed-video .vid-dot{position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:#E5484D; box-shadow:0 0 6px #E5484D; display:none}
 #ed-video.has .vid-dot{display:block}
+/* v325 : bouton d'enregistrement en temps réel (rond rouge ; carré blanc sur fond rouge pendant l'enregistrement ; clignote pendant le décompte) */
+:root:not(#_):not(#__):not(#___) #editor-sec #ed-rec{color:#E5484D}
+:root:not(#_):not(#__):not(#___) #editor-sec #ed-rec.on{background:#E5484D; border-color:#E5484D; color:#fff; box-shadow:0 0 12px rgba(229,72,77,.55)}
+#ed-rec.count{animation:recBlink .5s ease-in-out infinite alternate}
+@keyframes recBlink{to{opacity:.45}}
 html:has(.vrec), html:has(.vrec) body{overflow:hidden}
 .vrec{position:fixed; inset:0; z-index:200; background:#000; color:#fff; display:flex; flex-direction:column; touch-action:none; font-family:var(--font-body)}
 .vr-stage{flex:1; position:relative; min-height:0; min-width:0; display:flex; align-items:center; justify-content:center; overflow:hidden}
@@ -1497,7 +1502,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 324</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 325</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1530,6 +1535,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
           <div class="dur-row">
             <div class="chips" id="ed-durs"></div>
             <div class="chips dur-tools">
+              <button class="chip dur-chip ed-ico" id="ed-rec" aria-label="Enregistrer en jouant" title="Enregistrer en jouant"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-video" aria-label="Filmer le lick" title="Filmer le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.6l5.5-3.1v9l-5.5-3.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="vid-dot"></span></button>
               <button class="chip dur-chip ed-ico" id="ed-undo" aria-label="Effacer la dernière note" title="Effacer la dernière note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9.2L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -3847,13 +3853,17 @@ function buildEditor(){
     if(isW){ const i=whites.indexOf(s); el.className='wk'+(pc===0?' c':''); el.style.left=(i*w)+'%'; el.style.width=w+'%'; el.textContent=pc===0?'Do'+(Math.floor(s/12)+4):''; }
     else { const i=whites.indexOf(s-1); el.className='bk'; el.style.left=((i+1)*w-bw/2)+'%'; el.style.width=bw+'%'; }
     el.setAttribute('role','button'); el.setAttribute('aria-label','Ajouter la note '+ROOTS[pc]+(Math.floor(s/12)+4));
-    el.addEventListener('pointerdown',e=>{ e.preventDefault(); addNote(s); el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'),150); });
+    el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'),150);
+      if(rec){ ensureAudio(); lead(60+s, ac.currentTime+0.005, 0.5, master); recOn(60+s, e.timeStamp||performance.now()); return; }   // v325 : enregistrement en temps réel
+      addNote(s); });
+    ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,e=>{ if(rec) recOff(60+s, e.timeStamp||performance.now()); }));
     kb.appendChild(el);
   }
   $('ed-rest').onclick=()=>{
     if(ed_.sel!=null){ const x=ed_.notes[ed_.sel]; x.s=null; x.g=null; edMsg(''); renderEditor(); return; }
     ed_.rest=!ed_.rest; renderEditor(); if(ed_.rest) addNote(null); };
   $('ed-chord').onclick=()=>{ ed_.chord=!ed_.chord; edMsg(''); renderEditor(); };
+  $('ed-rec').onclick=()=>{ if(!rec) recStart(); else if(!rec.go) recCancel('Enregistrement annulé.'); else recStop(); };
   $('ed-tie').onclick=tieToggle;
   $('acc-b').onclick=()=>{ ed_.acc='b'; renderEditor(); };
   $('acc-s').onclick=()=>{ ed_.acc='s'; renderEditor(); };
@@ -4017,6 +4027,7 @@ function onMidi(e){
   const [st,note,vel]=e.data; const cmd=st&0xf0;
   if(cmd===0x80||(cmd===0x90&&!vel)){
     midiHeld.delete(note);
+    if(rec) recOff(note, e.timeStamp||performance.now());
     if(state.view==='play' && mic && mic.midi && mic.owner==='play') chkRelease(note);
     return;
   }
@@ -4033,6 +4044,8 @@ function onMidi(e){
   // v248 : sur les autres pages (et dans Mes licks sans l'éditeur), le clavier sonne aussi
   if(state.view!=='licks'||$('editor-sec').hidden){ ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); return; }
   const s=note-60;
+  if(rec){ ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); recOn(note, e.timeStamp||performance.now());
+    const k=$('ed-kb').children[s+5]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),150); } return; }
   if(s<-5||s>ED_MAX){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le fa au-dessus de la portée.'); return; }
   // touches jouées ensemble : elles forment un accord sur la note qu'on vient d'écrire
   const ci=chordTarget();
@@ -4060,6 +4073,148 @@ $('midi-btn').onclick=async()=>{
     navigator.permissions.query({name:'midi'}).then(p=>{ if(p.state==='granted') go(); else if(p.state==='prompt') later(); }, later);
   }catch(_){ later(); }
 })();
+/* ---------- v325 : ENREGISTREMENT EN TEMPS RÉEL (clavier MIDI ou clavier de l'écran) ----------
+   ● → décompte d'une mesure (4 clics au tempo de l'app), puis les notes jouées s'écrivent avec leur rythme :
+   arrondi à la double croche, ou au triolet de croches, choisi temps par temps. Arrêt avec ■ (ou tout seul
+   à la fin des 2 mesures). Remplace les notes du lick en cours (pas de silences ajoutés à la fin). */
+let rec=null;
+const ICO_REC='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg>';
+const ICO_REC_STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
+function recUI(){
+  const b=$('ed-rec'); b.classList.toggle('on',!!rec); b.classList.toggle('count',!!rec&&!rec.go);
+  b.innerHTML=rec?ICO_REC_STOP:ICO_REC;
+  const t=!rec?'Enregistrer en jouant (notes et rythme, au tempo du métronome)':rec.go?'Arrêter l\'enregistrement':'Annuler l\'enregistrement';
+  b.setAttribute('aria-label',t); b.title=t;
+}
+/* instant d'un événement (horloge performance.now, ms) → heure du contexte audio ENTENDUE à cet instant (latence de sortie comprise),
+   pour comparer la touche jouée aux clics tels qu'on les entend */
+function recCtx(ms){
+  try{ const o=ac.getOutputTimestamp&&ac.getOutputTimestamp(); if(o&&o.performanceTime>0) return o.contextTime+(ms-o.performanceTime)/1000; }catch(_){}
+  return ac.currentTime-(ac.outputLatency||ac.baseLatency||0)+(ms-performance.now())/1000;
+}
+const recPos=ms=>(recCtx(ms)-rec.t0)/rec.e8;   // position en croches depuis le début de la mesure 1
+function recStart(){
+  ensureAudio(); if(metro) metroStop(); try{ stop(); }catch(_){}
+  ed_.sel=null; ed_.chord=false;
+  const sp=60/state.bpm;
+  rec={t0:ac.currentTime+0.2+4*sp, sp, e8:sp/2, ev:[], held:new Map(), go:false, n:0, cb:-1, prev:ed_.notes, iv:0};
+  rec.iv=setInterval(recTick,25); recUI(); recTick();
+}
+function recTick(){
+  if(!rec) return;
+  if(state.view!=='licks'||$('editor-sec').hidden){ recCancel(); return; }
+  const first=rec.t0-4*rec.sp, now=ac.currentTime;
+  // clics : 4 de décompte puis un par temps pendant les 2 mesures (accent sur le 1er temps)
+  while(rec.n<12 && first+rec.n*rec.sp<now+0.12){ metroClick(first+rec.n*rec.sp, rec.n%4===0); rec.n++; }
+  const b=Math.floor((now-first)/rec.sp+0.02);
+  if(b!==rec.cb && b>=0){ rec.cb=b;
+    if(b<4) edMsg('Tempo '+state.bpm+' · décompte… '+(4-b));
+    else if(b<12) edMsg('● Enregistrement · mesure '+(b<8?1:2)+', temps '+(b%4+1)+' — appuie sur ■ pour arrêter.');
+  }
+  if(!rec.go && now>=rec.t0-0.05){ rec.go=true; ed_.notes=[]; recUI(); renderEditor(); }
+  if(now>=rec.t0+8*rec.sp+0.25) recStop();   // fin des 2 mesures
+}
+function recOn(m, ms){
+  const p=recPos(ms);
+  if(p<-0.5) return;   // pendant le décompte : on n'écrit rien
+  if(m-60<-5||m-60>ED_MAX){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le fa au-dessus de la portée.'); return; }
+  const old=rec.held.get(m); if(old && old.off==null) old.off=p;
+  const e={m, on:p, off:null}; rec.ev.push(e); rec.held.set(m,e); recShow();
+}
+function recOff(m, ms){ const e=rec.held.get(m); if(!e||e.off!=null) return; rec.held.delete(m); e.off=recPos(ms); recShow(); }
+function recShow(){ if(!rec||!rec.go) return; ed_.notes=recBuild(rec.ev, Math.min(16, recPos(performance.now())), 0.07/rec.e8); renderEditor(); }
+function recEnd(){ if(rec){ clearInterval(rec.iv); } const r=rec; rec=null; recUI(); return r; }
+function recCancel(msg){ const r=recEnd(); if(!r) return; ed_.notes=r.prev; renderEditor(); edMsg(msg||''); }
+function recStop(){
+  const r=recEnd(); if(!r) return;
+  const end=Math.min(16,(recCtx(performance.now())-r.t0)/r.e8);
+  const ns=recBuild(r.ev, end, 0.07/r.e8);
+  if(!ns.some(x=>x.s!==null)){ ed_.notes=r.prev; renderEditor(); edMsg('Aucune note enregistrée. Appuie sur ● et joue après les 4 clics du décompte.'); return; }
+  ed_.notes=ns; renderEditor();
+  edMsg('Lick enregistré. Écoute-le, corrige une note si besoin (clique-la sur la partition), puis donne-lui un nom.');
+}
+/* ev : [{m (note MIDI), on, off (croches depuis le début ; off null = encore enfoncée)}], end = position de l'arrêt,
+   win = écart max (en croches) entre touches d'un même accord. Renvoie les notes de l'éditeur ({s,d,g,x?,t?}). */
+function recBuild(ev, end, win){
+  const sS=p=>Math.round(p*2)/2;                                              // grille des doubles croches
+  const sT=p=>{ const b=Math.floor(p/2)*2; return b+Math.round((p-b)*1.5)/1.5; }; // grille des triolets de croches
+  const evs=ev.filter(e=>e.on>=-0.5 && e.on<16).slice().sort((a,b)=>a.on-b.on);
+  // touches attaquées presque ensemble = accord
+  const grp=[];
+  evs.forEach(e=>{ const g=grp[grp.length-1]; if(g && e.on-g.on0<win) g.es.push(e); else grp.push({on0:e.on, es:[e]}); });
+  grp.forEach(g=>{ g.on=g.es.reduce((a,e)=>a+e.on,0)/g.es.length; g.off=Math.max(...g.es.map(e=>e.off==null?end:e.off)); });
+  // pour chaque temps : triolets si les attaques tombent nettement mieux sur la grille des triolets
+  // swing : seulement « temps + 3e croche du triolet » (long-court) → écrit en croches droites, comme en jazz
+  const tri=new Set(), sw=new Set();
+  for(let b=0;b<8;b++){
+    const ps=grp.map(g=>g.on).filter(p=>p>=2*b-0.25 && p<2*b+1.75); if(!ps.length) continue;
+    let eS=0, eT=0, mid=false, last=false;
+    ps.forEach(p=>{ eS+=Math.abs(p-sS(p)); const q=sT(p); eT+=Math.abs(p-q); const f=snap(q-2*b); if(Math.abs(f-2/3)<1e-6) mid=true; if(Math.abs(f-4/3)<1e-6) last=true; });
+    if((mid||last) && eT<eS*0.7) (mid? tri : sw).add(b);
+  }
+  const isTri=p=>tri.has(Math.floor(p/2+1e-6));
+  const Q=p=>{ p=Math.max(0,p); const b=Math.floor((p+0.25)/2);
+    if(tri.has(b)) return snap(sT(p));
+    if(sw.has(b)){ const q=sT(p), f=snap(q-2*b); return snap(Math.abs(f-4/3)<1e-6? 2*b+1 : Math.abs(f-2/3)<1e-6? 2*b+0.5 : q); }
+    return snap(sS(p)); };
+  const unit=q=>isTri(q)? 2/3 : 0.5;
+  // attaques arrondies ; deux attaques arrondies au même endroit (pas un accord) → la 2e passe à la case suivante
+  const ns=[];
+  grp.forEach(g=>{
+    let q=Q(g.on); const last=ns[ns.length-1];
+    if(last && q<=last.q+1e-6) q=snap(last.q+unit(last.q));
+    if(q>=16-1e-6) return;
+    ns.push({q, ms:g.es.map(e=>e.m), on:g.on, off:g.off});
+  });
+  // segments : notes (jusqu'au relâchement arrondi, ou jusqu'à la note suivante si l'écart fait moins d'une croche) et silences
+  const segs=[]; let pos=0;
+  ns.forEach((n,i)=>{
+    const nx=i+1<ns.length? ns[i+1].q : null;
+    let e=Math.min(16, Q(n.off));
+    if(e<=n.q+1e-6) e=Math.min(16, snap(n.q+unit(n.q)));
+    if(!isTri(n.q) && e<n.q+1) e=Math.min(16, n.q+1, nx??16);   // note courte et isolée (staccato) : au moins une croche, pas une double croche suivie de silences
+    // note tenue au moins la moitié de l'écart jusqu'à la suivante = pas de silence entre elles (jeu un peu détaché)
+    if(nx!=null && (e>nx || nx-e<1-1e-6 || (n.off-n.on)>=0.5*(ns[i+1].on-n.on))) e=nx;
+    if(n.q>pos+1e-6) segs.push({a:pos, b:n.q, ms:null});
+    segs.push({a:n.q, b:e, ms:n.ms}); pos=e;
+  });
+  // découpe en figures écrivables (liées entre elles pour une note) : pas de figure à cheval sur la barre de mesure ni sur un temps en triolets
+  const okEnd=x=>{ const b=Math.floor(x/2+1e-6); return !tri.has(b) || Math.abs(x-2*b)<1e-6; };
+  const out=[];
+  segs.forEach(sg=>{
+    const pcs=[]; let p=sg.a, guard=0;
+    while(p<sg.b-1e-6 && guard++<64){
+      const b=Math.floor(p/2+1e-6), barEnd=(Math.floor(p/8+1e-6)+1)*8, lim=Math.min(sg.b, barEnd), m8=snap(p%8);
+      let d=null;
+      if(isTri(p) && !(Math.abs(p-2*b)<1e-6 && lim>=2*b+2-1e-6)){
+        d=[4/3,2/3].find(x=>p+x<=Math.min(lim,2*b+2)+1e-6);
+      } else {
+        const al=(x,k)=>Math.abs(x/k-Math.round(x/k))<1e-6;
+        d=[8,6,4,3,2,1,0.5].find(x=>{
+          if(p+x>lim+1e-6 || !okEnd(snap(p+x))) return false;
+          // la figure ne doit pas couvrir un temps en triolets en partie
+          for(let k=Math.ceil(p/2-1e-6);k*2<p+x-1e-6;k++) if(tri.has(k) && k*2+2>p+x+1e-6) return false;
+          if(x===8||x===6) return al(m8,8);
+          if(x===4) return al(m8,4);
+          if(x===3) return al(m8,2);
+          if(x===2) return al(m8,1) && !(m8<4 && m8+2>4);
+          if(x===1) return al(m8,0.5) && (m8%2)+1<=2+1e-6;
+          return true;
+        });
+      }
+      if(d==null) d=snap(lim-p);   // ne devrait pas arriver
+      pcs.push(d); p=snap(p+d);
+    }
+    let s=null, xs=[];
+    if(sg.ms){ const u=[...new Set(sg.ms)].sort((a,b)=>a-b).slice(0,CHORD_MAX).map(m=>m-60); s=u[0]; xs=u.slice(1).map(v=>({s:v, g:gFor(v)})); }
+    pcs.forEach((d,i)=>{
+      const o={s, d, g:gFor(s)}; if(xs.length) o.x=xs.map(y=>({...y}));
+      if(s!==null && i<pcs.length-1) o.t=1;
+      out.push(o);
+    });
+  });
+  return out;
+}
 /* ---------- chant : détection de hauteur au micro (algorithme YIN) ---------- */
 const ICON_MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 // logo du déchiffrage : un œil dont la pupille est une note (tête + hampe + crochet)
