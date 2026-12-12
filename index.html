@@ -1474,7 +1474,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 317</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 318</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4301,7 +4301,7 @@ function chkReset(){
   chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
   chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
-  chk.nt=null; chk.silT=null; chk.skipP=null;
+  chk.nt=null; chk.silT=null; chk.skipP=null; chk.off=null;
   chkPaint(); chkMsg();
 }
 /* coloriage du déchiffrage : une copie colorée de la note est posée par-dessus, découverte de gauche à droite
@@ -4477,7 +4477,17 @@ function chkAccept(med, quick){
   chk.ok.add(t.i); chk.bad=-1; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.prev=null; chk.seen=0;
   if(quick){ if(chk.rel) chk.ref=want; }
   else {
-    if(chk.rel){ chk.lock=chk.pos===0? med : want+dm; chk.ref=med-dm; }
+    if(chk.rel){
+      chk.lock=chk.pos===0? med : want+dm;
+      /* v318 : la référence n'est plus la seule note précédente telle que chantée (son erreur se reportait sur
+         l'écart suivant : tierce juste mesurée « quarte »). chk.off = décalage moyen entre ce que tu chantes et ce qui
+         est écrit, mis à jour en douceur note après note (40 %) ; l'octave ne compte pas. chk.ref = où la note
+         qui vient d'être validée « aurait dû » être, d'après cette moyenne. */
+      const dev=(med-dm)-t.midi;
+      if(chk.pos===0 || chk.off==null) chk.off=dev;
+      else chk.off+=0.4*(mod(dev-chk.off+6,12)-6);
+      chk.ref=t.midi+chk.off;
+    }
     else chk.lock=med-(mod(med-(t.pc+dm)+6,12)-6); // verrou sur la hauteur exacte de la note visée (pas sur une attaque un peu basse)
     chk.lockAge=0;
   }
@@ -4565,7 +4575,7 @@ function chkRelease(n){
    encore 40 ms après → les notes rapides étaient perdues, puis la suivante comptée fausse).
    Une note JUSTE est acceptée même très courte ; une note est déclarée FAUSSE seulement si elle a été vraiment posée :
    au moins NT_WRONG ms de son stable (écart-type ≤ NT_SD) — une glissade ou un passage entre deux notes n'est pas une faute. */
-const NT_ATT_MIN=20, NT_ATT_MAX=120, NT_MIN=40, NT_HOLD=600, NT_SIL=70, NT_MOVE=0.8, NT_MOVE_MS=45, NT_WRONG=90, NT_SD=0.4;
+const NT_ATT_MIN=20, NT_ATT_MAX=120, NT_MIN=40, NT_HOLD=600, NT_SIL=70, NT_MOVE=0.8, NT_MOVE_MS=45, NT_WRONG=70, NT_SD=0.4;   // v318 : 70 ms (début ET fin de note ignorés)
 function ntStart(t, mf){ chk.nt={t0:t, t1:t, ref:mf, fr:[{t, v:mf}], dev:[], judged:false}; }
 function ntPush(n, t, v){ n.fr.push({t, v}); n.t1=t; }
 // moyenne de la note après son attaque (attack = durée ignorée, sinon calculée sur la durée actuelle) ; null si trop peu de son
@@ -4573,7 +4583,9 @@ function ntMean(n, attack){ const s=ntStats(n, attack); return s && s.span>=NT_M
 // moyenne, écart-type et durée du son après l'attaque ; une note trop courte pour avoir un « après » : toutes ses mesures
 function ntStats(n, attack){
   const A=attack!=null? attack : Math.min(NT_ATT_MAX, Math.max(NT_ATT_MIN, (n.t1-n.t0)*0.3)), from=n.t0+A;
-  let fr=n.fr.filter(x=>x.t>=from); if(fr.length<2) fr=n.fr;
+  // v318 : la FIN de la note est ignorée aussi (15 %, 60 ms au plus) : le début de la glissade vers la note suivante
+  const to=attack!=null? Infinity : n.t1-Math.min(60, (n.t1-n.t0)*0.15);
+  let fr=n.fr.filter(x=>x.t>=from && x.t<=to); if(fr.length<2) fr=n.fr.filter(x=>x.t>=from); if(fr.length<2) fr=n.fr;
   if(!fr.length) return null;
   let s=0; for(const x of fr) s+=x.v; const m=s/fr.length;
   let q=0; for(const x of fr) q+=(x.v-m)*(x.v-m);
@@ -4583,13 +4595,15 @@ function ntEnd(){
   const n=chk.nt; chk.nt=null;
   if(!n || n.judged) return;
   const s=ntStats(n); if(!s || s.n<2) return;
-  if(chkDist(s.m,chk.pos)<=CHK_TOL) chkJudge(s.m);                    // juste : acceptée même courte
+  if(chkDist(s.m,chk.pos)<=chkTol()) chkJudge(s.m);                   // juste : acceptée même courte
   else if(s.span>=NT_WRONG && s.sd<=NT_SD) chkJudge(s.m);             // fausse ET bien posée : faute
   // sinon : bout de son trop court ou instable (glissade, passage entre deux notes) → ignoré
 }
+// v318 : mode courbe (écarts chantés à l'oreille) un peu plus tolérant ; un demi-ton faux (1,0) reste une faute
+const chkTol=()=>chk.rel? 0.75 : CHK_TOL;
 function chkJudge(m){
   if(!chk.on || chk.done || !chk.exp.length) return;
-  if(chkDist(m,chk.pos)>CHK_TOL){ chkError(m); return; }
+  if(chkDist(m,chk.pos)>chkTol()){ chkError(m); return; }
   chkAccept(m, false); chkPaint();
   if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
 }
