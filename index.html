@@ -1450,6 +1450,14 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
           <datalist id="iv-ticks"></datalist>
         </div>
       </div>
+      <!-- v322 : instrument écouté par le déchiffrage au micro -->
+      <div class="panel">
+        <div class="group">
+          <span class="label">Déchiffrage au micro</span>
+          <p class="io-help">Choisis ce que le micro écoute : ta voix, ou un piano (les notes qui résonnent encore sont ignorées, et les accords sont vérifiés note par note).</p>
+          <div class="seg" role="group" aria-label="Instrument écouté"><button id="instr-voix" aria-pressed="false">Voix</button><button id="instr-piano" aria-pressed="false">Piano</button></div>
+        </div>
+      </div>
       <!-- v239 : choix du thème (apparence de l'appli) -->
       <div class="panel">
         <div class="group">
@@ -1487,7 +1495,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 321</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 322</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4241,13 +4249,14 @@ function tapIn(chunk){
   if(!mic.tapT0){ mic.tapT0=now; mic.tapN=0; }
   else if(++mic.tapN>=40){ chkFr=Math.min(3, Math.max(0.5, (1000/60)/((now-mic.tapT0)/mic.tapN))); mic.tapT0=now; mic.tapN=0; }
   if(now<mic.muteUntil) return;
-  const f=yin(r, ac.sampleRate);
+  const f=instr==='piano'? 0 : yin(r, ac.sampleRate);
+  if(instr==='piano') pianoFrame(r, ac.sampleRate);   // v322 : mode piano (voir pianoFrame)
   // coût moyen d'une analyse : au-delà de ~2,5 ms on espace les analyses, en dessous de ~0,8 ms on revient à toutes
   const cost=performance.now()-now; mic.tapCost=mic.tapCost==null? cost : mic.tapCost*0.95+cost*0.05;
   const ev=mic.tapEvery||1;
   if(mic.tapCost>2.5 && ev<3){ mic.tapEvery=ev+1; mic.tapCost=null; }
   else if(mic.tapCost<0.8 && ev>1){ mic.tapEvery=ev-1; mic.tapCost=null; }
-  chkFrame(f>0? 69+12*Math.log2(f/440) : null, micRms);
+  if(instr!=='piano') chkFrame(f>0? 69+12*Math.log2(f/440) : null, micRms);
 }
 function micLoop(){
   if(!mic) return;
@@ -4255,6 +4264,7 @@ function micLoop(){
   if(mic.tap) return; // page Jouer : l'écoute continue s'en charge
   if(performance.now()<mic.muteUntil) return;
   mic.an.getFloatTimeDomainData(mic.buf);
+  if(mic.owner==='play' && instr==='piano'){ pianoFrame(mic.buf, ac.sampleRate); return; }
   const f=yin(mic.buf, ac.sampleRate);
   if(mic.owner==='play'){ chkFrame(f>0? 69+12*Math.log2(f/440) : null, micRms); return; }
   if(f>0){
@@ -4318,6 +4328,7 @@ function chkReset(){
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
   chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
   chk.nt=null; chk.silT=null; chk.skipP=null; chk.off=null;
+  if(typeof PN!=='undefined'){ PN.pend=null; PN.prev=null; }
   chkPaint(); chkMsg();
 }
 /* coloriage du déchiffrage : une copie colorée de la note est posée par-dessus, découverte de gauche à droite
@@ -4515,7 +4526,7 @@ function chkError(wp, why){
   const t=chk.exp[chk.pos], r=Math.round(wp);
   chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chk.att=new Set(); chkPaint();
   const wiv=chk.rel&&chk.pos>0? t.midi-chk.exp[chk.pos-1].midi : 0, siv=wiv+(mod(wp-(chk.ref||0)-wiv+6,12)-6); // écart chanté, ramené près de l'écart écrit
-  const what=why? why : chk.rel? 'tu as chanté '+ivName(Math.round(siv))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
+  const what=why? why : chk.rel? (instr==='piano'?'tu as joué ':'tu as chanté ')+ivName(Math.round(siv))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
     : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name;
   const msg='Raté : '+what+' · on reprend au début';
   chkMsg(msg,'bad'); shakeSheet();
@@ -4688,6 +4699,106 @@ function chkFrame(mf, rms){
   }
   // note tenue longtemps : on la juge sans attendre qu'elle se termine (moyenne de tout ce qui suit l'attaque)
   if(!n.judged && now-n.t0>=NT_HOLD){ const m=ntMean(n); if(m!=null){ n.judged=true; chkJudge(m); } }
+}
+/* ---------- v322 : DÉCHIFFRAGE AU PIANO (acoustique) ----------
+   YIN (pitchfinder) suppose UNE note à la fois : sur un piano la note d'avant résonne encore, le mélange trompe YIN
+   (ex. La joué sur un Fa qui sonne encore → entendu « Fa » deux octaves plus bas → La raté → « Raté » plus loin).
+   Mode piano : 1) on repère la FRAPPE d'une touche (montée brusque du spectre, FFT 2048 à chaque paquet) ;
+   2) PN_EVAL ms après, on compare le spectre APRÈS la frappe à celui d'AVANT (FFT 4096) et on ne garde que ce qui est
+   NOUVEAU — la note qui résonne déjà disparaît ; 3) somme des harmoniques de ce « nouveau son » pour chaque note
+   → la note jouée (et, pour un accord, la présence de chacune de ses notes). Octave ignorée comme ailleurs. */
+var instr='piano';
+try{ const v=localStorage.getItem('gl-instr'); if(v==='voix'||v==='piano') instr=v; }catch(_){}
+var PN={prev:null, spare:null, lastOn:-1e9, pend:null};
+function instrUI(){ $('instr-voix').setAttribute('aria-pressed', instr==='voix'); $('instr-piano').setAttribute('aria-pressed', instr==='piano'); }
+function setInstr(v){ instr=v; try{ localStorage.setItem('gl-instr', v); }catch(_){} instrUI(); PN.pend=null; PN.prev=null; if(chk.on && mic && !mic.midi) chkReset(); }
+$('instr-voix').onclick=()=>setInstr('voix'); $('instr-piano').onclick=()=>setInstr('piano'); instrUI();
+const PN_ON=0.16, PN_EVAL=60, PN_REF=75, PN_TONAL=0.25;
+const FFTC={};
+function fftMag(src, start, N, out){
+  let c=FFTC[N];
+  if(!c){
+    const lg=Math.log2(N), rev=new Uint32Array(N);
+    for(let i=0;i<N;i++){ let r=0; for(let b=0;b<lg;b++) r|=((i>>b)&1)<<(lg-1-b); rev[i]=r; }
+    const cs=new Float32Array(N/2), sn=new Float32Array(N/2), win=new Float32Array(N);
+    for(let i=0;i<N/2;i++){ cs[i]=Math.cos(2*Math.PI*i/N); sn[i]=-Math.sin(2*Math.PI*i/N); }
+    for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+    c=FFTC[N]={rev, cs, sn, win, re:new Float32Array(N), im:new Float32Array(N)};
+  }
+  const {rev, cs, sn, win, re, im}=c;
+  for(let i=0;i<N;i++){ const j=rev[i]; re[j]=src[start+i]*win[i]; im[j]=0; }
+  for(let size=2; size<=N; size<<=1){
+    const half=size>>1, step=N/size;
+    for(let i=0;i<N;i+=size) for(let j=0,k=0;j<half;j++,k+=step){
+      const a=i+j, b=a+half, tr=re[b]*cs[k]-im[b]*sn[k], ti=re[b]*sn[k]+im[b]*cs[k];
+      re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti;
+    }
+  }
+  if(!out || out.length!==N/2) out=new Float32Array(N/2);
+  for(let i=0;i<N/2;i++) out[i]=Math.hypot(re[i], im[i]);
+  return out;
+}
+function pianoFrame(buf, sr){
+  const now=performance.now(), L=buf.length;
+  let rms=0; for(let i=L-1024;i<L;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/1024); micRms=rms;
+  const N=2048, cur=fftMag(buf, L-N, N, PN.spare); PN.spare=PN.prev;
+  if(PN.prev){
+    const bw=sr/N, b0=Math.max(1,Math.floor(60/bw)), b1=Math.min(N/2-1, Math.floor(4500/bw));
+    let fl=0, tot=0; for(let b=b0;b<=b1;b++){ const d=cur[b]-PN.prev[b]; if(d>0) fl+=d; tot+=cur[b]; }
+    const nf=tot>0? fl/tot : 0;
+    if(nf>PN_ON && rms>micGate() && now-PN.lastOn>PN_REF && !PN.pend){
+      PN.lastOn=now;
+      // spectre AVANT la frappe : fenêtre qui se termine un peu avant le paquet où la frappe a été vue
+      const end=L-1152; PN.pend={t:now, pre:fftMag(buf, end-4096, 4096)};
+    }
+  }
+  PN.prev=cur;
+  if(PN.pend && now-PN.pend.t>=PN_EVAL){ const pre=PN.pend.pre; PN.pend=null; pianoJudge(pre, fftMag(buf, L-4096, 4096), sr); }
+}
+function pianoJudge(pre, post, sr){
+  const N=4096, bw=sr/N, fl=new Float32Array(N/2); let mx=0, pmx=0;
+  for(let b=1;b<N/2;b++){ const d=post[b]-pre[b]; fl[b]=d>0? d : 0; const f=b*bw; if(f>55 && f<5000){ if(fl[b]>mx) mx=fl[b]; if(post[b]>pmx) pmx=post[b]; } }
+  if(mx<=0 || mx<0.08*pmx) return;   // rien de vraiment nouveau (bruit, frottement)
+  const pk=f=>{ const c=f/bw, w=Math.max(1, c*0.03); let m=0; for(let b=Math.max(1,Math.floor(c-w)); b<=Math.min(N/2-1, Math.ceil(c+w)); b++) if(fl[b]>m) m=fl[b]; return m; };
+  const sc=new Float32Array(128); let best=-1, bs=0;
+  for(let m=33;m<=100;m++){
+    const f=440*Math.pow(2,(m-69)/12); if(pk(f)<0.12*mx) continue;   // la fondamentale doit être là
+    let s=0; for(let h=1;h<=6;h++){ if(f*h>sr*0.45) break; s+=pk(f*h)/Math.pow(h,0.7); }
+    sc[m]=s; if(s>bs){ bs=s; best=m; }
+  }
+  if(best<0) return;
+  // avec la pédale, les cordes qui résonnent ensemble « battent » : le spectre bouge sans frappe. Une vraie note frappée
+  // est nettement plus forte qu'avant la frappe (harmoniques ×1,6 au moins) ; sinon on ignore (ni juste ni faute)
+  { const pa=(arr,f)=>{ const c=f/bw, w=Math.max(1, c*0.03); let m=0; for(let b=Math.max(1,Math.floor(c-w)); b<=Math.min(N/2-1, Math.ceil(c+w)); b++) if(arr[b]>m) m=arr[b]; return m; };
+    const f=440*Math.pow(2,(best-69)/12); let a=0, z=0; for(let h=1;h<=4;h++){ if(f*h>sr*0.45) break; a+=pa(post,f*h); z+=pa(pre,f*h); }
+    if(a<1.25*z) return; }
+  const pcs=new Float32Array(12); for(let m=33;m<=100;m++) if(sc[m]>pcs[m%12]) pcs[m%12]=sc[m];
+  // un bruit (coup sur la table, claquement, souffle) étale son énergie partout ; une note ou un accord la concentre
+  // sur quelques pics (ses harmoniques) : les 12 plus fortes fréquences doivent porter au moins PN_TONAL de l'énergie nouvelle
+  { const b0=Math.max(1,Math.floor(55/bw)), b1=Math.min(N/2-1, Math.floor(5000/bw)), arr=[]; let tot=0;
+    for(let b=b0;b<=b1;b++){ arr.push(fl[b]); tot+=fl[b]; }
+    arr.sort((a,b)=>b-a); let top=0; for(let k=0;k<12 && k<arr.length;k++) top+=arr[k];
+    if(tot<=0 || top/tot<PN_TONAL) return; }
+  pianoNote(best, pcs, bs, sc);
+}
+function pianoNote(best, pcs, bs, sc){
+  if(!chk.on || chk.done || !chk.exp.length || playing) return;
+  const t=chk.exp[chk.pos], ok=pc=>pcs[mod(pc,12)]>=0.5*bs;
+  // la meilleure note (octave) d'une classe de hauteur ; en mode courbe, l'octave la plus proche de la hauteur visée
+  const pick=(pc, near)=>{ let m=-1, s=-1, d=1e9; for(let x=33;x<=100;x++) if(mod(x,12)===mod(pc,12) && sc[x]>0){
+      if(near!=null){ const dd=Math.abs(x-near); if(dd<d){ d=dd; m=x; } } else if(sc[x]>s){ s=sc[x]; m=x; } } return m<0? best : m; };
+  let main=null;
+  if(chk.rel && chk.pos===0){
+    // 1re note (ou 1er accord) libre : seule la forme compte
+    if(t.xd.every(dm=>ok(best+dm))) main=pick(best);
+    else for(let r=0;r<12;r++) if(t.xd.every(dm=>ok(r+dm))){ main=pick(r); break; }
+  } else {
+    const want=chk.rel? chkWant(chk.pos) : null, root=chk.rel? Math.round(want) : t.pc;
+    if(t.xd.every(dm=>ok(root+dm))) main=pick(root, want);
+  }
+  if(main==null){ chkError(best); return; }
+  chkAccept(main, false); chkPaint();
+  if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
 }
 function chkFinish(){
   chk.done=true;
