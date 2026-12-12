@@ -1474,7 +1474,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 316</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 317</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4153,14 +4153,21 @@ function pfInit(){
 /* sons trop faibles ignorés : seuil = 3 × le bruit de fond mesuré (entre 0,015 et 0,06).
    Le bruit de fond descend vite quand c'est calme et ne remonte que très lentement (une note chantée ne le fait pas monter) */
 let micFloor=0.006;
-function micGate(rms){
-  if(rms<micFloor) micFloor+=(rms-micFloor)*0.1; else micFloor+=(rms-micFloor)*0.0005;
-  return Math.min(0.06, Math.max(0.015, micFloor*3));
+/* v317 : le bruit de fond n'apprend QUE sur les sons sans hauteur (souffle, bruit) ; un son musical (note détectée)
+   ne le fait jamais monter — avant, jouer longtemps faisait monter le seuil et coupait les notes douces */
+function micGate(){ return Math.min(0.05, Math.max(0.015, micFloor*3)); }
+function micLearn(rms, pitched){
+  if(rms<micFloor) micFloor+=(rms-micFloor)*0.1;
+  else if(!pitched) micFloor+=(rms-micFloor)*0.003;
 }
 function yin(buf, sr){
   const W=1024;
   let rms=0; for(let i=buf.length-W;i<buf.length;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/W); micRms=rms;
-  if(rms<micGate(rms)) return -1;
+  if(rms<micGate()){ micLearn(rms,false); return -1; }
+  const f0=yinPick(buf, sr); micLearn(rms, f0>0);
+  return f0;
+}
+function yinPick(buf, sr){
   if(pfMake && buf.length>=4100){
     if(!pfDet || pfSr!==sr){ pfDet=pfMake({sampleRate:sr/2, threshold:0.1, probabilityThreshold:0.1}); pfDet4=pfMake({sampleRate:sr/4, threshold:0.1, probabilityThreshold:0.1}); pfSr=sr; }
     if(!pfBuf) pfBuf=new Float32Array(1025);
@@ -4554,20 +4561,31 @@ function chkRelease(n){
    - hauteur retenue = MOYENNE de tout le reste de la note, octave ignorée (chaque mesure est ramenée dans l'octave de la note)
    - la note est jugée quand elle se termine, ou quand elle est tenue NT_HOLD ms (sans attendre qu'on la lâche) ;
      un bout de son trop court (moins de NT_MIN ms après l'attaque) ne compte pas */
-const NT_ATT_MIN=60, NT_ATT_MAX=120, NT_MIN=40, NT_HOLD=600, NT_SIL=70, NT_MOVE=0.8, NT_MOVE_MS=45;
+/* v317 (jeu rapide) : l'attaque ignorée = 30 % de la note, entre 20 et 120 ms (avant : au moins 60 ms, et il fallait
+   encore 40 ms après → les notes rapides étaient perdues, puis la suivante comptée fausse).
+   Une note JUSTE est acceptée même très courte ; une note est déclarée FAUSSE seulement si elle a été vraiment posée :
+   au moins NT_WRONG ms de son stable (écart-type ≤ NT_SD) — une glissade ou un passage entre deux notes n'est pas une faute. */
+const NT_ATT_MIN=20, NT_ATT_MAX=120, NT_MIN=40, NT_HOLD=600, NT_SIL=70, NT_MOVE=0.8, NT_MOVE_MS=45, NT_WRONG=90, NT_SD=0.4;
 function ntStart(t, mf){ chk.nt={t0:t, t1:t, ref:mf, fr:[{t, v:mf}], dev:[], judged:false}; }
 function ntPush(n, t, v){ n.fr.push({t, v}); n.t1=t; }
 // moyenne de la note après son attaque (attack = durée ignorée, sinon calculée sur la durée actuelle) ; null si trop peu de son
-function ntMean(n, attack){
+function ntMean(n, attack){ const s=ntStats(n, attack); return s && s.span>=NT_MIN? s.m : null; }
+// moyenne, écart-type et durée du son après l'attaque ; une note trop courte pour avoir un « après » : toutes ses mesures
+function ntStats(n, attack){
   const A=attack!=null? attack : Math.min(NT_ATT_MAX, Math.max(NT_ATT_MIN, (n.t1-n.t0)*0.3)), from=n.t0+A;
-  if(n.t1-from<NT_MIN) return null;
-  let s=0, c=0; for(const x of n.fr) if(x.t>=from){ s+=x.v; c++; }
-  return c? s/c : null;
+  let fr=n.fr.filter(x=>x.t>=from); if(fr.length<2) fr=n.fr;
+  if(!fr.length) return null;
+  let s=0; for(const x of fr) s+=x.v; const m=s/fr.length;
+  let q=0; for(const x of fr) q+=(x.v-m)*(x.v-m);
+  return {m, sd:Math.sqrt(q/fr.length), span:fr[fr.length-1].t-fr[0].t, n:fr.length};
 }
 function ntEnd(){
   const n=chk.nt; chk.nt=null;
   if(!n || n.judged) return;
-  const m=ntMean(n); if(m!=null) chkJudge(m);
+  const s=ntStats(n); if(!s || s.n<2) return;
+  if(chkDist(s.m,chk.pos)<=CHK_TOL) chkJudge(s.m);                    // juste : acceptée même courte
+  else if(s.span>=NT_WRONG && s.sd<=NT_SD) chkJudge(s.m);             // fausse ET bien posée : faute
+  // sinon : bout de son trop court ou instable (glissade, passage entre deux notes) → ignoré
 }
 function chkJudge(m){
   if(!chk.on || chk.done || !chk.exp.length) return;
