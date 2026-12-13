@@ -584,6 +584,12 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec{color:#E5484D}
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec.on{background:#E5484D; border-color:#E5484D; color:#fff; box-shadow:0 0 12px rgba(229,72,77,.55)}
 #ed-rec.count{animation:recBlink .5s ease-in-out infinite alternate}
+/* v326 : lick de plus de 2 mesures = longue portée dans un ruban : il glisse sur Jouer (translate3d), défile au doigt / à la barre dans l'éditeur */
+.sc-roll{flex:none; will-change:transform; transform:translate3d(0,0,0)}
+.sc-roll>svg{display:block}
+.score-wrap.rolling:not(:has(#ed-score)){-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 30px),transparent); mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 30px),transparent)}
+.score-wrap:has(#ed-score){overflow-x:auto; overflow-y:hidden; scrollbar-width:thin}
+.score:has(>.sc-roll){align-items:flex-start}
 @keyframes recBlink{to{opacity:.45}}
 html:has(.vrec), html:has(.vrec) body{overflow:hidden}
 .vrec{position:fixed; inset:0; z-index:200; background:#000; color:#fff; display:flex; flex-direction:column; touch-action:none; font-family:var(--font-body)}
@@ -1502,7 +1508,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 325</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 326</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1644,6 +1650,10 @@ const SEED={
   ]};
 /* v311 : anciens dossiers fournis (avant l'arborescence Mélodies) à retirer des appareils déjà installés.
    On n'enlève que les licks fournis (même nom) ; un dossier n'est supprimé que s'il est ensuite vide (ni lick, ni sous-dossier) */
+/* v326 (demande de l'utilisateur) : un lick peut faire jusqu'à 8 mesures (avant : 2). Les licks courts restent sur 2 mesures. */
+const MAX_BARS=8, MAX_E=MAX_BARS*8;   // en croches
+const notesEnd=ns=>ns.reduce((a,x)=>snap(a+x.d),0);
+const lickBars=l=>Math.max(2, Math.min(MAX_BARS, Math.ceil(notesEnd((l&&l.notes)||[])/8-1e-6)));
 const ED_MAX=29;   // v324 : note la plus haute de l'éditeur, en demi-tons depuis Do4 (29 = fa au-dessus de la portée en clé de sol)
 const SEED_OLD={ folders:[['licks mineur 7',null],['2-5-1 majeur',null],['2-5-1 mineur',null],['Gammes majeures','Gammes'],['Gammes mineures','Gammes']],
   licks:{'licks mineur 7':['1','2','3','4'], 'Gammes majeures':['Do','Sol','Ré','La','Mi','Si','Fa♯','Ré♭','La♭','Mi♭','Si♭','Fa'].map(x=>x+' majeur')} };
@@ -1713,15 +1723,20 @@ function events(lick,k){ let pos=0; const base=60+shiftFor(k), ns=lick.notes;
 
 /* ---------- partition ---------- */
 const VFDUR={0.5:'16',1:'8',2:'q',3:'q',4:'h',6:'h',8:'w'};
-function drawScore(box, lick, keyId, pick){
-  box.innerHTML=''; const out=[];
+function drawScore(box, lick, keyId, pick, opt){
+  box.innerHTML=''; box._roll=null; const out=[];
   if(!window.Vex||!Vex.Flow){ box.innerHTML='<div class="score-msg">La partition n\'a pas pu se charger. Vérifie ta connexion puis recharge la page.</div>'; return out; }
   const VF=Vex.Flow, k=keyObj(keyId), evs=events(lick,k);
   // page Jouer en clé de fa : le lick est écrit une octave plus bas pour tenir sur la portée
   const CLEF=(!pick && state.clef==='bass')?'bass':'treble';
   if(CLEF==='bass') evs.forEach(e=>{ if(e.midi!==null){ e.midi-=12; e.xs.forEach(y=>{ y.midi-=12; }); } });
   const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, avail), H=180;
-  const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(W,H);
+  // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
+  let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
+  const endC=lastC>=0? snap(evs[lastC].pos+evs[lastC].d) : 0;
+  const B=Math.max(2, Math.ceil(endC/8-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
+  const TW=ROLL? Math.round(90+(W-90)*B/2) : W;
+  const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(TW,H);
   const ctx=r.getContext(); ctx.setFillStyle('#121212'); ctx.setStrokeStyle('#121212');
   // la 1re mesure reçoit la place de la clé, de l'armure et du chiffrage, puis autant de place pour les notes que la 2e
   // v225 (demande de l'utilisateur) : une portée, la clé (sol ou fa) et l'armure (remise en v226) — ni barres de mesure, ni chiffrage.
@@ -1729,7 +1744,7 @@ function drawScore(box, lick, keyId, pick){
   const NOBAR=VF.Barline.type.NONE;
   // v310 (demande de l'utilisateur) : par défaut, PAS d'altérations à la clé : chaque dièse / bémol est écrit devant sa note
   const KS=state.keySig? k.id : 'C';
-  const s1=new VF.Stave(10,40,W-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
+  const s1=new VF.Stave(10,40,TW-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
   const labels={};
   (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
   [s1].forEach((stave,b)=>{
@@ -1753,7 +1768,7 @@ function drawScore(box, lick, keyId, pick){
       else if(grp.length){ groups.push(grp); grp=[]; sum=0; } });
     if(grp.length) groups.push(grp);
     const tuplets=groups.map(g=>new VF.Tuplet(g,{num_notes:3, notes_occupied:2}));
-    const voice=new VF.Voice({num_beats:8,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
+    const voice=new VF.Voice({num_beats:4*B,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
     VF.Accidental.applyAccidentals([voice], KS);
     // v261 (bug signalé) : les ligatures étaient calculées sur toutes les notes sans les silences, si bien qu'une croche
     // normale se reliait aux croches d'un triolet (ou par-dessus un silence). Maintenant on relie seulement des croches /
@@ -1789,10 +1804,22 @@ function drawScore(box, lick, keyId, pick){
         svg.appendChild(rc);
       });
     }
+    if(ROLL){ idxs.forEach((i,j)=>{ out[i].x=notes[j].getAbsoluteX(); }); out.endX=stave.getNoteEndX(); }
   });
   out.forEach(o=>{ if(!o) return; try{ o.el=(o.n.getSVGElement&&o.n.getSVGElement())||o.n.getAttribute('el'); }catch(_){} });
   if(pick&&pick.sel!=null&&out[pick.sel]&&out[pick.sel].el) out[pick.sel].el.classList.add('on');
-  fitSvg(box, W, H, avail);
+  if(!ROLL){ fitSvg(box, W, H, avail); box.parentElement.classList.remove('rolling'); return out; }
+  // v326 : portée longue : même réduction qu'une portée de 2 mesures (largeur du cadre), posée dans un ruban .sc-roll qui glisse
+  const svg=box.querySelector('svg'), s=avail<W? avail/W : 1, w=Math.round(TW*s), h=Math.round(H*s);
+  svg.setAttribute('viewBox','0 0 '+TW+' '+H); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
+  const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
+  box.insertBefore(rl, svg); rl.appendChild(svg);
+  box.parentElement.classList.add('rolling');
+  // repères pour le défilement : x de chaque note (px affichés), début de chaque mesure, fin du lick
+  const ex=evs.map((e,i)=>out[i]&&out[i].x!=null? out[i].x*s : null), pts=[];
+  for(let b=0;b<B;b++){ const i=evs.findIndex(e=>Math.abs(e.pos-8*b)<1e-6); if(i>=0 && i<=lastC && ex[i]!=null) pts.push([8*b, ex[i]]); }
+  pts.push([endC, (out.endX||TW-10)*s]);
+  box._roll={el:rl, w, vw:avail, ex, pts, s};
   return out;
 }
 
@@ -1873,12 +1900,12 @@ const beat=()=>60/state.bpm;
 const SWING=0.54; // position de la croche sur le contretemps : 0.5 = droit, 0.67 = swing ternaire
 // croches swingées sur le contretemps ; les triolets restent réguliers
 const at=(t0,pos)=>{ const b=Math.floor(pos/2+1e-9), f=snap(pos-b*2); return t0+b*beat()+(f===1? beat()*SWING : f*beat()/2); };
-function scheduleAccomp(lick,k,t0,bars){
-  const sh=shiftFor(k), ch=lick.chords||[];
-  if(state.comp) for(let rep=0; rep<bars/2; rep++){
-    const base=rep*16;
+function scheduleAccomp(lick,k,t0,bars,LB){
+  const sh=shiftFor(k), ch=(lick.chords||[]).slice().sort((a,b)=>a.p-b.p); LB=LB||2;
+  if(state.comp) for(let rep=0; rep<bars/LB; rep++){
+    const base=rep*LB*8;
     ch.forEach((c,i)=>{
-      const start=c.p, end=i+1<ch.length?ch[i+1].p:16, iv=QUAL[c.q];
+      const start=c.p, end=i+1<ch.length?ch[i+1].p:LB*8, iv=QUAL[c.q];
       let root=60+sh+c.r; while(root>64) root-=12; while(root<55) root+=12;
       let br=36+mod(k.pc+c.r,12); if(br>43) br-=12;
       for(let p=start;p<end;p+=4) chordSnd(iv.slice(1).map(x=>root+x).concat(root+14), at(t0,base+p+1), beat()*0.9);
@@ -1888,15 +1915,23 @@ function scheduleAccomp(lick,k,t0,bars){
   if(state.ride) for(let p=0;p<bars*8;p+=2){ ride(at(t0,p),(p/2)%2?1:0.7); if((p/2)%2===1) ride(at(t0,p+1),0.5); }
 }
 function startCycle(t0){
-  const lick=curLick(), k=keyObj(state.key), bars=state.mode==='call'?4:2;
+  // v326 : longueur du lick variable (2 à 8 mesures) ; en appel-réponse, ton tour dure autant que le lick
+  const lick=curLick(), k=keyObj(state.key), LB=lickBars(lick), bars=state.mode==='call'?2*LB:LB;
   const oct=state.clef==='bass'?-12:0; // en clé de fa, on entend le lick une octave plus bas, comme écrit
   events(lick,k).forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){
     if(!e.cont){ const sd=(at(t0,e.end)-t)*0.95; lead(e.midi+oct,t,sd); e.xs.forEach(y=>lead(y.midi+oct,t,sd)); }   // v264 : note liée = pas rejouée
     dotPlan.push({t,t1:t+d,i}); } marks.push({t,i}); });
   marks.push({t:t0,i:-2,status:'listen'});
-  marks.push({t:at(t0,16),i:-1,status:state.mode==='call'?'you':null});
-  scheduleAccomp(lick,k,t0,bars);
+  marks.push({t:at(t0,LB*8),i:-1,status:state.mode==='call'?'you':null});
+  scheduleAccomp(lick,k,t0,bars,LB);
   const end=t0+bars*4*beat();
+  // v326 : la portée longue défile avec la lecture ; en appel-réponse elle revient au début et redéfile pendant ton tour
+  { const R=state.display!=='curve' && $('score')._roll;
+    if(R){ let P=rollPass(R,t0);
+      if(state.mode==='call'){ const t1=at(t0,LB*8), back=Math.min(0.45, 2*beat());
+        const P2=rollPass(R,t1).filter(p=>p[0]>t1+back+1e-3);
+        P=P.concat([[t1, P[P.length-1][1]], [t1+back, 0]], P2); }
+      rollRun(R,P); } }
   if(state.mode==='once') cycleTimer=setTimeout(stop,(end-ac.currentTime)*1000+300);
   else cycleTimer=setTimeout(()=>startCycle(end),(end-ac.currentTime-0.2)*1000);
 }
@@ -1986,6 +2021,7 @@ function stop(){
   playing=false; oneShot=false; clearTimeout(cycleTimer); cancelAnimationFrame(rafId); marks=[];
   if(bus){ const old=bus; old.gain.setTargetAtTime(0,ac.currentTime,0.02); setTimeout(()=>old.disconnect(),200); bus=null; }
   mark(-1); dotPlan=[]; dotHide(); hlHide(); neonHide(); $('status').className='status';
+  try{ rollHome(); }catch(_){}
   $('play-txt').textContent='Écouter'; $('play-icon').setAttribute('d','M5 3l12 7-12 7z'); $('play').setAttribute('aria-label','Écouter le lick');
 }
 function restartIfPlaying(){ if(playing){ if(oneShot){ stop(); return; } stop(); start(); } }
@@ -2587,6 +2623,42 @@ function clPlace(svg){
   return true;
 }
 const clTx=(el,x)=>{ const v='translate3d('+x.toFixed(2)+'px,0,0)'; if(el._tx!==v){ el.style.transform=v; el._tx=v; } };
+/* ---------- v326 : défilement de la portée longue (page Jouer) ----------
+   Le ruban .sc-roll glisse par translate3d (animation WAAPI linéaire, gérée hors du fil principal = fluide) :
+   la note jouée reste vers le tiers gauche du cadre ; vitesse constante dans chaque mesure. */
+const ROLL_AT=0.35;
+const rollT=(R,x)=>-Math.max(0, Math.min(x-R.vw*ROLL_AT, R.w-R.vw));
+function rollCur(R){ try{ const m=new DOMMatrixReadOnly(getComputedStyle(R.el).transform); return m.m41||0; }catch(_){ return 0; } }
+function rollStop(R){ if(R&&R.anim){ const x=rollCur(R); R.anim.cancel(); R.anim=null; R.el.style.transform='translate3d('+x.toFixed(2)+'px,0,0)'; } }
+/* pts : [[heure audio, translation]] dans l'ordre ; on part de la position actuelle */
+function rollRun(R, pts){
+  if(!R||!R.el.animate) return;
+  R.want=undefined;
+  const now=ac? ac.currentTime : 0, x0=rollCur(R);
+  rollStop(R);
+  pts=pts.filter(p=>p[0]>now);
+  if(!pts.length) return;
+  const tEnd=pts[pts.length-1][0], dur=(tEnd-now)*1000;
+  if(dur<20){ R.el.style.transform='translate3d('+pts[pts.length-1][1].toFixed(2)+'px,0,0)'; return; }
+  const kf=[{transform:'translate3d('+x0.toFixed(2)+'px,0,0)', offset:0}];
+  let last=0; pts.forEach(([t,x])=>{ const o=Math.min(1, Math.max(last, (t-now)/(tEnd-now))); last=o; kf.push({transform:'translate3d('+x.toFixed(2)+'px,0,0)', offset:o}); });
+  R.anim=R.el.animate(kf,{duration:dur, easing:'linear', fill:'forwards'});
+}
+/* trajet d'un passage du lick commencé à t0 (heure audio) */
+function rollPass(R,t0){ return R.pts.map(([p,x])=>[at(t0,p), rollT(R,x)]); }
+function rollEase(R,x,ms){
+  if(!R||!R.el.animate) return; const x0=rollCur(R); rollStop(R);
+  if(Math.abs(x0-x)<0.5){ R.el.style.transform='translate3d('+x.toFixed(2)+'px,0,0)'; return; }
+  R.anim=R.el.animate([{transform:'translate3d('+x0.toFixed(2)+'px,0,0)'},{transform:'translate3d('+x.toFixed(2)+'px,0,0)'}],{duration:ms||320, easing:'cubic-bezier(.25,.8,.25,1)', fill:'forwards'});
+}
+function rollHome(){ const R=$('score')._roll; if(R){ R.want=undefined; rollEase(R,0,380); } }
+/* déchiffrage : la prochaine note à jouer reste visible */
+function rollFollow(){
+  const R=$('score')._roll; if(!R || playing || state.display==='curve') return;
+  const t=chk.on && chk.exp && chk.exp[Math.min(chk.pos, chk.exp.length-1)];
+  const x=t && R.ex[t.i]; const want=x==null? 0 : rollT(R,x);
+  if(R.want!==want){ R.want=want; rollEase(R,want,420); }
+}
 /* si la place manque, on réduit le dessin à la largeur disponible au lieu d'afficher une barre de défilement */
 function fitSvg(box, W, H, avail){
   const svg=box.querySelector('svg'); if(!svg||avail>=W) return;
@@ -3450,8 +3522,9 @@ function peekShow(card, l, force){
     peekEl.classList.remove('vid'); peekEl.style.width='';
     // dessinée large (notes bien espacées) puis réduite à la taille de la bulle : notes fines qui ne se touchent pas
     const pin=peekEl.querySelector('.peek-in'), ps=peekEl.querySelector('.peek-score');
-    pin.style.width='620px';
-    try{ drawScore(ps, l, k.id); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
+    // v326 : lick long = toute la portée dans la bulle (dessinée plus large jusqu'à 4 mesures, puis serrée)
+    pin.style.width=Math.round(620*Math.min(2, lickBars(l)/2))+'px';
+    try{ drawScore(ps, l, k.id, null, {whole:true}); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
     pin.style.width='';
     const sv=ps.querySelector('svg');
     if(sv){ const w=+sv.getAttribute('width')||680, h=+sv.getAttribute('height')||180;
@@ -3819,7 +3892,9 @@ function durIcon(d){
   if(trip) s+='<text x="13.6" y="0" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Sans, Arial, sans-serif" fill="currentColor">3</text>';
   return s+'</svg>';
 }
-const SLOT_LABELS=['Mesure 1, temps 1','Mesure 1, temps 3','Mesure 2, temps 1','Mesure 2, temps 3'];
+// v326 : 2 cases d'accord par mesure (temps 1 et 3), pour les 8 mesures ; seules celles des mesures utilisées sont montrées
+const SLOT_LABELS=[...Array(MAX_BARS*2)].map((_,i)=>'Mesure '+(Math.floor(i/2)+1)+', temps '+(i%2?3:1));
+const NSLOT=SLOT_LABELS.length;
 let ed_={id:null, notes:[], dur:1, rest:false, acc:'b'};
 function edPos(){ return ed_.notes.reduce((a,x)=>snap(a+x.d),0); }
 function edMsg(t){ $('ed-msg').textContent=t||''; }
@@ -3835,7 +3910,7 @@ function buildEditor(){
   // accords
   const cs=$('ed-chords');
   SLOT_LABELS.forEach((lab,i)=>{
-    const s=document.createElement('div'); s.className='slot';
+    const s=document.createElement('div'); s.className='slot'; s.id='slot-'+i;
     s.innerHTML='<span class="label">'+lab+'</span>';
     const r=document.createElement('select'); r.id='ch-r-'+i; r.setAttribute('aria-label','Fondamentale, '+lab);
     r.innerHTML='<option value="">—</option>'+ROOTS.map((x,j)=>'<option value="'+j+'">'+x+'</option>').join('');
@@ -3896,7 +3971,7 @@ function buildEditor(){
 function gFor(s){ if(s===null) return null; const g=(ed_.acc==='s'?DEG_SHARP:DEG_FLAT)[mod(s,12)]; return g===DEGDEF[mod(s,12)]?null:g; }
 function checkBars(notes){
   let pos=0;
-  for(const x of notes){ if(snap(pos%8+x.d)>8) return 'Cette durée ferait déborder une note sur la barre de mesure.'; pos=snap(pos+x.d); if(pos>16) return 'Le lick dépasserait les deux mesures. Raccourcis ou supprime une note après celle-ci.'; }
+  for(const x of notes){ if(snap(pos%8+x.d)>8) return 'Cette durée ferait déborder une note sur la barre de mesure.'; pos=snap(pos+x.d); if(pos>MAX_E) return 'Le lick dépasserait les '+MAX_BARS+' mesures. Raccourcis ou supprime une note après celle-ci.'; }
   return null;
 }
 /* v264 : liaison de prolongation sur la note sélectionnée (sinon la dernière) :
@@ -3913,7 +3988,7 @@ function tieToggle(){
     x.t=1; edMsg(''); renderEditor(); return;
   }
   const pos=edPos(), d=ed_.dur;
-  if(pos>=16){ edMsg('Les deux mesures sont pleines : pas de place pour une note liée.'); renderEditor(); return; }
+  if(pos>=MAX_E){ edMsg('Les '+MAX_BARS+' mesures sont pleines : pas de place pour une note liée.'); renderEditor(); return; }
   const rem=snap(8-pos%8);
   if(d>rem){ edMsg('Il reste '+fmtE(rem)+' croche'+(rem>1?'s':'')+' dans cette mesure : choisis une durée plus courte pour la note liée.'); renderEditor(); return; }
   const o={s:x.s, d, g:x.g||null}, xs=xOf(x).map(y=>({s:y.s, g:y.g||null})); if(xs.length) o.x=xs;
@@ -3982,7 +4057,7 @@ function addNote(s, silent){
   if(ed_.chord && s!==null){ const i=chordTarget(); if(i>=0){ chordToggle(i, s, false, silent); return; } }
   if(ed_.sel!=null){ setPitch(s, silent); return; }
   const pos=edPos(), d=ed_.dur;
-  if(pos>=16){ edMsg('Les deux mesures sont pleines. Efface une note pour en changer.'); ed_.rest=false; renderEditor(); return; }
+  if(pos>=MAX_E){ edMsg('Les '+MAX_BARS+' mesures sont pleines. Efface une note pour en changer.'); ed_.rest=false; renderEditor(); return; }
   const rem=snap(8-pos%8);
   if(d>rem){ edMsg('Il reste '+fmtE(rem)+' croche'+(rem>1?'s':'')+' dans cette mesure : choisis une durée plus courte.'); ed_.rest=false; renderEditor(); return; }
   edMsg('');
@@ -4076,7 +4151,7 @@ $('midi-btn').onclick=async()=>{
 /* ---------- v325 : ENREGISTREMENT EN TEMPS RÉEL (clavier MIDI ou clavier de l'écran) ----------
    ● → décompte d'une mesure (4 clics au tempo de l'app), puis les notes jouées s'écrivent avec leur rythme :
    arrondi à la double croche, ou au triolet de croches, choisi temps par temps. Arrêt avec ■ (ou tout seul
-   à la fin des 2 mesures). Remplace les notes du lick en cours (pas de silences ajoutés à la fin). */
+   à la fin des 8 mesures depuis v326). Remplace les notes du lick en cours (pas de silences ajoutés à la fin). */
 let rec=null;
 const ICO_REC='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg>';
 const ICO_REC_STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
@@ -4104,15 +4179,15 @@ function recTick(){
   if(!rec) return;
   if(state.view!=='licks'||$('editor-sec').hidden){ recCancel(); return; }
   const first=rec.t0-4*rec.sp, now=ac.currentTime;
-  // clics : 4 de décompte puis un par temps pendant les 2 mesures (accent sur le 1er temps)
-  while(rec.n<12 && first+rec.n*rec.sp<now+0.12){ metroClick(first+rec.n*rec.sp, rec.n%4===0); rec.n++; }
+  // clics : 4 de décompte puis un par temps pendant les mesures (accent sur le 1er temps)
+  while(rec.n<4+4*MAX_BARS && first+rec.n*rec.sp<now+0.12){ metroClick(first+rec.n*rec.sp, rec.n%4===0); rec.n++; }
   const b=Math.floor((now-first)/rec.sp+0.02);
   if(b!==rec.cb && b>=0){ rec.cb=b;
     if(b<4) edMsg('Tempo '+state.bpm+' · décompte… '+(4-b));
-    else if(b<12) edMsg('● Enregistrement · mesure '+(b<8?1:2)+', temps '+(b%4+1)+' — appuie sur ■ pour arrêter.');
+    else if(b<4+4*MAX_BARS) edMsg('● Enregistrement · mesure '+(Math.floor(b/4))+', temps '+(b%4+1)+' — appuie sur ■ pour arrêter.');
   }
   if(!rec.go && now>=rec.t0-0.05){ rec.go=true; ed_.notes=[]; recUI(); renderEditor(); }
-  if(now>=rec.t0+8*rec.sp+0.25) recStop();   // fin des 2 mesures
+  if(now>=rec.t0+4*MAX_BARS*rec.sp+0.25) recStop();   // v326 : fin des 8 mesures
 }
 function recOn(m, ms){
   const p=recPos(ms);
@@ -4122,12 +4197,12 @@ function recOn(m, ms){
   const e={m, on:p, off:null}; rec.ev.push(e); rec.held.set(m,e); recShow();
 }
 function recOff(m, ms){ const e=rec.held.get(m); if(!e||e.off!=null) return; rec.held.delete(m); e.off=recPos(ms); recShow(); }
-function recShow(){ if(!rec||!rec.go) return; ed_.notes=recBuild(rec.ev, Math.min(16, recPos(performance.now())), 0.07/rec.e8); renderEditor(); }
+function recShow(){ if(!rec||!rec.go) return; ed_.notes=recBuild(rec.ev, Math.min(MAX_E, recPos(performance.now())), 0.07/rec.e8); renderEditor(); }
 function recEnd(){ if(rec){ clearInterval(rec.iv); } const r=rec; rec=null; recUI(); return r; }
 function recCancel(msg){ const r=recEnd(); if(!r) return; ed_.notes=r.prev; renderEditor(); edMsg(msg||''); }
 function recStop(){
   const r=recEnd(); if(!r) return;
-  const end=Math.min(16,(recCtx(performance.now())-r.t0)/r.e8);
+  const end=Math.min(MAX_E,(recCtx(performance.now())-r.t0)/r.e8);
   const ns=recBuild(r.ev, end, 0.07/r.e8);
   if(!ns.some(x=>x.s!==null)){ ed_.notes=r.prev; renderEditor(); edMsg('Aucune note enregistrée. Appuie sur ● et joue après les 4 clics du décompte.'); return; }
   ed_.notes=ns; renderEditor();
@@ -4138,7 +4213,7 @@ function recStop(){
 function recBuild(ev, end, win){
   const sS=p=>Math.round(p*2)/2;                                              // grille des doubles croches
   const sT=p=>{ const b=Math.floor(p/2)*2; return b+Math.round((p-b)*1.5)/1.5; }; // grille des triolets de croches
-  const evs=ev.filter(e=>e.on>=-0.5 && e.on<16).slice().sort((a,b)=>a.on-b.on);
+  const evs=ev.filter(e=>e.on>=-0.5 && e.on<MAX_E).slice().sort((a,b)=>a.on-b.on);
   // touches attaquées presque ensemble = accord
   const grp=[];
   evs.forEach(e=>{ const g=grp[grp.length-1]; if(g && e.on-g.on0<win) g.es.push(e); else grp.push({on0:e.on, es:[e]}); });
@@ -4146,7 +4221,7 @@ function recBuild(ev, end, win){
   // pour chaque temps : triolets si les attaques tombent nettement mieux sur la grille des triolets
   // swing : seulement « temps + 3e croche du triolet » (long-court) → écrit en croches droites, comme en jazz
   const tri=new Set(), sw=new Set();
-  for(let b=0;b<8;b++){
+  for(let b=0;b<4*MAX_BARS;b++){
     const ps=grp.map(g=>g.on).filter(p=>p>=2*b-0.25 && p<2*b+1.75); if(!ps.length) continue;
     let eS=0, eT=0, mid=false, last=false;
     ps.forEach(p=>{ eS+=Math.abs(p-sS(p)); const q=sT(p); eT+=Math.abs(p-q); const f=snap(q-2*b); if(Math.abs(f-2/3)<1e-6) mid=true; if(Math.abs(f-4/3)<1e-6) last=true; });
@@ -4163,16 +4238,16 @@ function recBuild(ev, end, win){
   grp.forEach(g=>{
     let q=Q(g.on); const last=ns[ns.length-1];
     if(last && q<=last.q+1e-6) q=snap(last.q+unit(last.q));
-    if(q>=16-1e-6) return;
+    if(q>=MAX_E-1e-6) return;
     ns.push({q, ms:g.es.map(e=>e.m), on:g.on, off:g.off});
   });
   // segments : notes (jusqu'au relâchement arrondi, ou jusqu'à la note suivante si l'écart fait moins d'une croche) et silences
   const segs=[]; let pos=0;
   ns.forEach((n,i)=>{
     const nx=i+1<ns.length? ns[i+1].q : null;
-    let e=Math.min(16, Q(n.off));
-    if(e<=n.q+1e-6) e=Math.min(16, snap(n.q+unit(n.q)));
-    if(!isTri(n.q) && e<n.q+1) e=Math.min(16, n.q+1, nx??16);   // note courte et isolée (staccato) : au moins une croche, pas une double croche suivie de silences
+    let e=Math.min(MAX_E, Q(n.off));
+    if(e<=n.q+1e-6) e=Math.min(MAX_E, snap(n.q+unit(n.q)));
+    if(!isTri(n.q) && e<n.q+1) e=Math.min(MAX_E, n.q+1, nx??MAX_E);   // note courte et isolée (staccato) : au moins une croche, pas une double croche suivie de silences
     // note tenue au moins la moitié de l'écart jusqu'à la suivante = pas de silence entre elles (jeu un peu détaché)
     if(nx!=null && (e>nx || nx-e<1-1e-6 || (n.off-n.on)>=0.5*(ns[i+1].on-n.on))) e=nx;
     if(n.q>pos+1e-6) segs.push({a:pos, b:n.q, ms:null});
@@ -4540,6 +4615,7 @@ function chkPaint(instant){
     const step=now=>{ const t=Math.min(1,(now-t0)/D), e=seg? t : 1-Math.pow(1-t,3); r.setAttribute('width',(w*e).toFixed(2)); if(t<1) f.raf=requestAnimationFrame(step); };
     f.raf=requestAnimationFrame(step);
   });
+  try{ rollFollow(); }catch(_){}   // v326 : portée longue : la prochaine note à jouer reste visible
 }
 /* v313 : remplissage d'une note de la COURBE au déchiffrage, fluide à 60 images/s même quand le micro occupe le processeur.
    La note colorée (avec son halo) est dessinée UNE fois dans un petit svg posé sur la courbe (dans la même boîte .cwrap),
@@ -5282,15 +5358,29 @@ $('import-file').onchange=async e=>{
   }catch(err){ writeErr(err); }
   renderList();
 };
+/* v326 : cases d'accord montrées = mesures utilisées par les notes (au moins 2), ou jusqu'au dernier accord déjà choisi */
+function edSlots(){
+  let b=Math.max(2, Math.ceil(edPos()/8-1e-6));
+  for(let i=NSLOT-1;i>=0;i--) if($('ch-r-'+i).value!==''){ b=Math.max(b, Math.floor(i/2)+1); break; }
+  return Math.min(NSLOT, 2*b);
+}
 function edChords(){
   const out=[];
-  for(let i=0;i<4;i++){ const r=$('ch-r-'+i).value; if(r!=='') out.push({p:i*4, r:+r, q:$('ch-q-'+i).value}); }
+  for(let i=0;i<edSlots();i++){ const r=$('ch-r-'+i).value; if(r!=='') out.push({p:i*4, r:+r, q:$('ch-q-'+i).value}); }
   return out;
 }
 function edLick(){ return {name:$('ed-name').value.trim()||'Nouveau lick', folder:ed_.folder||state.folder, tip:$('ed-tip').value.trim(), notes:ed_.notes.slice(), chords:edChords()}; }
 function renderEdScore(){
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
-  drawScore($('ed-score'), edLick(), 'C', {sel:ed_.sel, onDown:startDrag});
+  const box=$('ed-score'), wrap=box.parentElement, sl=wrap.scrollLeft;
+  drawScore(box, edLick(), 'C', {sel:ed_.sel, onDown:startDrag});
+  // v326 : portée longue : on voit la fin pendant qu'on écrit, la note choisie quand on en sélectionne une ; sinon on ne bouge pas
+  const R=box._roll; if(!R){ wrap.scrollLeft=0; return; }
+  const vw=wrap.clientWidth, x=ed_.sel!=null? R.ex[ed_.sel] : null;
+  if(drag && drag.pan) wrap.scrollLeft=sl;
+  else if(ed_.sel==null) wrap.scrollLeft=R.w;
+  else if(x!=null && (x<sl+30 || x>sl+vw-40)) wrap.scrollLeft=Math.max(0, x-vw*0.4);
+  else wrap.scrollLeft=sl;
 }
 /* glisser une note vers le haut ou le bas : elle suit les lignes et interlignes de la portée */
 const WHITE=[-5,-3,-1,0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29];
@@ -5300,13 +5390,17 @@ function startDrag(i,e){
   const ae=document.activeElement; if(ae&&ae!==document.body&&ae.blur) ae.blur(); // les touches du clavier agissent ensuite sur la note
   const x=ed_.notes[i], was=ed_.sel===i;
   let idx=-1; if(x.s!==null){ idx=WHITE.indexOf(x.s); if(idx<0) idx=WHITE.indexOf(x.s+1); if(idx<0) idx=WHITE.indexOf(x.s-1); }
-  drag={i, y:e.clientY, was, moved:false, steps:0, s0:x.s, g0:x.g, idx0:idx};
+  drag={i, y:e.clientY, x:e.clientX, was, moved:false, steps:0, s0:x.s, g0:x.g, idx0:idx, prevSel:ed_.sel, sl:$('ed-score').parentElement.scrollLeft};
   ed_.sel=i; ed_.dur=x.d; edMsg(''); renderEditor();
   document.body.style.cursor='ns-resize';
 }
 document.addEventListener('pointermove',e=>{
   if(!drag) return;
-  const dy=drag.y-e.clientY;
+  const dy=drag.y-e.clientY, dx=e.clientX-drag.x;
+  // v326 : portée longue : glisser le doigt de côté fait défiler la portée (au lieu de changer la hauteur)
+  const wrap=$('ed-score').parentElement;
+  if(!drag.moved && $('ed-score')._roll && Math.abs(dx)>8 && Math.abs(dx)>Math.abs(dy)){ drag.pan=true; drag.moved=true; }
+  if(drag.pan){ wrap.scrollLeft=drag.sl-dx; return; }
   if(Math.abs(dy)>3) drag.moved=true;
   if(drag.s0===null||drag.idx0<0) return;
   const steps=Math.round(dy/5);
@@ -5320,6 +5414,7 @@ document.addEventListener('pointermove',e=>{
 });
 function endDrag(){
   if(!drag) return;
+  if(drag.pan){ const sl=$('ed-score').parentElement.scrollLeft; ed_.sel=drag.prevSel; renderEditor(); $('ed-score').parentElement.scrollLeft=sl; drag=null; document.body.style.cursor=''; return; }
   if(!drag.moved && drag.was){ ed_.sel=null; renderEditor(); }
   drag=null; document.body.style.cursor='';
 }
@@ -5336,8 +5431,10 @@ function renderEditor(){
   ed_.notes.forEach((x,i)=>{ if(x.t && !tieOK(ed_.notes,i)) delete x.t; });
   { const i=tieTarget(); $('ed-tie').setAttribute('aria-pressed', i>=0 && tieOK(ed_.notes,i)); }
   $('acc-b').setAttribute('aria-pressed',ed_.acc==='b'); $('acc-s').setAttribute('aria-pressed',ed_.acc==='s');
-  const pos=edPos(); const b1=Math.min(pos,8), b2=Math.max(0,pos-8);
-  $('ed-fill').textContent='Mesure 1 : '+fmtE(b1)+'/8 · Mesure 2 : '+fmtE(b2)+'/8 croches';
+  // v326 : jusqu'à 8 mesures : on montre la mesure en cours d'écriture et son remplissage
+  const pos=edPos(), full=pos>=MAX_E-1e-6, cb=full? MAX_BARS-1 : Math.floor(pos/8+1e-6), inb=full? 8 : snap(pos-cb*8);
+  $('ed-fill').textContent=full? MAX_BARS+' mesures : lick plein' : 'Mesure '+(cb+1)+' : '+fmtE(inb)+'/8 croches · '+Math.max(2,Math.ceil(pos/8-1e-6))+' mesures (max '+MAX_BARS+')';
+  { const n=edSlots(); for(let i=0;i<NSLOT;i++) $('slot-'+i).hidden=i>=n; }
   const fo=folderList().find(x=>x.id===(ed_.folder||state.folder));
   $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+(fo?' dans « '+fo.name+' »':(state.folder==null&&!ed_.id?' dans « Non classés »':''));
   $('ed-cancel').hidden=!ed_.id;
@@ -5371,7 +5468,7 @@ function listenEditor(){
   if(!ed_.notes.length){ edMsg('Ajoute au moins une note pour écouter.'); return; }
   stop(); const p=audioReady(); if(p){ p.then(listenEditor); return; }
   const t0=ac.currentTime+0.1, k=KEYS[0];
-  if(mic) mic.muteUntil=performance.now()+(at(t0,16)-t0+0.8)*1000; // le micro n'écoute pas le piano
+  if(mic) mic.muteUntil=performance.now()+(at(t0,lickBars({notes:ed_.notes})*8)-t0+0.8)*1000; // le micro n'écoute pas le piano
   events({notes:ed_.notes},k).forEach(e=>{ if(e.midi!==null && !e.cont){ const t=at(t0,e.pos), d=(at(t0,e.end)-t)*0.95; lead(e.midi,t,d); e.xs.forEach(y=>lead(y.midi,t,d)); } });
 }
 async function saveEditor(){
@@ -5394,12 +5491,12 @@ function loadEditor(l){
   if(edClosed){ edClosed=false; renderList(); edEnter(); }
   ed_={id:l.id, folder:l.folder, notes:l.notes.map(x=>({...x})), dur:1, rest:false, acc:'b'};
   $('ed-name').value=l.name; $('ed-tip').value=l.tip||'';
-  for(let i=0;i<4;i++){ const c=(l.chords||[]).find(x=>x.p===i*4); $('ch-r-'+i).value=c?String(c.r):''; $('ch-q-'+i).value=c?c.q:'maj7'; }
+  for(let i=0;i<NSLOT;i++){ const c=(l.chords||[]).find(x=>x.p===i*4); $('ch-r-'+i).value=c?String(c.r):''; $('ch-q-'+i).value=c?c.q:'maj7'; }
   edMsg(''); renderEditor(); $('ed-title').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function resetEditor(){
   ed_={id:null, notes:[], dur:1, rest:false, acc:'b'}; $('ed-name').value=''; $('ed-tip').value='';
-  for(let i=0;i<4;i++){ $('ch-r-'+i).value=''; $('ch-q-'+i).value='maj7'; }
+  for(let i=0;i<NSLOT;i++){ $('ch-r-'+i).value=''; $('ch-q-'+i).value='maj7'; }
   edMsg(''); renderEditor();
 }
 
@@ -5412,7 +5509,7 @@ function boot(data){
   state.randKey=false; // option retirée : la tonalité ne change plus toute seule
   setBpm(state.bpm); metroUI();
   buildEditor(); micUI(); renderKeys(); renderPlayControls();
-  for(let i=0;i<4;i++) $('ch-q-'+i).value='maj7';
+  for(let i=0;i<NSLOT;i++) $('ch-q-'+i).value='maj7';
   // exemple prérempli dans l'éditeur pour montrer le fonctionnement
   ed_.notes=[{s:7,d:1,g:null},{s:9,d:1,g:null},{s:11,d:1,g:null},{s:12,d:1,g:null}];
   $('ch-r-0').value='0';
