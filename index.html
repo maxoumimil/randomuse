@@ -586,7 +586,10 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 #ed-rec.count{animation:recBlink .5s ease-in-out infinite alternate}
 /* v331 (demande de l'utilisateur) : éditeur sans texte en haut : la portée tout en haut, petite croix ronde dans son coin */
 #editor-sec>.section-head{display:none}
-#editor-sec .panel.editor{padding-top:10px}
+#editor-sec .panel.editor{padding-top:4px}
+/* v332 : portée de l'éditeur encore plus haut : cadre sans hauteur minimale, moins de marge au-dessus de l'éditeur sur téléphone */
+#ed-score{min-height:0}
+html.touch #editor-sec:not([hidden]){padding-top:calc(4px + env(safe-area-inset-top, 0px))}
 #editor-sec #ed-close{position:absolute; top:6px; right:6px; z-index:6; width:30px; height:30px; padding:0; border-radius:50%; justify-content:center}
 #editor-sec #ed-close svg{width:14px; height:14px}
 /* v326 : lick de plus de 2 mesures = longue portée dans un ruban : il glisse sur Jouer (translate3d), défile au doigt / à la barre dans l'éditeur */
@@ -1518,7 +1521,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 331</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 332</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1542,7 +1545,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
       </div>
       <div class="panel editor">
         <!-- la portée tout en haut, les durées (logos) juste en dessous -->
-        <div class="sheet" style="padding:4px 0 0;border:0;box-shadow:none">
+        <div class="sheet" style="padding:0;border:0;box-shadow:none">
           <!-- v331 : bandeau du haut retiré (gain de place) ; la croix de fermeture est dans le coin de la portée -->
           <button class="disp-btn" id="ed-close" aria-label="Fermer l'éditeur" title="Fermer l'éditeur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
           <div class="score-wrap"><div class="score" id="ed-score" role="img" aria-label="Aperçu du lick en cours"></div></div>
@@ -1742,7 +1745,7 @@ function drawScore(box, lick, keyId, pick, opt){
   // page Jouer en clé de fa : le lick est écrit une octave plus bas pour tenir sur la portée
   const CLEF=(!pick && state.clef==='bass')?'bass':'treble';
   if(CLEF==='bass') evs.forEach(e=>{ if(e.midi!==null){ e.midi-=12; e.xs.forEach(y=>{ y.midi-=12; }); } });
-  const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, avail), H=180;
+  const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, avail), H=pick? 150 : 180;   // v332 : éditeur = moins de vide au-dessus
   // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
   const endC=lastC>=0? snap(evs[lastC].pos+evs[lastC].d) : 0;
@@ -1756,7 +1759,7 @@ function drawScore(box, lick, keyId, pick, opt){
   const NOBAR=VF.Barline.type.NONE;
   // v310 (demande de l'utilisateur) : par défaut, PAS d'altérations à la clé : chaque dièse / bémol est écrit devant sa note
   const KS=state.keySig? k.id : 'C';
-  const s1=new VF.Stave(10,40,TW-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
+  const s1=new VF.Stave(10,pick? 24 : 40,TW-20);   // v332 : dans l'éditeur la portée remonte (place gardée pour le fa 6 + nom d'accord) s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
   const labels={};
   (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
   [s1].forEach((stave,b)=>{
@@ -1805,7 +1808,7 @@ function drawScore(box, lick, keyId, pick, opt){
       idxs.forEach((i,j)=>{
         const x0=notes[j].getAbsoluteX()-8, x1=j+1<notes.length? notes[j+1].getAbsoluteX()-8 : end;
         const rc=document.createElementNS('http://www.w3.org/2000/svg','rect');
-        rc.setAttribute('x',x0); rc.setAttribute('y',18); rc.setAttribute('width',Math.max(14,x1-x0)); rc.setAttribute('height',H-26);
+        rc.setAttribute('x',x0); rc.setAttribute('y',2); rc.setAttribute('width',Math.max(14,x1-x0)); rc.setAttribute('height',H-4);
         rc.setAttribute('rx',4); rc.setAttribute('class','hit-r'+(pick.sel===i?' sel':''));
         rc.setAttribute('fill','transparent'); rc.setAttribute('stroke','none'); rc.style.cursor='pointer'; rc.style.outline='none';
         const ttl=document.createElementNS('http://www.w3.org/2000/svg','title'); ttl.textContent='Sélectionner la note '+(i+1); rc.appendChild(ttl);
