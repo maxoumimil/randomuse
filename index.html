@@ -591,6 +591,11 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 .score-wrap:has(#ed-score){overflow-x:auto; overflow-y:hidden; scrollbar-width:thin}
 .score:has(>.sc-roll){align-items:flex-start}
 @keyframes recBlink{to{opacity:.45}}
+/* v328 : décompte 4-3-2-1 posé au milieu de la portée de l'éditeur */
+.rec-count{position:absolute; left:50%; top:50%; z-index:5; transform:translate(-50%,-50%); pointer-events:none;
+  width:92px; height:92px; border-radius:50%; display:grid; place-items:center;
+  background:#E5484D; color:#fff; font-family:var(--font-display); font-weight:800; font-size:54px; line-height:1;
+  box-shadow:0 0 0 6px rgba(229,72,77,.22), 0 0 28px rgba(229,72,77,.6); font-variant-numeric:tabular-nums}
 html:has(.vrec), html:has(.vrec) body{overflow:hidden}
 .vrec{position:fixed; inset:0; z-index:200; background:#000; color:#fff; display:flex; flex-direction:column; touch-action:none; font-family:var(--font-body)}
 .vr-stage{flex:1; position:relative; min-height:0; min-width:0; display:flex; align-items:center; justify-content:center; overflow:hidden}
@@ -1508,7 +1513,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 326</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 328</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4183,7 +4188,8 @@ function recTick(){
   while(rec.n<4+4*MAX_BARS && first+rec.n*rec.sp<now+0.12){ metroClick(first+rec.n*rec.sp, rec.n%4===0); rec.n++; }
   const b=Math.floor((now-first)/rec.sp+0.02);
   if(b!==rec.cb && b>=0){ rec.cb=b;
-    if(b<4) edMsg('Tempo '+state.bpm+' · décompte… '+(4-b));
+    if(b<4){ edMsg('Tempo '+state.bpm+' · décompte… '+(4-b)); recCount(4-b); }
+    else if(b===4) recCount(0);
     else if(b<4+4*MAX_BARS) edMsg('● Enregistrement · mesure '+(Math.floor(b/4))+', temps '+(b%4+1)+' — appuie sur ■ pour arrêter.');
   }
   if(!rec.go && now>=rec.t0-0.05){ rec.go=true; ed_.notes=[]; recUI(); renderEditor(); }
@@ -4198,7 +4204,15 @@ function recOn(m, ms){
 }
 function recOff(m, ms){ const e=rec.held.get(m); if(!e||e.off!=null) return; rec.held.delete(m); e.off=recPos(ms); recShow(); }
 function recShow(){ if(!rec||!rec.go) return; ed_.notes=recBuild(rec.ev, Math.min(MAX_E, recPos(performance.now())), 0.07/rec.e8); renderEditor(); }
-function recEnd(){ if(rec){ clearInterval(rec.iv); } const r=rec; rec=null; recUI(); return r; }
+function recEnd(){ if(rec){ clearInterval(rec.iv); } const r=rec; rec=null; recUI(); recCount(0); return r; }
+/* v328 (demande de l'utilisateur) : grand décompte 4-3-2-1 sur la portée de l'éditeur pendant la mesure d'avant ; 0 = on l'enlève */
+function recCount(n){
+  const sheet=$('ed-score').closest('.sheet'); let el=document.getElementById('rec-count');   // ($ ne renvoie jamais null)
+  if(!n){ if(el){ const e=el; e.id=''; if(e.animate){ const a=e.animate([{opacity:1},{opacity:0, transform:'translate(-50%,-50%) scale(1.4)'}],{duration:220, easing:'ease-in', fill:'forwards'}); a.onfinish=()=>e.remove(); setTimeout(()=>e.remove(),400); } else e.remove(); } return; }
+  if(!el){ el=document.createElement('div'); el.id='rec-count'; el.className='rec-count'; el.setAttribute('aria-hidden','true'); sheet.appendChild(el); }
+  el.textContent=n;
+  if(el.animate) el.animate([{opacity:0, transform:'translate(-50%,-50%) scale(.4)'},{opacity:1, transform:'translate(-50%,-50%) scale(1.12)', offset:.35},{opacity:.9, transform:'translate(-50%,-50%) scale(1)'}],{duration:Math.min(420, rec? rec.sp*900 : 420), easing:'cubic-bezier(.2,.8,.3,1)', fill:'forwards'});
+}
 function recCancel(msg){ const r=recEnd(); if(!r) return; ed_.notes=r.prev; renderEditor(); edMsg(msg||''); }
 function recStop(){
   const r=recEnd(); if(!r) return;
@@ -4208,86 +4222,92 @@ function recStop(){
   ed_.notes=ns; renderEditor();
   edMsg('Lick enregistré. Écoute-le, corrige une note si besoin (clique-la sur la partition), puis donne-lui un nom.');
 }
-/* ev : [{m (note MIDI), on, off (croches depuis le début ; off null = encore enfoncée)}], end = position de l'arrêt,
-   win = écart max (en croches) entre touches d'un même accord. Renvoie les notes de l'éditeur ({s,d,g,x?,t?}). */
+/* v327 (demande de l'utilisateur : « des rythmes trop compliqués ») : arrondi SIMPLE.
+   Une seule subdivision par temps : croches (par défaut), triolets de croches (si on joue vraiment en triolets),
+   doubles croches (seulement si une note tombe nettement entre deux croches). Le swing (long-court) s'écrit en croches.
+   Jamais de liaison ni de note pointée : une note qui commence sur un contretemps s'arrête au temps suivant ;
+   une note posée SUR le temps peut durer des temps entiers (noire, blanche…). Un silence n'apparaît que pour
+   une vraie pause (au moins un temps entre le relâchement et la note suivante).
+   ev : [{m (note MIDI), on, off (croches depuis le début ; off null = encore enfoncée)}], end = position de l'arrêt,
+   win = écart max (en croches) entre touches d'un même accord. Renvoie les notes de l'éditeur ({s,d,g,x?}). */
 function recBuild(ev, end, win){
-  const sS=p=>Math.round(p*2)/2;                                              // grille des doubles croches
-  const sT=p=>{ const b=Math.floor(p/2)*2; return b+Math.round((p-b)*1.5)/1.5; }; // grille des triolets de croches
+  const NB=4*MAX_BARS, eq=(a,b)=>Math.abs(a-b)<1e-6;
   const evs=ev.filter(e=>e.on>=-0.5 && e.on<MAX_E).slice().sort((a,b)=>a.on-b.on);
   // touches attaquées presque ensemble = accord
   const grp=[];
   evs.forEach(e=>{ const g=grp[grp.length-1]; if(g && e.on-g.on0<win) g.es.push(e); else grp.push({on0:e.on, es:[e]}); });
   grp.forEach(g=>{ g.on=g.es.reduce((a,e)=>a+e.on,0)/g.es.length; g.off=Math.max(...g.es.map(e=>e.off==null?end:e.off)); });
-  // pour chaque temps : triolets si les attaques tombent nettement mieux sur la grille des triolets
-  // swing : seulement « temps + 3e croche du triolet » (long-court) → écrit en croches droites, comme en jazz
-  const tri=new Set(), sw=new Set();
-  for(let b=0;b<4*MAX_BARS;b++){
-    const ps=grp.map(g=>g.on).filter(p=>p>=2*b-0.25 && p<2*b+1.75); if(!ps.length) continue;
-    let eS=0, eT=0, mid=false, last=false;
-    ps.forEach(p=>{ eS+=Math.abs(p-sS(p)); const q=sT(p); eT+=Math.abs(p-q); const f=snap(q-2*b); if(Math.abs(f-2/3)<1e-6) mid=true; if(Math.abs(f-4/3)<1e-6) last=true; });
-    if((mid||last) && eT<eS*0.7) (mid? tri : sw).add(b);
+  // 1) subdivision de chaque temps
+  const sg=(p,b,st)=>2*b+Math.round((p-2*b)/st)*st;
+  const mode=new Array(NB).fill(1);   // pas de la grille en croches : 1 = croches, 2/3 = triolets, 0.5 = doubles croches
+  const beatOf=p=>Math.max(0, Math.min(NB-1, Math.floor((p+0.25)/2)));
+  for(let b=0;b<NB;b++){
+    const ps=grp.map(g=>g.on).filter(p=>beatOf(p)===b); if(!ps.length) continue;
+    const err=st=>Math.max(...ps.map(p=>Math.abs(p-sg(p,b,st))));
+    const e8=err(1), e3=err(2/3), e16=err(0.5);
+    let m=1;
+    if(e8>0.3){
+      if(e3<=0.22 && e3<e16){
+        // swing : seulement le temps et la 3e croche du triolet → croches droites
+        const fs=ps.map(p=>snap(sg(p,b,2/3)-2*b));
+        m=fs.every(x=>eq(x,0)||eq(x,4/3)||eq(x,2))? 'sw' : 2/3;
+      } else m=0.5;
+    }
+    mode[b]=m;
   }
-  const isTri=p=>tri.has(Math.floor(p/2+1e-6));
-  const Q=p=>{ p=Math.max(0,p); const b=Math.floor((p+0.25)/2);
-    if(tri.has(b)) return snap(sT(p));
-    if(sw.has(b)){ const q=sT(p), f=snap(q-2*b); return snap(Math.abs(f-4/3)<1e-6? 2*b+1 : Math.abs(f-2/3)<1e-6? 2*b+0.5 : q); }
-    return snap(sS(p)); };
-  const unit=q=>isTri(q)? 2/3 : 0.5;
-  // attaques arrondies ; deux attaques arrondies au même endroit (pas un accord) → la 2e passe à la case suivante
+  const Q=p=>{ p=Math.max(0,p); const b=beatOf(p), m=mode[b];
+    if(m==='sw'){ const f=snap(sg(p,b,2/3)-2*b); return snap(2*b+(eq(f,4/3)||eq(f,2/3)? 1 : f)); }
+    return snap(sg(p,b,m)); };
+  const stepAt=q=>{ const m=mode[Math.min(NB-1,Math.floor(q/2+1e-6))]; return m==='sw'? 1 : m; };
+  // 2) attaques arrondies ; deux attaques au même endroit (pas un accord) → la 2e passe à la case suivante
   const ns=[];
   grp.forEach(g=>{
     let q=Q(g.on); const last=ns[ns.length-1];
-    if(last && q<=last.q+1e-6) q=snap(last.q+unit(last.q));
+    if(last && q<=last.q+1e-6) q=snap(last.q+stepAt(last.q));
     if(q>=MAX_E-1e-6) return;
     ns.push({q, ms:g.es.map(e=>e.m), on:g.on, off:g.off});
   });
-  // segments : notes (jusqu'au relâchement arrondi, ou jusqu'à la note suivante si l'écart fait moins d'une croche) et silences
+  // durées simples : figure d'un seul tenant, sans liaison (voir plus haut)
+  const inBeat=d=>eq(d,1.5)? 1 : d;   // pas de croche pointée : croche (+ silence)
+  const wholeBeats=(q,lim)=>{ const nb=Math.floor((lim-q)/2+1e-6), m8=snap(q%8);
+    return [4,3,2,1].find(l=>l<=nb && (l!==4||eq(m8,0)) && (l!==3||eq(m8,0)||eq(m8,2)))||1; };
+  const simpleEnd=(q,e)=>{
+    const b=Math.floor(q/2+1e-6), be=2*b+2, barEnd=(Math.floor(q/8+1e-6)+1)*8;
+    e=Math.min(e,barEnd);
+    if(eq(q,2*b) && e>=be-1e-6) return snap(q+2*wholeBeats(q,e));
+    return snap(q+inBeat(snap(Math.min(e,be)-q)));
+  };
   const segs=[]; let pos=0;
   ns.forEach((n,i)=>{
-    const nx=i+1<ns.length? ns[i+1].q : null;
-    let e=Math.min(MAX_E, Q(n.off));
-    if(e<=n.q+1e-6) e=Math.min(MAX_E, snap(n.q+unit(n.q)));
-    if(!isTri(n.q) && e<n.q+1) e=Math.min(MAX_E, n.q+1, nx??MAX_E);   // note courte et isolée (staccato) : au moins une croche, pas une double croche suivie de silences
-    // note tenue au moins la moitié de l'écart jusqu'à la suivante = pas de silence entre elles (jeu un peu détaché)
-    if(nx!=null && (e>nx || nx-e<1-1e-6 || (n.off-n.on)>=0.5*(ns[i+1].on-n.on))) e=nx;
+    const nx=i+1<ns.length? ns[i+1] : null;
+    let e;
+    if(nx && nx.on-n.off<2) e=nx.q;                     // pas de vraie pause : la note dure jusqu'à la suivante
+    else { e=Q(n.off); if(nx) e=Math.min(e,nx.q); }      // vraie pause (ou dernière note) : jusqu'au relâchement
+    e=Math.min(MAX_E, Math.max(e, snap(n.q+stepAt(n.q))));
+    if(nx) e=Math.min(e, nx.q);
+    e=simpleEnd(n.q, e);
     if(n.q>pos+1e-6) segs.push({a:pos, b:n.q, ms:null});
     segs.push({a:n.q, b:e, ms:n.ms}); pos=e;
   });
-  // découpe en figures écrivables (liées entre elles pour une note) : pas de figure à cheval sur la barre de mesure ni sur un temps en triolets
-  const okEnd=x=>{ const b=Math.floor(x/2+1e-6); return !tri.has(b) || Math.abs(x-2*b)<1e-6; };
+  // 3) silences : morceaux simples (reste du temps, puis temps entiers)
   const out=[];
-  segs.forEach(sg=>{
-    const pcs=[]; let p=sg.a, guard=0;
-    while(p<sg.b-1e-6 && guard++<64){
-      const b=Math.floor(p/2+1e-6), barEnd=(Math.floor(p/8+1e-6)+1)*8, lim=Math.min(sg.b, barEnd), m8=snap(p%8);
-      let d=null;
-      if(isTri(p) && !(Math.abs(p-2*b)<1e-6 && lim>=2*b+2-1e-6)){
-        d=[4/3,2/3].find(x=>p+x<=Math.min(lim,2*b+2)+1e-6);
-      } else {
-        const al=(x,k)=>Math.abs(x/k-Math.round(x/k))<1e-6;
-        d=[8,6,4,3,2,1,0.5].find(x=>{
-          if(p+x>lim+1e-6 || !okEnd(snap(p+x))) return false;
-          // la figure ne doit pas couvrir un temps en triolets en partie
-          for(let k=Math.ceil(p/2-1e-6);k*2<p+x-1e-6;k++) if(tri.has(k) && k*2+2>p+x+1e-6) return false;
-          if(x===8||x===6) return al(m8,8);
-          if(x===4) return al(m8,4);
-          if(x===3) return al(m8,2);
-          if(x===2) return al(m8,1) && !(m8<4 && m8+2>4);
-          if(x===1) return al(m8,0.5) && (m8%2)+1<=2+1e-6;
-          return true;
-        });
-      }
-      if(d==null) d=snap(lim-p);   // ne devrait pas arriver
-      pcs.push(d); p=snap(p+d);
-    }
+  segs.forEach(sgm=>{
     let s=null, xs=[];
-    if(sg.ms){ const u=[...new Set(sg.ms)].sort((a,b)=>a-b).slice(0,CHORD_MAX).map(m=>m-60); s=u[0]; xs=u.slice(1).map(v=>({s:v, g:gFor(v)})); }
-    pcs.forEach((d,i)=>{
-      const o={s, d, g:gFor(s)}; if(xs.length) o.x=xs.map(y=>({...y}));
-      if(s!==null && i<pcs.length-1) o.t=1;
-      out.push(o);
-    });
+    if(sgm.ms){ const u=[...new Set(sgm.ms)].sort((a,b)=>a-b).slice(0,CHORD_MAX).map(m=>m-60); s=u[0]; xs=u.slice(1).map(v=>({s:v, g:gFor(v)})); }
+    if(s!==null){ const o={s, d:snap(sgm.b-sgm.a), g:gFor(s)}; if(xs.length) o.x=xs; out.push(o); return; }
+    let p=sgm.a, guard=0;
+    while(p<sgm.b-1e-6 && guard++<64){
+      const nxt=simpleEnd(p, sgm.b); const d=snap(nxt-p);
+      if(!(d>1e-6)) break;
+      out.push({s:null, d, g:null}); p=nxt;
+    }
   });
+  // v327 (demande de l'utilisateur) : croche SUR le temps suivie d'un demi-soupir = noire
+  for(let i=0, p=0; i<out.length; i++){
+    const x=out[i], y=out[i+1];
+    if(x.s!==null && eq(x.d,1) && eq(snap(p%2),0) && y && y.s===null && eq(y.d,1)){ x.d=2; out.splice(i+1,1); }
+    p=snap(p+x.d);
+  }
   return out;
 }
 /* ---------- chant : détection de hauteur au micro (algorithme YIN) ---------- */
