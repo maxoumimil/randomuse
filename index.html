@@ -584,6 +584,11 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec{color:#E5484D}
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec.on{background:#E5484D; border-color:#E5484D; color:#fff; box-shadow:0 0 12px rgba(229,72,77,.55)}
 #ed-rec.count{animation:recBlink .5s ease-in-out infinite alternate}
+/* v331 (demande de l'utilisateur) : éditeur sans texte en haut : la portée tout en haut, petite croix ronde dans son coin */
+#editor-sec>.section-head{display:none}
+#editor-sec .panel.editor{padding-top:10px}
+#editor-sec #ed-close{position:absolute; top:6px; right:6px; z-index:6; width:30px; height:30px; padding:0; border-radius:50%; justify-content:center}
+#editor-sec #ed-close svg{width:14px; height:14px}
 /* v326 : lick de plus de 2 mesures = longue portée dans un ruban : il glisse sur Jouer (translate3d), défile au doigt / à la barre dans l'éditeur */
 .sc-roll{flex:none; will-change:transform; transform:translate3d(0,0,0)}
 .sc-roll>svg{display:block}
@@ -1513,7 +1518,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 330</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 331</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1532,12 +1537,14 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 
     <section class="group" id="editor-sec">
       <div class="section-head">
-        <div style="display:flex;align-items:center;gap:12px"><h3 id="ed-title">Créer un lick</h3><button class="disp-btn" id="ed-close" aria-label="Fermer l'éditeur" title="Fermer l'éditeur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+        <div style="display:flex;align-items:center;gap:12px"><h3 id="ed-title">Créer un lick</h3></div>
         <span class="fill" id="ed-fill"></span>
       </div>
       <div class="panel editor">
         <!-- la portée tout en haut, les durées (logos) juste en dessous -->
         <div class="sheet" style="padding:4px 0 0;border:0;box-shadow:none">
+          <!-- v331 : bandeau du haut retiré (gain de place) ; la croix de fermeture est dans le coin de la portée -->
+          <button class="disp-btn" id="ed-close" aria-label="Fermer l'éditeur" title="Fermer l'éditeur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
           <div class="score-wrap"><div class="score" id="ed-score" role="img" aria-label="Aperçu du lick en cours"></div></div>
         </div>
         <div class="group">
@@ -3425,7 +3432,7 @@ function goWrite(){
   resetEditor(); renderList();
   // l'éditeur arrive en glissant (de bas en haut, avec un fondu)
   edEnter();
-  if(!TOUCH) $('ed-title').scrollIntoView({behavior:'smooth',block:'start'});
+  if(!TOUCH) $('editor-sec').scrollIntoView({behavior:'smooth',block:'start'});
   // sur écran tactile, pas de clavier qui surgit sur le nom : on commence par la portée
   if(!TOUCH) $('ed-name').focus({preventScroll:true});
 }
@@ -5512,7 +5519,7 @@ function loadEditor(l){
   ed_={id:l.id, folder:l.folder, notes:l.notes.map(x=>({...x})), dur:1, rest:false, acc:'b'};
   $('ed-name').value=l.name; $('ed-tip').value=l.tip||'';
   for(let i=0;i<NSLOT;i++){ const c=(l.chords||[]).find(x=>x.p===i*4); $('ch-r-'+i).value=c?String(c.r):''; $('ch-q-'+i).value=c?c.q:'maj7'; }
-  edMsg(''); renderEditor(); $('ed-title').scrollIntoView({behavior:'smooth',block:'start'});
+  edMsg(''); renderEditor(); $('editor-sec').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function resetEditor(){
   ed_={id:null, notes:[], dur:1, rest:false, acc:'b'}; $('ed-name').value=''; $('ed-tip').value='';
