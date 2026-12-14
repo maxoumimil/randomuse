@@ -20,7 +20,7 @@ try{ var th=JSON.parse(localStorage.getItem('gl-theme')||'null');
   if(!localStorage.getItem('gl-theme-or')){ th='gold'; localStorage.setItem('gl-theme','"gold"'); localStorage.setItem('gl-theme-or','1'); }
   /* v266 : thème « Néon » ajouté et montré une fois (ensuite le choix des Réglages est respecté) */
   if(!localStorage.getItem('gl-theme-neon')){ th='neon'; localStorage.setItem('gl-theme','"neon"'); localStorage.setItem('gl-theme-neon','1'); }
-  var cl=document.documentElement.classList; if(th==='classic') cl.add('th-classic'); else if(th==='neon') cl.add('th-neon'); else if(th==='pads') cl.add('th-pads'); else cl.add('th-pads','th-gold'); }
+  var cl=document.documentElement.classList; if(th==='classic') cl.add('th-classic'); else if(th==='neon') cl.add('th-neon'); else if(th==='arcade') cl.add('th-neon','th-arcade'); else if(th==='pads') cl.add('th-pads'); else cl.add('th-pads','th-gold'); }
 catch(_){ document.documentElement.classList.add('th-pads','th-gold'); }
 (function(){ var hosted=location.protocol==='https:' && window.top===window.self && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
   if(!hosted) return;
@@ -55,7 +55,7 @@ catch(_){ document.documentElement.classList.add('th-pads','th-gold'); }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&family=Outfit:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&family=Outfit:wght@400;500;600;700;800&family=Silkscreen:wght@400;700&family=VT323&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
 <script src="piano.js" async></script>
 <style>
@@ -584,6 +584,118 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec{color:#E5484D}
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec.on{background:#E5484D; border-color:#E5484D; color:#fff; box-shadow:0 0 12px rgba(229,72,77,.55)}
 #ed-rec.count{animation:recBlink .5s ease-in-out infinite alternate}
+/* =====================================================================================================
+   v339 — THÈME « ARCADE » (d'après la maquette de l'utilisateur) : html = th-neon + th-arcade (le néon sert de base sombre).
+   Police pixel (Silkscreen pour les titres / boutons, VT323 pour le texte), cadres à coins crénelés, blocs de couleur.
+   ===================================================================================================== */
+.th-prev-arcade{display:block; padding:0; background:linear-gradient(180deg,#1A0A33,#3A1460)}
+.th-prev-arcade svg{position:absolute; inset:0; width:100%; height:100%}
+.arc-hud{display:none}
+:root.th-arcade:not(#_):not(#__):not(#___){ color-scheme:dark;
+  --font-display:"Silkscreen","Courier New",monospace; --font-body:"VT323","Courier New",monospace; --font-mono:"VT323","Courier New",monospace;
+  --bg:#0B0614; --surface:#1A0B2E; --surface-2:#24103F; --ink:#F1E9FF; --muted:#A994CF; --line:#3A1F5E;
+  --paper:#1A0A30; --paper-ink:#F1E9FF; --paper-line:#3A1F5E;
+  --green:#35D4F2; --green-ink:#0B0614; --green-soft:rgba(53,212,242,.14); --teal:#35D4F2; --amber:#FFC531; --amber-fill:#FFC531; --danger:#FF5A7A;
+  --neon:linear-gradient(90deg,#FF3FC0,#B04BE8);
+  --pix-stars:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Crect x='14' y='22' width='2' height='2' opacity='.6'/%3E%3Crect x='92' y='70' width='2' height='2' opacity='.35'/%3E%3Crect x='170' y='16' width='2' height='2' opacity='.5'/%3E%3Crect x='250' y='58' width='2' height='2' opacity='.4'/%3E%3Crect x='300' y='130' width='2' height='2' opacity='.55'/%3E%3Crect x='40' y='160' width='2' height='2' opacity='.4'/%3E%3Crect x='130' y='200' width='2' height='2' opacity='.5'/%3E%3Crect x='210' y='170' width='2' height='2' opacity='.3'/%3E%3Crect x='276' y='214' width='2' height='2' opacity='.45'/%3E%3Crect x='66' y='108' width='2' height='2' opacity='.3'/%3E%3C/g%3E%3Cg fill='%237FE8FF' opacity='.7'%3E%3Crect x='196' y='96' width='5' height='1.5'/%3E%3Crect x='197.75' y='94.25' width='1.5' height='5'/%3E%3Crect x='30' y='222' width='5' height='1.5'/%3E%3Crect x='31.75' y='220.25' width='1.5' height='5'/%3E%3C/g%3E%3C/svg%3E");
+  --pix-night:linear-gradient(180deg,#07040F 0%,#0D0719 45%,#180A2C 100%);
+}
+:root.th-arcade:not(#_):not(#__):not(#___) body{background:var(--pix-stars), var(--pix-night); background-attachment:fixed; background-color:#0B0614; font-size:19px; line-height:1.25}
+:root.th-arcade:not(#_):not(#__):not(#___).touch{background:var(--pix-stars), var(--pix-night); background-color:#0B0614}
+:root.th-arcade:not(#_):not(#__):not(#___).touch body{background:transparent}
+:root.th-arcade:not(#_):not(#__):not(#___) .bg-fx{display:none}
+:root.th-arcade:not(#_):not(#__):not(#___) button, :root.th-arcade:not(#_):not(#__):not(#___) input, :root.th-arcade:not(#_):not(#__):not(#___) select, :root.th-arcade:not(#_):not(#__):not(#___) textarea{font-family:var(--font-body); font-size:18px}
+:root.th-arcade:not(#_):not(#__):not(#___) .label{font-family:"Silkscreen",monospace; font-size:10px; letter-spacing:.06em; color:#A994CF}
+/* titre RANDOMUSE en gros pixels, ombre décalée violette ; logo = carré rose avec une onde en pixels */
+:root.th-arcade:not(#_):not(#__):not(#___) h1{font-family:"Silkscreen",monospace; font-weight:700; text-transform:uppercase; letter-spacing:.02em;
+  background:linear-gradient(180deg,#ECE6FA 0%,#B9AFD6 55%,#8E83B0 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(3px 3px 0 #3F1460)}
+:root.th-arcade:not(#_):not(#__):not(#___) h1 span{background:linear-gradient(180deg,#FF6FD8 0%,#E53FB8 45%,#FF8A3D 100%); -webkit-background-clip:text; background-clip:text; color:transparent}
+:root.th-arcade:not(#_):not(#__):not(#___) h1::before{border-radius:6px; background-color:#C8388F; box-shadow:inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.18);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath d='M3 13h3v-2h2v-2h2v2h2v2h2v-2h2v-2h2v2h2v2h1' fill='none' stroke='%23F7C8E8' stroke-width='1.6'/%3E%3C/svg%3E"); background-size:80% auto}
+/* onglets : cadre pixel cyan, onglet actif = bloc rose */
+:root.th-arcade:not(#_):not(#__):not(#___) .nav{border-radius:0; background:#120826; border:0; box-shadow:0 -3px 0 #35D4F2, 0 3px 0 #35D4F2, -3px 0 0 #35D4F2, 3px 0 0 #35D4F2}
+:root.th-arcade:not(#_):not(#__):not(#___) .nav button{border-radius:0; font-family:"Silkscreen",monospace; font-size:13px; color:#B9AFD6}
+:root.th-arcade:not(#_):not(#__):not(#___) .nav-pill{border-radius:0; background:#FF3FC0; box-shadow:inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.25)}
+:root.th-arcade:not(#_):not(#__):not(#___) .nav button[aria-current="page"]{color:#16051F}
+/* nom du lick en gros pixels blancs, tonalité en petites capitales lavande */
+:root.th-arcade:not(#_):not(#__):not(#___) .lick-title h2{font-family:"Silkscreen",monospace; font-weight:700; text-transform:uppercase; letter-spacing:.01em; font-size:clamp(17px,2.4vw,26px); color:#F5F0FF; text-shadow:3px 3px 0 #4B1A78}
+:root.th-arcade:not(#_):not(#__):not(#___) .lick-meta{font-family:"Silkscreen",monospace; font-size:12px; letter-spacing:.18em; color:#B6A6DE}
+/* cadre de la courbe : bord rose aux coins crénelés, nuit violette, montagnes en pixels et règle en bas, lignes de balayage */
+:root.th-arcade:not(#_):not(#__):not(#___) #view-play .sheet, :root.th-arcade:not(#_):not(#__):not(#___) #editor-sec .sheet{border:0; border-radius:0; margin:4px;
+  box-shadow:0 -4px 0 #F03FC8, 0 4px 0 #F03FC8, -4px 0 0 #F03FC8, 4px 0 0 #F03FC8, 0 0 26px rgba(240,63,200,.35);
+  background:
+    linear-gradient(#F03FC8,#F03FC8) left 0 bottom 14px/100% 2px no-repeat,
+    repeating-linear-gradient(90deg, rgba(240,63,200,.6) 0 2px, transparent 2px 24px) left 0 bottom 2px/100% 12px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 40V30h10v-4h8v-6h12v4h8v-8h14v6h8v-10h14v8h10v4h8v-6h12v-8h10v10h8v4h12v-6h10v-10h14v8h8v6h10v-4h12v-6h8v8h10v6h4v10Z' fill='%232A0C45'/%3E%3Cpath d='M0 40V34h14v-4h10v4h12v-6h10v4h16v-2h12v6h14v-4h10v-6h12v8h16v-4h12v4h14v-6h10v4h12v-4h14v6h12v-2h10v8Z' fill='%23200836'/%3E%3C/svg%3E") left 0 bottom 16px/100% 64px no-repeat,
+    var(--pix-stars),
+    linear-gradient(180deg,#160829 0%,#231040 45%,#3A1460 78%,#2A0D46 100%)}
+:root.th-arcade:not(#_):not(#__):not(#___) #view-play .sheet::after{content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:repeating-linear-gradient(180deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px)}
+:root.th-arcade:not(#_):not(#__):not(#___) .score-wrap{position:relative; z-index:0}
+:root.th-arcade:not(#_):not(#__):not(#___) #listen-btn{z-index:2; width:36px; height:36px; border-radius:0; border:0; background:#35D4F2; color:#0B0614; box-shadow:inset -3px -3px 0 rgba(0,0,0,.28), inset 3px 3px 0 rgba(255,255,255,.35)}
+:root.th-arcade:not(#_):not(#__):not(#___) #listen-btn svg{width:18px; height:18px; color:#0B0614}
+:root.th-arcade:not(#_):not(#__):not(#___) .arc-hud{display:flex; flex-direction:column; gap:3px; position:absolute; top:12px; left:18px; z-index:2; pointer-events:none}
+:root.th-arcade:not(#_):not(#__):not(#___) #arc-hi{font-family:"Silkscreen",monospace; font-weight:700; font-size:20px; line-height:1; color:#FFC531; text-shadow:2px 2px 0 #7A3E00}
+:root.th-arcade:not(#_):not(#__):not(#___) #arc-lives{display:flex; gap:6px}
+:root.th-arcade:not(#_):not(#__):not(#___) #arc-lives i{width:12px; height:14px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 7' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h4v2H3v4H0V4h2z' fill='%23FF3FC0'/%3E%3C/svg%3E") center/contain no-repeat; transition:opacity .2s}
+:root.th-arcade:not(#_):not(#__):not(#___) #arc-lives i.off{opacity:.18}
+:root.th-arcade:not(#_):not(#__):not(#___) .check-msg{left:50%; transform:translateX(-50%); top:10px; border-radius:0; font-family:"Silkscreen",monospace; font-size:12px; background:#35D4F2; color:#0B0614; z-index:3}
+:root.th-arcade:not(#_):not(#__):not(#___) .check-msg.bad{background:#FF3FC0; color:#16051F}
+:root.th-arcade:not(#_):not(#__):not(#___) .check-msg.win{background:#5BE36B; color:#062010}
+/* courbe en blocs : les blocs d'un nouveau lick tombent en place ; la note jouée s'illumine ; le personnage sautille */
+:root.th-arcade:not(#_):not(#__):not(#___) .arc-svg .anote{animation:arcIn .36s steps(4) both}
+@keyframes arcIn{from{transform:translateY(-14px); opacity:0} to{transform:none; opacity:1}}
+:root.th-arcade:not(#_):not(#__):not(#___) .arc-svg .anote.on .atop{filter:brightness(1.5)}
+:root.th-arcade:not(#_):not(#__):not(#___) .arc-svg .anote.on .aglow{opacity:1}
+:root.th-arcade:not(#_):not(#__):not(#___) .arc-svg .aglow{opacity:0; transition:opacity .12s}
+:root.th-arcade:not(#_):not(#__):not(#___) .arc-svg .aplus{animation:arcTw 1.6s steps(2) infinite}
+:root.th-arcade:not(#_):not(#__):not(#___) .arc-svg .aplus:nth-of-type(2n){animation-delay:.8s}
+@keyframes arcTw{50%{opacity:.25}}
+:root.th-arcade:not(#_):not(#__):not(#___) .arc-svg .abob{animation:arcBob .8s steps(2) infinite}
+@keyframes arcBob{50%{transform:translateY(-2px)}}
+:root.th-arcade:not(#_):not(#__):not(#___) .score .arc-svg path.cseg.ok{fill:#FFFFFF !important; fill-opacity:.9; stroke:none !important; filter:drop-shadow(0 0 5px #fff)}
+/* barre de boutons : cadre pixel cyan ; lecture = bloc cyan ; bouton du milieu = bloc jaune */
+:root.th-arcade:not(#_):not(#__):not(#___) .play-btns{border-radius:0; border:0; background:#120826; box-shadow:0 -3px 0 #35D4F2, 0 3px 0 #35D4F2, -3px 0 0 #35D4F2, 3px 0 0 #35D4F2, inset 0 0 0 3px #0B0614, inset 0 0 0 5px rgba(53,212,242,.35)}
+:root.th-arcade:not(#_):not(#__):not(#___) .play-btns .disp-btn:not(.clef-opt){color:#35D4F2; border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .play-btns .disp-btn:not(.clef-opt) svg{color:#35D4F2}
+:root.th-arcade:not(#_):not(#__):not(#___) .play-btns #pause-btn{background:#35D4F2; color:#0B0614; border-radius:0; box-shadow:inset -4px -4px 0 rgba(0,0,0,.28), inset 4px 4px 0 rgba(255,255,255,.35)}
+:root.th-arcade:not(#_):not(#__):not(#___) .play-btns #pause-btn svg{color:#0B0614}
+:root.th-arcade:not(#_):not(#__):not(#___) .play-btns>#disp-btn, :root.th-arcade:not(#_):not(#__):not(#___) .play-btns>#disp-btn:hover{background:#FFC531; color:#1B0B00; border-radius:8px; box-shadow:inset -4px -4px 0 rgba(150,80,0,.45), inset 4px 4px 0 rgba(255,255,255,.4), 0 0 0 2px #7A4A00}
+:root.th-arcade:not(#_):not(#__):not(#___) .play-btns>#disp-btn svg{color:#1B0B00}
+:root.th-arcade:not(#_):not(#__):not(#___) .play-btns .disp-btn[aria-pressed="true"]:not(.clef-opt):not(#disp-btn):not(#pause-btn){background:rgba(53,212,242,.16); box-shadow:inset 0 0 0 2px #35D4F2}
+:root.th-arcade:not(#_):not(#__):not(#___) .disp-btn{border-radius:0; font-family:"Silkscreen",monospace; font-size:12px}
+:root.th-arcade:not(#_):not(#__):not(#___) .disp-btn.icon-btn, :root.th-arcade:not(#_):not(#__):not(#___) #sel-toggle, :root.th-arcade:not(#_):not(#__):not(#___) #sort-btn, :root.th-arcade:not(#_):not(#__):not(#___) #write-in, :root.th-arcade:not(#_):not(#__):not(#___) #ed-close{border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) #sel-toggle::before{border-radius:0; background:#FF3FC0}
+/* cercle des tonalités */
+:root.th-arcade:not(#_):not(#__):not(#___) #pie .wedge.on path{fill:#FF3FC0}
+:root.th-arcade:not(#_):not(#__):not(#___) #pie .wedge text, :root.th-arcade:not(#_):not(#__):not(#___) #pie .hub-k, :root.th-arcade:not(#_):not(#__):not(#___) #pie .hub-t{font-family:"Silkscreen",monospace}
+/* Mes licks : cartes carrées en pixels ; dossiers bord cyan, licks bord rose ; en rotation = bloc allumé */
+:root.th-arcade:not(#_):not(#__):not(#___) .card{border-radius:0; background:#1A0B2E; border:2px solid #3A1F5E; box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+:root.th-arcade:not(#_):not(#__):not(#___) .card::before{border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .card-name{font-family:"Silkscreen",monospace; font-weight:400; font-size:13px; letter-spacing:.02em}
+:root.th-arcade:not(#_):not(#__):not(#___) .fcard{border-color:#35D4F2}
+:root.th-arcade:not(#_):not(#__):not(#___) .fcard.some{border-color:#35D4F2; box-shadow:4px 4px 0 rgba(0,0,0,.45), 0 0 10px rgba(53,212,242,.35)}
+:root.th-arcade:not(#_):not(#__):not(#___) .fcard.on{background:#123848; border-color:#35D4F2; box-shadow:4px 4px 0 rgba(0,0,0,.45), 0 0 14px rgba(53,212,242,.5)}
+:root.th-arcade:not(#_):not(#__):not(#___) .lcard{border-radius:0; border-color:rgba(255,63,192,.55); background:#22103A}
+:root.th-arcade:not(#_):not(#__):not(#___) .lcard.on{background:#3A0F45; border-color:#FF3FC0; box-shadow:4px 4px 0 rgba(0,0,0,.45), 0 0 14px rgba(255,63,192,.45)}
+:root.th-arcade:not(#_):not(#__):not(#___) .card-cb{border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .card-cb:checked{background:#FF3FC0; box-shadow:none}
+:root.th-arcade:not(#_):not(#__):not(#___) .fcard.cat .cat-ico{border-radius:0; background:#FFC531; color:#1B0B00}
+:root.th-arcade:not(#_):not(#__):not(#___) .crumb{font-family:"Silkscreen",monospace; font-size:12px; color:#35D4F2; border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .crumb.here{color:#F1E9FF}
+:root.th-arcade:not(#_):not(#__):not(#___) #pg-nums button{border-radius:0; font-family:"Silkscreen",monospace}
+:root.th-arcade:not(#_):not(#__):not(#___) #pg-nums button[aria-current="true"]{background:#FF3FC0; color:#16051F}
+/* panneaux, éditeur, puces, boutons */
+:root.th-arcade:not(#_):not(#__):not(#___) .panel{border-radius:0; background:#140828; border:2px solid #3A1F5E; box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+:root.th-arcade:not(#_):not(#__):not(#___) .chip, :root.th-arcade:not(#_):not(#__):not(#___) .toggle, :root.th-arcade:not(#_):not(#__):not(#___) .seg, :root.th-arcade:not(#_):not(#__):not(#___) .seg button, :root.th-arcade:not(#_):not(#__):not(#___) .btn, :root.th-arcade:not(#_):not(#__):not(#___) .field input, :root.th-arcade:not(#_):not(#__):not(#___) .field textarea, :root.th-arcade:not(#_):not(#__):not(#___) .slot, :root.th-arcade:not(#_):not(#__):not(#___) .slot select, :root.th-arcade:not(#_):not(#__):not(#___) .name-input{border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .btn, :root.th-arcade:not(#_):not(#__):not(#___) .toggle, :root.th-arcade:not(#_):not(#__):not(#___) .seg button{font-family:"Silkscreen",monospace; font-size:12px}
+:root.th-arcade:not(#_):not(#__):not(#___) .btn.primary, :root.th-arcade:not(#_):not(#__):not(#___) #editor-sec .btn.primary{background:#FF3FC0; color:#16051F; border:0; box-shadow:inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.3)}
+:root.th-arcade:not(#_):not(#__):not(#___) .theme-opt{border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .theme-opt[aria-pressed="true"]{border-color:#FF3FC0; box-shadow:0 0 0 3px rgba(255,63,192,.25)}
+:root.th-arcade:not(#_):not(#__):not(#___) .th-prev{border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .toast{border-radius:0; font-family:"Silkscreen",monospace; font-size:12px; background:#FFC531; color:#1B0B00; box-shadow:4px 4px 0 rgba(0,0,0,.5)}
+:root.th-arcade:not(#_):not(#__):not(#___) .lick-peek{border-radius:0; border:2px solid #FF3FC0; background:#160829}
+:root.th-arcade:not(#_):not(#__):not(#___) .peek-vid{border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .metro-pop{border-radius:0}
 /* v338 : bouton « Ranger » (⇅) à côté du ✓, et mode rangement des cartes */
 #sort-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center; flex:none; margin-left:auto}
 #sort-btn svg{width:22px; height:22px}
@@ -1423,6 +1535,8 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
       <div class="score-wrap"><div class="score" id="score" role="img" aria-label="Partition du lick"></div></div>
       <button class="disp-btn" id="listen-btn" aria-label="Écouter le lick" title="Écouter le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <div class="check-msg" id="check-msg" role="status" aria-live="polite" hidden></div>
+      <!-- v339 : HUD du thème Arcade (caché dans les autres thèmes) -->
+      <div class="arc-hud" aria-hidden="true"><span id="arc-hi">HI 000000</span><span id="arc-lives"><i></i><i></i><i></i></span></div>
       <div class="thumb" id="thumb" aria-hidden="true" hidden><svg viewBox="0 0 100 100"><defs><linearGradient id="thumb-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BA35E"/><stop offset="1" stop-color="#16703D"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="url(#thumb-g)"/><circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><g transform="translate(23 21) scale(2.3)"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" fill="#F2B600" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
     </section>
     <div class="play-btns">
@@ -1528,6 +1642,10 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
               <span class="th-prev th-prev-neon" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><defs><linearGradient id="thn-g" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="52"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".35" stop-color="#FFE15A"/><stop offset=".55" stop-color="#FF8A6B"/><stop offset=".75" stop-color="#FF5FC8"/><stop offset="1" stop-color="#4F9BFF"/></linearGradient></defs><path d="M0 32H22C30 32 30 12 38 12H60" fill="none" stroke="url(#thn-g)" stroke-width="2.4" style="filter:drop-shadow(0 0 2px #fff)"/><path d="M22 32C30 32 30 48 38 48H60" fill="none" stroke="url(#thn-g)" stroke-width="2.4"/><path d="M60 12H100M60 48H100" fill="none" stroke="url(#thn-g)" stroke-width="1" opacity=".4"/><line x1="60" y1="2" x2="60" y2="58" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/><circle cx="60" cy="12" r="2.6" fill="#5CF2FF"/><circle cx="60" cy="48" r="2.6" fill="#4F9BFF"/></svg></span>
               <span class="th-name">Néon</span>
             </button>
+            <button class="theme-opt" data-theme-id="arcade" aria-pressed="false">
+              <span class="th-prev th-prev-arcade" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none" shape-rendering="crispEdges"><rect x="2" y="2" width="96" height="56" fill="none" stroke="#FF3FC0" stroke-width="2"/><rect x="10" y="38" width="18" height="4" fill="#FF3FC0"/><rect x="28" y="32" width="14" height="4" fill="#35D4F2"/><rect x="42" y="26" width="14" height="4" fill="#FFC531"/><rect x="56" y="20" width="16" height="4" fill="#5BE36B"/><rect x="72" y="30" width="18" height="4" fill="#FF3FC0"/><rect x="10" y="42" width="80" height="8" fill="#3A1460" opacity=".7"/><line x1="58" y1="6" x2="58" y2="54" stroke="#D9CCF5" stroke-dasharray="1.5 2.5" stroke-width="1"/><rect x="54" y="13" width="7" height="6" fill="#FFC531"/><rect x="60" y="6" width="1.5" height="9" fill="#FFC531"/><rect x="8" y="7" width="20" height="4" fill="#FFC531"/></svg></span>
+              <span class="th-name">Arcade</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1544,7 +1662,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 338</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 339</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2020,7 +2138,7 @@ function frame(){
     if(m.status==='listen') setStatus('Écoute','');
   }
   // v227 : plus de point lumineux sur la courbe ; v257 : surlignage jaune glissant
-  hlFrame(); neonFrame();
+  hlFrame(); neonFrame(); arcFrame();
   rafId=requestAnimationFrame(frame);
 }
 /* courbe : point lumineux qui glisse sur la courbe au rythme de la lecture (caché pendant les silences) */
@@ -2060,7 +2178,7 @@ function stop(){
   if(playing && mic) mic.muteUntil=performance.now()+400; // laisse la dernière note du haut-parleur s'éteindre avant d'écouter
   playing=false; oneShot=false; clearTimeout(cycleTimer); cancelAnimationFrame(rafId); marks=[];
   if(bus){ const old=bus; old.gain.setTargetAtTime(0,ac.currentTime,0.02); setTimeout(()=>old.disconnect(),200); bus=null; }
-  mark(-1); dotPlan=[]; dotHide(); hlHide(); neonHide(); $('status').className='status';
+  mark(-1); dotPlan=[]; dotHide(); hlHide(); neonHide(); arcIdle(); $('status').className='status';
   try{ rollHome(); }catch(_){}
   $('play-txt').textContent='Écouter'; $('play-icon').setAttribute('d','M5 3l12 7-12 7z'); $('play').setAttribute('aria-label','Écouter le lick');
 }
@@ -2256,6 +2374,7 @@ function morphRender(kind){
   const box=$('score'), wrap=box.parentElement;
   let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
   if(reduce||!box.animate){ renderPlay(); return; }
+  if(kind==='lick' && isArc()){ renderPlay(); return; }   // v339 : arcade = les blocs du nouveau lick tombent en place (animation CSS)
   if(kind==='lick' && state.display==='curve' && box.querySelector('svg path')){ curveMorph(); return; }
   if(kind==='lick'){ renderPlay(); return; } // en mode portée : changement net, sans fondu
   // courbe ↔ portée : l'ancien affichage dézoome vite, le nouveau apparaît en zoomant
@@ -2479,8 +2598,107 @@ function clFadeOut(L){
   if(g.animate){ const a=g.animate([{opacity:o},{opacity:0}],{duration:320, easing:'cubic-bezier(.45,0,.55,1)', fill:'forwards'}); a.onfinish=end; a.oncancel=end; setTimeout(end,700); }
   else end();
 }
+/* ---------- v339 (maquette de l'utilisateur) : THÈME ARCADE ----------
+   Courbe = marches de blocs de pixels (rose, cyan, jaune, vert à tour de rôle) avec leur ombre en dessous, petites
+   étoiles et « + » scintillants ; ligne de lecture pointillée + personnage-note jaune qui saute de note en note.
+   HUD : « HI » (meilleur score) + 3 vies, gagnés / perdus au déchiffrage. */
+const isArc=()=>document.documentElement.classList.contains('th-arcade');
+const ARC_COL=['#FF3FC0','#35D4F2','#FFC531','#5BE36B'];
+// personnage : croche jaune avec un visage (K = contour, Y = jaune, W = reflet, P = joues, E = yeux)
+const ARC_CHAR=['..........KK....','..........KYK...','..........KYYK..','..........KYKYK.','..........KY.KYK','..........KY..KY',
+  '..........KY...K','..........KY....','....KKKKKKKY....','...KWWYYYYYYK...','..KWYYYYYYYYYK..','..KYYEYYYYEYYK..',
+  '..KYYEYYYYEYYK..','..KYPYYYYYYPYK..','...KYYYYYYYYK...','....KKKKKKKK....'];
+const ARC_PAL={K:'#3B1D00',Y:'#FFC531',W:'#FFF1B8',P:'#FF7AB8',E:'#2A1300'};
+let arcSeq=0;
+function arcRng(s){ let h=2166136261; for(const c of String(s)) h=Math.imul(h^c.charCodeAt(0),16777619); h>>>=0;
+  return ()=>{ h=Math.imul(h^(h>>>15),2246822507)>>>0; h=Math.imul(h^(h>>>13),3266489909)>>>0; h^=h>>>16; return (h>>>0)/4294967296; }; }
+function drawArcade(box, lick, keyId){
+  box.innerHTML='';
+  const k=keyObj(keyId), evs=events(lick,k), notes=evs.filter(e=>e.midi!==null);
+  if(!notes.length){ box.innerHTML='<div class="score-msg">Ce lick ne contient que des silences.</div>'; return []; }
+  const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, C=8, L=18, R=18, T=50, B=40;
+  const allM=notes.flatMap(e=>[e.midi].concat(e.xs.map(y=>y.midi)));
+  let lo=Math.min(...allM), hi=Math.max(...allM); if(hi-lo<8){ const p=(8-(hi-lo))/2; lo-=p; hi+=p; }
+  const rows=Math.floor((H-T-B)/C), sc=rows/(hi-lo), Y=m=>T+Math.round((hi-m)*sc)*C;
+  const p0=notes[0].pos, last=notes[notes.length-1], span=Math.max(4, last.pos+last.d-p0), use=W-L-R;
+  const X0=p=>Math.round((p-p0)/span*use/C)*C;
+  const off=Math.round(((W-X0(last.pos+last.d))/2)/C)*C, X=p=>X0(p)+off;
+  const NS='http://www.w3.org/2000/svg', id='ar'+(++arcSeq), svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('class','arc-svg');
+  svg.setAttribute('shape-rendering','crispEdges');
+  const mk=(tag,a,par)=>{ const e=document.createElementNS(NS,tag); for(const n in a) e.setAttribute(n,a[n]); (par||svg).appendChild(e); return e; };
+  // motifs : un bloc (reflet en haut, ombre en bas) par couleur, et sa version sombre pour l'ombre portée
+  let defs='<defs>';
+  ARC_COL.forEach((c,j)=>{
+    defs+='<pattern id="'+id+'p'+j+'" width="'+C+'" height="'+C+'" patternUnits="userSpaceOnUse"><rect x=".75" y=".75" width="'+(C-1.5)+'" height="'+(C-1.5)+'" fill="'+c+'"/><rect x=".75" y=".75" width="'+(C-1.5)+'" height="1.6" fill="#fff" fill-opacity=".5"/><rect x=".75" y="'+(C-2.35)+'" width="'+(C-1.5)+'" height="1.6" fill="#000" fill-opacity=".22"/></pattern>';
+    defs+='<pattern id="'+id+'d'+j+'" width="'+C+'" height="'+C+'" patternUnits="userSpaceOnUse"><rect x="1.25" y="1.25" width="'+(C-2.5)+'" height="'+(C-2.5)+'" fill="'+c+'" fill-opacity=".55"/></pattern>';
+  });
+  svg.innerHTML=defs+'</defs>';
+  // ciel : petits points et « + » (toujours les mêmes pour un même lick)
+  const rnd=arcRng(lick.id||lick.name||'x');
+  for(let i=0;i<16;i++) mk('rect',{x:Math.floor(rnd()*W/2)*2, y:Math.floor(rnd()*(H-B)/2)*2, width:2, height:2, fill:rnd()<.25?'#7FE8FF':'#FFFFFF', 'fill-opacity':(.25+rnd()*.5).toFixed(2), 'class':'astar'});
+  for(let i=0;i<4;i++){ const x=Math.floor(rnd()*W/2)*2, y=Math.floor(rnd()*(T-10)/2)*2+6, g=mk('g',{'class':'aplus', fill:i%2?'#7FE8FF':'#FFFFFF'});
+    mk('rect',{x:x-3,y:y-1,width:7,height:2},g); mk('rect',{x:x-1,y:y-3,width:2,height:7},g); }
+  // notes
+  const nx=evs.map(()=>null), segs=evs.map(()=>null); let ni=0, prev=null, first=-1;
+  evs.forEach((e,i)=>{
+    if(e.midi===null){ prev=null; return; }
+    const col=ni%4, x0=X(e.pos), x1=Math.max(x0+C, X(e.pos+e.d)), y=Y(e.midi);
+    if(first<0) first=i;
+    const g=mk('g',{'class':'anote', style:'color:'+ARC_COL[col]+';animation-delay:'+(ni*26)+'ms'}); ni++;
+    [.55,.3,.13].forEach((op,r)=>mk('rect',{x:x0, y:y+(r+1)*C, width:x1-x0, height:C, fill:'url(#'+id+'d'+col+')', 'fill-opacity':op},g));
+    if(prev && Math.abs(prev.x1-x0)<1 && prev.y!==y){ const a=Math.min(prev.y,y), b=Math.max(prev.y,y); mk('rect',{x:x0, y:a, width:C, height:b-a+C, fill:'url(#'+id+'p'+col+')'},g); }
+    mk('rect',{x:x0-2, y:y-2, width:x1-x0+4, height:C+4, fill:'none', stroke:'#FFFFFF', 'stroke-width':1.5, 'stroke-opacity':.75, 'class':'aglow'},g);
+    mk('rect',{x:x0, y, width:x1-x0, height:C, fill:'url(#'+id+'p'+col+')', 'class':'atop'},g);
+    e.xs.forEach(z=>{ const yz=Y(z.midi); if(yz!==y) mk('rect',{x:x0, y:yz, width:x1-x0, height:C, fill:'url(#'+id+'p'+col+')'},g); });
+    if(ni%2===1){ const sx=x0+3, sy=y-2*C; const s=mk('g',{'class':'aplus', fill:'#FFFFFF'},g); mk('rect',{x:sx-3,y:sy-1,width:7,height:2},s); mk('rect',{x:sx-1,y:sy-3,width:2,height:7},s); }
+    nx[i]={x0,x1,y,g}; prev={x1,y};
+  });
+  // zones du déchiffrage (une par note : la rangée du haut) — chkPaint y pose sa copie colorée
+  evs.forEach((e,i)=>{ const n=nx[i]; if(!n) return; segs[i]={el:mk('path',{d:'M'+n.x0+' '+n.y+'h'+(n.x1-n.x0)+'v'+C+'h'+(n.x0-n.x1)+'Z', 'class':'cseg', 'data-seg':'1'})}; });
+  // ligne de lecture pointillée + personnage
+  const u=2.8, ph=mk('g',{'class':'aph'}); mk('line',{x1:0, x2:0, y1:6, y2:H-4, stroke:'#D9CCF5', 'stroke-width':2, 'stroke-dasharray':'2 4', 'stroke-opacity':.7},ph);
+  const ch=mk('g',{'class':'achar'}), bob=mk('g',{'class':'abob'},ch);
+  ARC_CHAR.forEach((row,ry)=>{ let rx=0; while(rx<row.length){ const c=row[rx]; if(c==='.'){ rx++; continue; } let n=1; while(row[rx+n]===c) n++;
+    mk('rect',{x:rx*u, y:ry*u, width:n*u+.05, height:u+.05, fill:ARC_PAL[c]},bob); rx+=n; } });
+  box.appendChild(svg); fitSvg(box, W, H, avail);
+  svg._arc={nx, ph, ch, u, C, first, last:-1};
+  arcIdle(svg);
+  return segs;
+}
+function arcPlace(A,x,y,hop,i){
+  A.ph.setAttribute('transform','translate('+x.toFixed(1)+' 0)');
+  A.ch.setAttribute('transform','translate('+(x-6.5*A.u).toFixed(1)+' '+(y-16*A.u-hop).toFixed(1)+')');
+  if(A.last!==i){ const o=A.nx[A.last]; if(o) o.g.classList.remove('on'); const n=A.nx[i]; if(n) n.g.classList.add('on'); A.last=i; }
+}
+function arcIdle(svg){ svg=svg||$('score').querySelector('svg'); const A=svg && svg._arc; if(!A) return; const n=A.nx[A.first]; if(n) arcPlace(A, n.x0+A.C, n.y, 0, -1); }
+function arcFrame(){
+  const svg=state.display==='curve' && $('score').querySelector('svg'), A=svg && svg._arc; if(!A) return;
+  const now=ac.currentTime, P=dotPlan;
+  while(P.length>1 && P[0].t1<now-0.6) P.shift();
+  const p=P.find(q=>q.t<=now && now<q.t1), n=p && A.nx[p.i]; if(!n) return;
+  const f=Math.min(1,(now-p.t)/Math.max(0.01,p.t1-p.t)), hop=f<.35? Math.sin(f/.35*Math.PI)*7 : 0;
+  arcPlace(A, n.x0+(n.x1-n.x0)*f, n.y, hop, p.i);
+}
+/* déchiffrage : le personnage attend sur la prochaine note à jouer */
+function arcFollow(){
+  const svg=$('score').querySelector('svg'), A=svg && svg._arc; if(!A || playing) return;
+  const t=chk.on && chk.exp && chk.exp[Math.min(chk.pos, chk.exp.length-1)], n=t && A.nx[t.i];
+  if(n) arcPlace(A, n.x0+A.C, n.y, 0, -1); else arcIdle(svg);
+}
+/* HUD : HI (meilleur score, gardé sur l'appareil) + 3 vies ; +100 par note juste, +1000 pour un lick sans faute ;
+   une faute = une vie ; plus de vie = score à zéro et 3 nouvelles vies */
+const arcS={score:0, lives:3, hi:0}; try{ arcS.hi=+(JSON.parse(localStorage.getItem('gl-hiscore'))||0)||0; }catch(_){}   // (LS est défini plus bas)
+function arcHUD(){
+  const h=document.getElementById('arc-hi'); if(h) h.textContent='HI '+String(Math.min(999999,arcS.hi)).padStart(6,'0');
+  const l=document.getElementById('arc-lives'); if(l) [...l.children].forEach((c,i)=>c.classList.toggle('off', i>=arcS.lives));
+}
+function arcPts(n){ if(!n) return; arcS.score+=n; if(arcS.score>arcS.hi){ arcS.hi=arcS.score; LS.set('gl-hiscore',arcS.hi); } arcHUD(); }
+function arcMiss(){ arcS.lives--; if(arcS.lives<=0){ arcS.score=0; arcS.lives=3; } arcHUD(); }
+arcHUD();
 let chlSeq=0;   // v257 : ids uniques des masques du surlignage de lecture
 function drawCurve(box, lick, keyId){
+  if(isArc()) return drawArcade(box, lick, keyId);   // v339 : thème Arcade = courbe en blocs de pixels
   box.innerHTML='';
   const k=keyObj(keyId), evs=events(lick,k), notes=evs.filter(e=>e.midi!==null);
   if(!notes.length){ box.innerHTML='<div class="score-msg">Ce lick ne contient que des silences.</div>'; return []; }
@@ -3225,13 +3443,13 @@ let db=null, writeChain=Promise.resolve(), readOnly=false;
 const LS={get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(_){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(_){} }};
 /* v239 : thèmes (Réglages) — « classic » = l'apparence verte d'origine, « pads » = touches foncées et pads (bloc CSS html.th-pads) */
 // v247 : « gold » = thème Or = les classes th-pads + th-gold (il réutilise toute la mécanique des pads, le bloc th-gold change les couleurs)
-function curTheme(){ const c=document.documentElement.classList; return c.contains('th-classic')? 'classic' : c.contains('th-neon')? 'neon' : c.contains('th-gold')? 'gold' : 'pads'; }
+function curTheme(){ const c=document.documentElement.classList; return c.contains('th-arcade')? 'arcade' : c.contains('th-classic')? 'classic' : c.contains('th-neon')? 'neon' : c.contains('th-gold')? 'gold' : 'pads'; }
 function setTheme(t){
-  const de=document.documentElement, was=curTheme(); de.classList.remove('th-pads','th-classic','th-gold','th-neon');
-  if(t==='gold') de.classList.add('th-pads','th-gold'); else de.classList.add('th-'+t); LS.set('gl-theme',t);
+  const de=document.documentElement, was=curTheme(); de.classList.remove('th-pads','th-classic','th-gold','th-neon','th-arcade');
+  if(t==='gold') de.classList.add('th-pads','th-gold'); else if(t==='arcade') de.classList.add('th-neon','th-arcade'); else de.classList.add('th-'+t); LS.set('gl-theme',t);
   document.querySelectorAll('.theme-opt').forEach(b=>b.setAttribute('aria-pressed', b.dataset.themeId===t));
   requestAnimationFrame(()=>movePill(true));   // les onglets n'ont pas la même largeur d'un thème à l'autre
-  if((was==='neon')!==(t==='neon')){ try{ stop(); renderPlay(); }catch(_){} }   // v266 : la courbe néon est dessinée autrement
+  if((was==='neon')!==(t==='neon') || (was==='arcade')!==(t==='arcade')){ try{ stop(); renderPlay(); }catch(_){} }   // courbe néon / arcade dessinées autrement   // v266 : la courbe néon est dessinée autrement
 }
 document.querySelectorAll('.theme-opt').forEach(b=>{ b.onclick=()=>setTheme(b.dataset.themeId); b.setAttribute('aria-pressed', b.dataset.themeId===curTheme()); });
 function toast(t){ const el=$('toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>el.hidden=true,2600); }
@@ -4763,6 +4981,7 @@ function chkPaint(instant){
     f.raf=requestAnimationFrame(step);
   });
   try{ rollFollow(); }catch(_){}   // v326 : portée longue : la prochaine note à jouer reste visible
+  try{ arcFollow(); }catch(_){}    // v339 : arcade : le personnage attend sur la prochaine note
 }
 /* v313 : remplissage d'une note de la COURBE au déchiffrage, fluide à 60 images/s même quand le micro occupe le processeur.
    La note colorée (avec son halo) est dessinée UNE fois dans un petit svg posé sur la courbe (dans la même boîte .cwrap),
@@ -4885,7 +5104,7 @@ function chkDist(m,k){ return chkNear(m,k).dist; }
 /* valide la note attendue ; quick = note passée très vite (pas de verrou : on est déjà sur la suivante) */
 function chkAccept(med, quick){
   const t=chk.exp[chk.pos], want=chkWant(chk.pos), dm=quick? 0 : chkNear(med,chk.pos).dm;
-  chk.ok.add(t.i); chk.bad=-1; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.prev=null; chk.seen=0;
+  chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.prev=null; chk.seen=0;
   if(quick){ if(chk.rel) chk.ref=want; }
   else {
     if(chk.rel){
@@ -4907,6 +5126,7 @@ function chkAccept(med, quick){
 const CHK_WRONG_FAST=3;
 /* faute : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début */
 function chkError(wp, why){
+  try{ arcMiss(); }catch(_){}
   const t=chk.exp[chk.pos], r=Math.round(wp);
   chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chk.att=new Set(); chkPaint();
   const wiv=chk.rel&&chk.pos>0? t.midi-chk.exp[chk.pos-1].midi : 0, siv=wiv+(mod(wp-(chk.ref||0)-wiv+6,12)-6); // écart chanté, ramené près de l'écart écrit
@@ -4934,7 +5154,7 @@ function chkNote(m){
   if(t.xd.length>1){ chkChord(m,t); return; }
   const right=!chk.rel? mod(m,12)===t.pc : chk.pos===0? true : m===chk.ref+(t.midi-chk.exp[chk.pos-1].midi);
   if(!right){ chkError(m); return; }
-  chk.ok.add(t.i); chk.bad=-1; chk.ref=m; chk.pos++;
+  chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.ref=m; chk.pos++;
   chkPaint();
   if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
 }
@@ -4964,7 +5184,7 @@ function chkChord(m,t){
   }
   if(main===null){ chkMsg((chk.pos? chk.pos+' / '+chk.exp.length+' · ' : '')+'Accord : garde les touches enfoncées ensemble'); return; }
   chk.att=new Set();
-  chk.ok.add(t.i); chk.bad=-1; chk.ref=main; chk.pos++;
+  chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.ref=main; chk.pos++;
   chkPaint();
   if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
 }
@@ -5229,6 +5449,7 @@ function chkFinish(){
   chk.done=true;
   chkMsg(chk.err? 'Lick fini avec '+chk.err+' erreur'+(chk.err>1?'s':'')+', rejoue-le !' : 'Bravo, sans faute !', chk.err?'bad':'win');
   if(!chk.err) showThumb();
+  try{ arcPts(chk.err? 0 : 1000); }catch(_){}
   // lick fini : en mode automatique on passe au suivant, sinon (manuel ou pause) on peut le rejouer
   chk.timer=setTimeout(()=>{ if(chk.on && chk.done){ if(config.interval && !paused) nextLick(); else chkReset(); } }, 2500);
 }
