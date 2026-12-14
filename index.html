@@ -574,7 +574,7 @@ html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 .lick-peek.open{opacity:1; transform:scale(1)}
 html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 /* v315 : vidéo d'un lick — aperçu (appui long) et écran de tournage */
-.peek-vid{display:none; width:100%; border-radius:10px; background:#000; margin:6px 0 4px; object-fit:cover}
+.peek-vid{display:none; width:100%; border-radius:10px; background:#000; margin:6px 0 4px; object-fit:contain}
 .lick-peek.vid .peek-vid{display:block}
 .lick-peek.vid .peek-in{display:none}
 #ed-video{position:relative}
@@ -1531,7 +1531,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 333</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 335</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1769,7 +1769,8 @@ function drawScore(box, lick, keyId, pick, opt){
   const NOBAR=VF.Barline.type.NONE;
   // v310 (demande de l'utilisateur) : par défaut, PAS d'altérations à la clé : chaque dièse / bémol est écrit devant sa note
   const KS=state.keySig? k.id : 'C';
-  const s1=new VF.Stave(10,pick? 24 : 40,TW-20);   // v332 : dans l'éditeur la portée remonte (place gardée pour le fa 6 + nom d'accord) s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
+  // v332 : dans l'éditeur la portée remonte (place gardée pour le fa 6 + nom d'accord)
+  const s1=new VF.Stave(10,pick? 24 : 40,TW-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
   const labels={};
   (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
   [s1].forEach((stave,b)=>{
@@ -3563,14 +3564,20 @@ function peekShow(card, l, force){
     // v316 : le lick a une vidéo → elle prend la place de la partition, au MÊME endroit : même largeur, même bord
     // (celui du côté de la carte) ; si la place manque, la vidéo rapetisse au lieu d'aller ailleurs
     if(meta){
-      const ar=(meta.w&&meta.h)? meta.w/meta.h : 16/9, padW=pw-pin.offsetWidth, extra=ph-pin.offsetHeight;
-      const edge=below? y : y+ph, room=below? innerHeight-m-y : y+ph-m;
-      let vw=pw-padW, vh=vw/ar;
-      const maxVh=room-extra-10; if(vh>maxVh){ vh=Math.max(70,maxVh); vw=vh*ar; }
-      peekEl.classList.add('vid'); peekEl.style.width=Math.round(vw+padW)+'px'; pv.style.aspectRatio=String(ar);
+      // v335 (demande de l'utilisateur) : la vidéo a TOUJOURS la même taille : cadre fixe 16:9 de 320 px (vidéo entière dedans,
+      // bandes noires si son format diffère). Réduit seulement si l'écran entier est trop petit (même taille pour tous les licks).
+      // S'il manque de place au-dessus de la carte, la bulle va dessous, sinon là où il y a le plus de place (elle peut couvrir la carte).
+      const padW=pw-pin.offsetWidth, extra=ph-pin.offsetHeight;
+      let vw=Math.min(320, innerWidth-2*m-padW), vh=vw*9/16;
+      const maxVh=innerHeight-2*m-extra-10; if(vh>maxVh){ vh=Math.max(70,maxVh); vw=vh*16/9; }
+      peekEl.classList.add('vid'); peekEl.style.width=Math.round(vw+padW)+'px'; pv.style.aspectRatio='16 / 9'; pv.style.height=Math.round(vh)+'px';
       const nw=peekEl.offsetWidth, nh=peekEl.offsetHeight;
       x=Math.max(m, Math.min(r.left+r.width/2-nw/2, innerWidth-nw-m));
-      y=Math.max(m, Math.min(below? edge : edge-nh, innerHeight-nh-m));
+      const ya=r.top-nh-8, yb=r.bottom+8;
+      if(ya>=m){ y=ya; below=false; }
+      else if(yb+nh<=innerHeight-m){ y=yb; below=true; }
+      else { below=innerHeight-r.bottom>r.top; y=below? innerHeight-nh-m : m; }
+      y=Math.max(m, Math.min(y, innerHeight-nh-m));
       vidUrl(l.id).then(u=>{
         if(!u || peekEl.dataset.lid!==l.id || !peekEl.classList.contains('vid')) return;
         if(pv.src!==u) pv.src=u;
