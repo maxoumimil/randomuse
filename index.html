@@ -1531,7 +1531,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 336</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 337</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3571,7 +3571,11 @@ function peekShow(card, l, force){
       // dans l'écran, la vidéo rapetisse juste assez pour tenir au-dessus (jamais dessous)
       const padW=pw-pin.offsetWidth, extra=ph-pin.offsetHeight;
       let vw=Math.min(224, innerWidth-2*m-padW), vh=vw*9/16;
-      const maxVh=r.top-8-m-extra-10; if(vh>maxVh){ vh=Math.max(56,maxVh); vw=vh*16/9; }
+      // v337 (demande de l'utilisateur) : MÊME taille sur toutes les rangées : la place est mesurée au-dessus de la rangée
+      // de licks la plus haute visible (pas au-dessus de cette carte), donc la rangée du bas n'a plus une vidéo plus grande
+      let topRow=r.top;
+      document.querySelectorAll('#list .lcard').forEach(c=>{ const b=c.getBoundingClientRect(); if(b.width && b.right>0 && b.left<innerWidth && b.top>=0 && b.top<innerHeight) topRow=Math.min(topRow,b.top); });
+      const maxVh=topRow-8-m-extra-10; if(vh>maxVh){ vh=Math.max(56,maxVh); vw=vh*16/9; }
       peekEl.classList.add('vid'); peekEl.style.width=Math.round(vw+padW)+'px'; pv.style.aspectRatio='16 / 9'; pv.style.height=Math.round(vh)+'px';
       const nw=peekEl.offsetWidth, nh=peekEl.offsetHeight;
       x=Math.max(m, Math.min(r.left+r.width/2-nw/2, innerWidth-nw-m));
