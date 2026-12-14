@@ -1531,7 +1531,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 335</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 336</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3567,17 +3567,15 @@ function peekShow(card, l, force){
       // v335 (demande de l'utilisateur) : la vidéo a TOUJOURS la même taille : cadre fixe 16:9 de 320 px (vidéo entière dedans,
       // bandes noires si son format diffère). Réduit seulement si l'écran entier est trop petit (même taille pour tous les licks).
       // S'il manque de place au-dessus de la carte, la bulle va dessous, sinon là où il y a le plus de place (elle peut couvrir la carte).
+      // v336 (demande de l'utilisateur) : plus petite (224 × 126) et TOUJOURS au-dessus du lick ; si la carte est trop haut
+      // dans l'écran, la vidéo rapetisse juste assez pour tenir au-dessus (jamais dessous)
       const padW=pw-pin.offsetWidth, extra=ph-pin.offsetHeight;
-      let vw=Math.min(320, innerWidth-2*m-padW), vh=vw*9/16;
-      const maxVh=innerHeight-2*m-extra-10; if(vh>maxVh){ vh=Math.max(70,maxVh); vw=vh*16/9; }
+      let vw=Math.min(224, innerWidth-2*m-padW), vh=vw*9/16;
+      const maxVh=r.top-8-m-extra-10; if(vh>maxVh){ vh=Math.max(56,maxVh); vw=vh*16/9; }
       peekEl.classList.add('vid'); peekEl.style.width=Math.round(vw+padW)+'px'; pv.style.aspectRatio='16 / 9'; pv.style.height=Math.round(vh)+'px';
       const nw=peekEl.offsetWidth, nh=peekEl.offsetHeight;
       x=Math.max(m, Math.min(r.left+r.width/2-nw/2, innerWidth-nw-m));
-      const ya=r.top-nh-8, yb=r.bottom+8;
-      if(ya>=m){ y=ya; below=false; }
-      else if(yb+nh<=innerHeight-m){ y=yb; below=true; }
-      else { below=innerHeight-r.bottom>r.top; y=below? innerHeight-nh-m : m; }
-      y=Math.max(m, Math.min(y, innerHeight-nh-m));
+      below=false; y=Math.max(m, r.top-nh-8);
       vidUrl(l.id).then(u=>{
         if(!u || peekEl.dataset.lid!==l.id || !peekEl.classList.contains('vid')) return;
         if(pv.src!==u) pv.src=u;
