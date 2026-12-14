@@ -584,6 +584,19 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec{color:#E5484D}
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec.on{background:#E5484D; border-color:#E5484D; color:#fff; box-shadow:0 0 12px rgba(229,72,77,.55)}
 #ed-rec.count{animation:recBlink .5s ease-in-out infinite alternate}
+/* v338 : bouton « Ranger » (⇅) à côté du ✓, et mode rangement des cartes */
+#sort-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center; flex:none; margin-left:auto}
+#sort-btn svg{width:22px; height:22px}
+#sort-btn[hidden]{display:none}
+.crumb-row #sort-btn:not([hidden]) ~ #sel-toggle{margin-left:0}
+:root:not(#_):not(#__):not(#___) #sort-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:var(--green-ink)}
+:root:not(#_):not(#__):not(#___) #sort-btn[aria-pressed="true"] svg{color:var(--green-ink)}
+#list.sorting .card{touch-action:none; cursor:grab; -webkit-user-select:none; user-select:none}
+#list.sorting .card:not(.cat){outline:1.5px dashed rgba(127,127,160,.55); outline-offset:-5px}
+#list.sorting .card-acts, #list.sorting .card-confirm{display:none}
+#list.sorting .card-cb{pointer-events:none}
+#list .card.drag-src{opacity:.22}
+.sort-ghost{position:fixed !important; z-index:90; margin:0; pointer-events:none; box-shadow:0 18px 40px rgba(0,0,0,.45) !important; cursor:grabbing}
 /* v333 : cartes de licks : angles nets, ~¾ de la hauteur d'un dossier (centrées dans leur rangée), teinte un peu plus claire */
 :root:not(#_):not(#__):not(#___) .lcard{border-radius:5px}
 :root:not(#_):not(#__):not(#___) .lcard::before{border-radius:5px}
@@ -1531,13 +1544,13 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 337</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 338</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
   <div id="view-licks" class="wrap" style="max-width:none" hidden>
     <section class="group">
-      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav></div>
+      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav><button class="disp-btn" id="sort-btn" aria-pressed="false" aria-label="Ranger : changer l'ordre des cartes" title="Ranger : changer l'ordre des cartes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="section-head">
         <div id="fold-head" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"></div>
         <span class="sync" id="sync">Chargement de tes licks…</span>
@@ -1688,7 +1701,8 @@ let custom=[];             // licks créés : {id:'c:<docId>', name, notes, chor
 let config={active:null, interval:20, builtinName:'', hideBuiltin:false};   // active:null = tous
 let folders=[];            // dossiers créés : {id, name, createdAt, parent} (parent:null = dossier racine)
 function parseConfig(c){ return {active:Array.isArray(c.active)?c.active:null, interval:Number.isInteger(c.interval)&&c.interval>=1&&c.interval<=60?c.interval:20,
-  builtinName:typeof c.builtinName==='string'?c.builtinName:'', hideBuiltin:!!c.hideBuiltin}; }
+  builtinName:typeof c.builtinName==='string'?c.builtinName:'', hideBuiltin:!!c.hideBuiltin,
+  order:(c.order&&typeof c.order==='object')? c.order : {}}; }   // v338 : ordre choisi des dossiers / licks (« Ranger »)
 const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
 /* v229 (demande de l'utilisateur) : l'entrée de Mes licks = 2 GROS dossiers fixes (pas enregistrés, ni renommables ni supprimables).
    Un dossier sans parent est rangé dans « Mélodies » ; parent 'cat-acc' = dans « Accords et intervalles ».
@@ -3229,7 +3243,7 @@ function writeErr(e){
 }
 function queueWrite(fn){ writeChain=writeChain.then(fn).catch(writeErr); return writeChain; }
 function saveConfig(){
-  const cfg={active:config.active, interval:config.interval, builtinName:config.builtinName||'', hideBuiltin:!!config.hideBuiltin};
+  const cfg={active:config.active, interval:config.interval, builtinName:config.builtinName||'', hideBuiltin:!!config.hideBuiltin, order:config.order||{}};
   if(db) queueWrite(()=>db.doc('config/rotation').set(cfg)); else LS.set('gl-config',cfg);
 }
 async function createFolder(name, parent){
@@ -3532,7 +3546,7 @@ function addCard(box, parent){
 let peekEl=null, peekT=null, peekOffT=null, lp=null, lpT=null;
 const canHover=window.matchMedia? matchMedia('(hover:hover) and (pointer:fine)') : {matches:true};
 function peekShow(card, l, force){
-  if((!canHover.matches && !force) || drag) return;
+  if((!canHover.matches && !force) || drag || sortMode) return;
   clearTimeout(peekT);
   peekT=setTimeout(()=>{
     if(!card.isConnected) return;
@@ -3625,14 +3639,14 @@ function renderList(){
       // ligne de boutons cachée si elle est vide (ex. dans Mélodies : ✓ est maintenant à côté du chemin)
       tools.hidden=![...tools.children].some(c=>!c.hidden && (c.tagName==='BUTTON' || c.children.length)); }
     const box=$('list'); box.innerHTML='';
-    const subs=f.virtual? [] : childFolders(f.id,fl);
+    const subs=f.virtual? [] : orderBy(childFolders(f.id,fl), 'f:'+f.id);
     // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
     const canAdd=!f.virtual && !folderLicks(f.id).length;
     if((subs.length||canAdd) && folderLicks(f.id).length) cardLabel('Sous-dossiers', box);
     renderFolders(subs, box);
     if(canAdd) addCard(box, f.id);
     renderFolderLicks(box, subs.length>0||canAdd);
-    updSel();
+    updSel(); sortUI(f, subs.length, folderLicks(f.id).length);
     $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+' dans « '+f.name+' »';
   } else {
     $('fold-help').textContent='';   // racine : ni titre « Dossiers » ni phrase d'aide (demande de l'utilisateur)
@@ -3640,6 +3654,7 @@ function renderList(){
     const top=childFolders(null,fl);
     renderFolders(top, box);   // seulement « Mélodies » et « Accords et intervalles » (pas de carte « + » ici)
   }
+  if(!f) sortUI(null,0,0);
   pageList();
 }
 /* ---------- Mes licks en pages (écran tactile, éditeur fermé) ----------
@@ -3653,6 +3668,7 @@ function pageList(){
   if(state.folder!==pgFolder){ pg=0; pgFolder=state.folder; }
   pgDrag=null; vp.classList.remove('paged'); box.classList.remove('paged'); box.style.transform=''; box.style.transition=''; vp.style.height='';
   const off=()=>{ nums.hidden=true; pgN=1; document.documentElement.classList.remove('pg-lock'); };
+  if(sortMode) return off();   // v338 : en rangement, toutes les cartes sur une seule page (la page défile)
   // v233 (demande de l'utilisateur) : dans « Mélodies » / « Accords et intervalles », 12 dossiers par page = 3 rangées de 4
   // (sur tous les appareils ; au doigt on glisse, à la souris on touche les numéros)
   const fc=state.folder!=null && folderList().find(x=>x.id===state.folder), inCat=!!(fc && fc.cat);
@@ -3771,7 +3787,7 @@ function renderFolders(fl, box){
     const ls=treeLicks(f.id), on=ls.filter(l=>act.includes(l.id)).length, ns=f.virtual?0:childFolders(f.id).length;
     // couleur de la carte = licks du dossier (sous-dossiers compris) en rotation : tous (on) / une partie (some)
     const st=ls.length&&on===ls.length?'on':on?'some':'';
-    const card=document.createElement('div'); card.className='card fcard'+(f.cat?' cat':'')+(st?' '+st:''); card.id='fold-'+f.id;
+    const card=document.createElement('div'); card.className='card fcard'+(f.cat?' cat':'')+(st?' '+st:''); card.id='fold-'+f.id; card.dataset.id=f.id;
     // corps : un bouton qui couvre toute la carte et ouvre le dossier (sauf pendant le renommage)
     const body=document.createElement(renaming===f.id?'div':'button'); body.className='card-open';
     // la carte n'affiche que le nom du dossier
@@ -3821,7 +3837,7 @@ document.addEventListener('touchstart',e=>{
 },{passive:true, capture:true});
 function renderFolderLicks(box, hasSubs){
   const act=activeIds();
-  const ls=folderLicks(state.folder);
+  const ls=orderBy(folderLicks(state.folder), 'l:'+state.folder);
   if(!ls.length && !hasSubs){ box.insertAdjacentHTML('beforeend','<div class="empty" style="color:var(--muted)">Ce dossier est vide. Écris un lick avec le crayon.</div>'); return; }
   if(ls.length && hasSubs) cardLabel('Licks', box);
   ls.forEach(l=>{
@@ -3843,7 +3859,7 @@ function renderFolderLicks(box, hasSubs){
       acts.appendChild(iconBtn(ICO_TRASH,'Supprimer « '+l.name+' »',()=>{ pendingDelete=l.id; pendingFolderDel=null; renderList();
         setTimeout(()=>{ if(pendingDelete===l.id){ pendingDelete=null; renderList(); } },6000); },'danger'));
     }
-    card.append(cb, body, acts); card._lick=l;
+    card.append(cb, body, acts); card._lick=l; card.dataset.id=l.id;
     if(renamingLick===l.id){ body.style.visibility='hidden'; card.appendChild(lickNameInput(l)); }
     // v299 (demande de l'utilisateur) : double appui rapide sur la carte = ouvrir le lick dans l'éditeur.
     // Le 1er appui a déjà coché / décoché : le 2e annule ce changement (le lick garde son état d'avant).
@@ -3891,6 +3907,88 @@ function updSel(){ const b=$('sel-toggle'); if(!b) return; const on=allOn(), n=t
   const lbl=on?'Tout décocher':'Tout cocher';
   if(!b.firstChild) b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   b.setAttribute('aria-label',lbl); b.title=lbl; b.setAttribute('aria-pressed',on); b.disabled=!n; }
+/* ---------- v338 (demande de l'utilisateur) : RANGER — changer l'ordre des cartes en les faisant glisser ----------
+   Bouton ⇅ à côté du ✓ : mode rangement (les cartes ne s'ouvrent / ne se cochent plus) ; on fait glisser une carte,
+   les autres s'écartent en douceur. Les dossiers se rangent entre eux, les licks entre eux. L'ordre est gardé dans
+   config.order['f:'+dossier] (sous-dossiers) et config.order['l:'+dossier] (licks), enregistré comme la rotation. */
+let sortMode=false, sortFolder=null, sortDrag=null;
+function orderBy(items, key){
+  const o=config.order && config.order[key]; if(!Array.isArray(o) || !o.length) return items;
+  const pos=new Map(o.map((id,i)=>[id,i]));
+  return items.map((x,i)=>({x,i})).sort((a,b)=>{ const pa=pos.has(a.x.id)? pos.get(a.x.id) : 1e6+a.i, pb=pos.has(b.x.id)? pos.get(b.x.id) : 1e6+b.i; return pa-pb; }).map(o2=>o2.x);
+}
+function sortUI(f, nSubs, nLicks){
+  const b=$('sort-btn');
+  if(sortFolder!==state.folder){ sortMode=false; sortFolder=state.folder; }
+  const can=!!f && !f.virtual && (nSubs>=2 || nLicks>=2);
+  if(!can) sortMode=false;
+  b.hidden=!can; b.setAttribute('aria-pressed', sortMode);
+  const t=sortMode? 'Terminer le rangement' : 'Ranger : changer l\'ordre des cartes'; b.setAttribute('aria-label',t); b.title=t;
+  $('list').classList.toggle('sorting', sortMode);
+}
+$('sort-btn').onclick=()=>{
+  sortMode=!sortMode; peekHide();
+  if(sortMode) toast('Fais glisser les cartes pour les ranger. Touche ⇅ quand c\'est fini.');
+  renderList();
+};
+// en rangement, toucher une carte ne l'ouvre pas et ne la coche pas
+$('list').addEventListener('click',e=>{ if(sortMode && e.target.closest('.card')){ e.preventDefault(); e.stopPropagation(); } },true);
+$('list').addEventListener('pointerdown',e=>{
+  if(!sortMode || sortDrag || (e.pointerType==='mouse' && e.button!==0)) return;
+  const card=e.target.closest('.lcard, .fcard:not(.cat)'); if(!card || !card.dataset.id) return;
+  e.preventDefault();
+  const sel=card.classList.contains('lcard')? '.lcard' : '.fcard:not(.cat)', r=card.getBoundingClientRect();
+  const ghost=card.cloneNode(true); ghost.classList.add('sort-ghost'); ghost.removeAttribute('id');
+  Object.assign(ghost.style,{left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+  document.body.appendChild(ghost);
+  if(ghost.animate) ghost.animate([{transform:'scale(1)'},{transform:'scale(1.06)'}],{duration:140, easing:'ease-out', fill:'forwards'});
+  card.classList.add('drag-src');
+  try{ navigator.vibrate && navigator.vibrate(10); }catch(_){}
+  sortDrag={card, ghost, sel, x0:e.clientX, y0:e.clientY, r, x:e.clientX, y:e.clientY, id:e.pointerId, raf:0};
+  try{ card.setPointerCapture(e.pointerId); }catch(_){}
+  const loop=()=>{ if(!sortDrag) return;   // la page défile toute seule quand on approche du haut / du bas de l'écran
+    const y=sortDrag.y, edge=70; let v=0;
+    if(y<edge) v=-Math.ceil((edge-y)/6); else if(y>innerHeight-edge) v=Math.ceil((y-(innerHeight-edge))/6);
+    if(v){ scrollBy(0,v); sortOver(); }
+    sortDrag.raf=requestAnimationFrame(loop); };
+  sortDrag.raf=requestAnimationFrame(loop);
+});
+/* la carte sous le doigt : la carte tirée se place avant ou après elle ; les cartes déplacées glissent (FLIP) */
+function sortOver(){
+  const D=sortDrag; if(!D) return;
+  const el=document.elementFromPoint(D.x, D.y), tg=el && el.closest && el.closest(D.sel);
+  if(!tg || tg===D.card || !$('list').contains(tg)) return;
+  const r=tg.getBoundingClientRect();
+  const before= D.y<r.top || (D.y<=r.bottom && D.x<r.left+r.width/2);
+  const ref=before? tg : tg.nextElementSibling;
+  if(ref===D.card) return;
+  if((before && tg.previousElementSibling===D.card) || (!before && tg.nextElementSibling===D.card)) return;
+  const sibs=[...$('list').querySelectorAll(D.sel)], first=new Map(sibs.map(c=>[c,c.getBoundingClientRect()]));
+  tg.parentNode.insertBefore(D.card, ref);
+  sibs.forEach(c=>{ if(c===D.card || !c.animate) return; const a=first.get(c), b=c.getBoundingClientRect(), dx=a.left-b.left, dy=a.top-b.top;
+    if(dx||dy) c.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:200, easing:'cubic-bezier(.2,.8,.2,1)'}); });
+}
+document.addEventListener('pointermove',e=>{
+  const D=sortDrag; if(!D || e.pointerId!==D.id) return;
+  D.x=e.clientX; D.y=e.clientY;
+  D.ghost.style.translate=(D.x-D.x0)+'px '+(D.y-D.y0)+'px';
+  sortOver();
+});
+function sortEnd(e){
+  const D=sortDrag; if(!D || (e && e.pointerId!==D.id)) return;
+  sortDrag=null; cancelAnimationFrame(D.raf);
+  const r=D.card.getBoundingClientRect(), g=D.ghost;
+  const done=()=>{ g.remove(); D.card.classList.remove('drag-src'); };
+  if(g.animate){ const a=g.animate([{translate:g.style.translate||'0px 0px', transform:'scale(1.06)'},{translate:(r.left-D.r.left)+'px '+(r.top-D.r.top)+'px', transform:'scale(1)'}],{duration:180, easing:'ease-out', fill:'forwards'}); a.onfinish=done; setTimeout(done,400); }
+  else done();
+  // nouvel ordre enregistré
+  const ids=[...$('list').querySelectorAll(D.sel)].map(c=>c.dataset.id).filter(Boolean);
+  const key=(D.sel==='.lcard'?'l:':'f:')+state.folder;
+  const old=config.order && config.order[key];
+  if(!old || old.join()!==ids.join()){ config.order={...(config.order||{}), [key]:ids}; saveConfig(); }
+}
+document.addEventListener('pointerup',sortEnd);
+document.addEventListener('pointercancel',sortEnd);
 $('sel-toggle').onclick=()=>{ const ids=treeLicks(state.folder).map(l=>l.id);
   config.active=allOn()? activeIds().filter(i=>!ids.includes(i)) : [...new Set(activeIds().concat(ids))]; saveConfig(); renderList(); };
 /* v252 : quand la liste est redessinée (case « tout cocher », mise à jour en ligne…), les cartes qui changent d'état
