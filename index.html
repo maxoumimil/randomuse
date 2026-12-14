@@ -698,6 +698,10 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 :root.th-arcade:not(#_):not(#__):not(#___) .metro-pop{border-radius:0}
 /* v341 (demande de l'utilisateur) : texte « Touches noires » retiré ; le bouton ♭ / ♯ a un bord plus clair pour mieux se voir */
 :root:not(#_):not(#__):not(#___) #editor-sec .seg[aria-label="Altérations"]{border:1.5px solid rgba(255,255,255,.34); margin-left:6px; align-self:center}
+/* v342 : liaison = symbole ; silence et liaison avec le même contour clair que ♭ / ♯ */
+#ed-tie{padding:2px 12px 2px 10px}
+#ed-tie svg{width:30px; height:21px; display:block}
+:root:not(#_):not(#__):not(#___) #editor-sec #ed-rest, :root:not(#_):not(#__):not(#___) #editor-sec #ed-tie{border:1.5px solid rgba(255,255,255,.34)}
 /* v341 : bouton « Silence » = symbole du soupir */
 #ed-rest{padding:2px 12px 2px 10px}
 #ed-rest svg{width:20px; height:29px; display:block}
@@ -1655,7 +1659,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 341</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 342</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1698,9 +1702,9 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
           </div>
           <div class="chips">
             <button class="toggle" id="ed-rest" aria-pressed="false">Silence</button>
-            <button class="toggle" id="ed-chord" aria-pressed="false" title="Activé : chaque touche s'ajoute à la dernière note (ou à la note sélectionnée) pour former un accord ; une touche déjà dans l'accord l'en retire">Accord</button>
-            <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison.">Liaison</button>
-            <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true">♭</button><button id="acc-s" aria-pressed="false">♯</button></div>
+            <button class="toggle" id="ed-chord" aria-pressed="false" hidden>Accord</button><!-- v342 : bouton Accord retiré (accords = touches MIDI ensemble) -->
+            <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison." aria-label="Liaison"><svg viewBox="0 0 32 22" aria-hidden="true"><ellipse cx="7" cy="15" rx="4.6" ry="3.4" transform="rotate(-20 7 15)" fill="currentColor"/><ellipse cx="25" cy="15" rx="4.6" ry="3.4" transform="rotate(-20 25 15)" fill="currentColor"/><path d="M8 9.5C12 4.5 20 4.5 24 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+            <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true" title="Touches noires en bémols">♭</button><button id="acc-s" aria-pressed="false" title="Touches noires en dièses">♯</button><button id="acc-n" aria-pressed="false" title="Bécarre devant les touches blanches (sur la note choisie, s'il y en a une)">♮</button></div>
           </div>
         </div>
         <div class="fields">
@@ -1864,7 +1868,7 @@ const xOf=x=>(x&&x.s!==null&&Array.isArray(x.x))? x.x.filter((y,j,a)=>y&&Number.
 const pitchSig=x=>(x&&x.s!==null)? [x.s].concat(xOf(x).map(y=>y.s)).sort((a,b)=>a-b).join() : null;
 const tieOK=(ns,i)=>!!(ns[i]&&ns[i].t&&ns[i+1]&&pitchSig(ns[i])!==null&&pitchSig(ns[i])===pitchSig(ns[i+1]));
 function events(lick,k){ let pos=0; const base=60+shiftFor(k), ns=lick.notes;
-  const evs=ns.map(x=>{ const e={pos, d:x.d, s:x.s, g:x.g, midi:x.s===null?null:base+x.s, xs:xOf(x).map(y=>({s:y.s, g:y.g||null, midi:base+y.s}))}; pos=snap(pos+x.d); return e; });
+  const evs=ns.map(x=>{ const e={pos, d:x.d, s:x.s, g:x.g, nat:!!x.n, midi:x.s===null?null:base+x.s, xs:xOf(x).map(y=>({s:y.s, g:y.g||null, midi:base+y.s}))}; pos=snap(pos+x.d); return e; });
   evs.forEach((e,i)=>{ if(tieOK(ns,i)){ e.tie=true; evs[i+1].cont=true; } });
   // end = fin du son attaqué par cette note (au bout de la chaîne de liaisons)
   for(let i=evs.length-1;i>=0;i--) evs[i].end=evs[i].tie? evs[i+1].end : snap(evs[i].pos+evs[i].d);
@@ -1920,6 +1924,11 @@ function drawScore(box, lick, keyId, pick, opt){
     const tuplets=groups.map(g=>new VF.Tuplet(g,{num_notes:3, notes_occupied:2}));
     const voice=new VF.Voice({num_beats:4*B,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
     VF.Accidental.applyAccidentals([voice], KS);
+    // v342 : bécarre demandé (♮) : ajouté devant la note principale si elle n'a pas déjà une altération
+    idxs.forEach((i,j)=>{ const e=evs[i]; if(!e.nat || e.midi===null) return;
+      const sn=notes[j], ks=[{midi:e.midi}].concat(e.xs).sort((a,b)=>a.midi-b.midi), ki=ks.findIndex(p=>p.midi===e.midi);
+      if(!/^[a-g]\//.test(sn.keys[ki]||'')) return;   // note déjà altérée (dièse / bémol) : rien
+      const has=(sn.getModifiersByType? sn.getModifiersByType('Accidental') : []).some(m=>m.index===ki); if(!has){ try{ sn.addModifier(new VF.Accidental('n'), ki); }catch(_){} } });
     // v261 (bug signalé) : les ligatures étaient calculées sur toutes les notes sans les silences, si bien qu'une croche
     // normale se reliait aux croches d'un triolet (ou par-dessus un silence). Maintenant on relie seulement des croches /
     // doubles croches qui se suivent SANS silence, dans le MÊME temps (notes normales) ou le MÊME groupe de triolet.
@@ -3481,7 +3490,7 @@ async function deleteFolder(f){   // supprime aussi les sous-dossiers et leurs l
   if(config.active) config.active=config.active.filter(i=>!ids.includes(i));
   saveConfig();
 }
-function cleanLick(l){ return {name:l.name, folder:l.folder||null, tip:l.tip||'', key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null,notes:l.notes.map((x,i,a)=>{ const o={s:x.s,d:x.d,g:x.g||null}, xs=xOf(x).map(y=>({s:y.s,g:y.g||null})); if(xs.length) o.x=xs; if(tieOK(a,i)) o.t=1; return o; }), chords:(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q})), updatedAt:Date.now()}; }
+function cleanLick(l){ return {name:l.name, folder:l.folder||null, tip:l.tip||'', key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null,notes:l.notes.map((x,i,a)=>{ const o={s:x.s,d:x.d,g:x.g||null}; if(x.n && x.s!==null) o.n=1; const xs=xOf(x).map(y=>({s:y.s,g:y.g||null})); if(xs.length) o.x=xs; if(tieOK(a,i)) o.t=1; return o; }), chords:(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q})), updatedAt:Date.now()}; }
 async function saveLick(id, l){
   if(l.key===undefined && id){ const old=byId(id); if(old&&old.key) l={...l, key:old.key}; }   // l'éditeur garde la tonalité du lick
   const body=cleanLick(l);
@@ -4315,8 +4324,12 @@ function buildEditor(){
   $('ed-chord').onclick=()=>{ ed_.chord=!ed_.chord; edMsg(''); renderEditor(); };
   $('ed-rec').onclick=()=>{ if(!rec) recStart(); else if(!rec.go) recCancel('Enregistrement annulé.'); else recStop(); };
   $('ed-tie').onclick=tieToggle;
-  $('acc-b').onclick=()=>{ ed_.acc='b'; renderEditor(); };
-  $('acc-s').onclick=()=>{ ed_.acc='s'; renderEditor(); };
+  $('acc-b').onclick=()=>{ ed_.acc='b'; ed_.accBS='b'; renderEditor(); };
+  $('acc-s').onclick=()=>{ ed_.acc='s'; ed_.accBS='s'; renderEditor(); };
+  // v342 : ♮ = bécarre visible devant les touches blanches (prochaines notes) ; une note choisie : on lui met / enlève son bécarre
+  $('acc-n').onclick=()=>{ const x=ed_.sel!=null && ed_.notes[ed_.sel];
+    if(x && x.s!==null){ if(!WHITE_PC.includes(mod(x.s,12))){ edMsg('Le bécarre se met sur une touche blanche.'); return; } if(x.n) delete x.n; else x.n=1; edMsg(''); renderEditor(); return; }
+    ed_.acc='n'; renderEditor(); };
   $('ed-undo').onclick=()=>{
     if(ed_.sel!=null){ ed_.notes.splice(ed_.sel,1); ed_.sel=null; }
     else ed_.notes.pop();
@@ -4343,7 +4356,9 @@ function buildEditor(){
   $('ed-save').onclick=saveEditor;
   $('ed-cancel').onclick=resetEditor;
 }
-function gFor(s){ if(s===null) return null; const g=(ed_.acc==='s'?DEG_SHARP:DEG_FLAT)[mod(s,12)]; return g===DEGDEF[mod(s,12)]?null:g; }
+const WHITE_PC=[0,2,4,5,7,9,11];
+const accBS=()=>ed_.acc==='n'? (ed_.accBS||'b') : ed_.acc;   // v342 : en mode ♮, les touches noires gardent le dernier choix ♭ / ♯
+function gFor(s){ if(s===null) return null; const g=(accBS()==='s'?DEG_SHARP:DEG_FLAT)[mod(s,12)]; return g===DEGDEF[mod(s,12)]?null:g; }
 function checkBars(notes){
   let pos=0;
   for(const x of notes){ if(snap(pos%8+x.d)>8) return 'Cette durée ferait déborder une note sur la barre de mesure.'; pos=snap(pos+x.d); if(pos>MAX_E) return 'Le lick dépasserait les '+MAX_BARS+' mesures. Raccourcis ou supprime une note après celle-ci.'; }
@@ -4436,8 +4451,9 @@ function addNote(s, silent){
   const rem=snap(8-pos%8);
   if(d>rem){ edMsg('Il reste '+fmtE(rem)+' croche'+(rem>1?'s':'')+' dans cette mesure : choisis une durée plus courte.'); ed_.rest=false; renderEditor(); return; }
   edMsg('');
-  const g=s===null?null:(ed_.acc==='s'?DEG_SHARP:DEG_FLAT)[mod(s,12)];
-  ed_.notes.push({s,d,g:(g===DEGDEF[mod(s??0,12)])?null:g});
+  const g=s===null?null:(accBS()==='s'?DEG_SHARP:DEG_FLAT)[mod(s,12)];
+  const o={s,d,g:(g===DEGDEF[mod(s??0,12)])?null:g}; if(s!==null && ed_.acc==='n' && WHITE_PC.includes(mod(s,12))) o.n=1;   // v342 : bécarre visible
+  ed_.notes.push(o);
   if(s!==null && !silent){ ensureAudio(); lead(60+s, ac.currentTime+0.01, 0.4, master); }
   ed_.rest=false; renderEditor();
 }
@@ -5824,7 +5840,7 @@ function renderEditor(){
   // v264 : une liaison qui ne relie plus deux notes de même hauteur (note effacée, hauteur changée) disparaît
   ed_.notes.forEach((x,i)=>{ if(x.t && !tieOK(ed_.notes,i)) delete x.t; });
   { const i=tieTarget(); $('ed-tie').setAttribute('aria-pressed', i>=0 && tieOK(ed_.notes,i)); }
-  $('acc-b').setAttribute('aria-pressed',ed_.acc==='b'); $('acc-s').setAttribute('aria-pressed',ed_.acc==='s');
+  $('acc-b').setAttribute('aria-pressed',ed_.acc==='b'); $('acc-s').setAttribute('aria-pressed',ed_.acc==='s'); $('acc-n').setAttribute('aria-pressed',ed_.acc==='n');
   // v326 : jusqu'à 8 mesures : on montre la mesure en cours d'écriture et son remplissage
   const pos=edPos(), full=pos>=MAX_E-1e-6, cb=full? MAX_BARS-1 : Math.floor(pos/8+1e-6), inb=full? 8 : snap(pos-cb*8);
   $('ed-fill').textContent=full? MAX_BARS+' mesures : lick plein' : 'Mesure '+(cb+1)+' : '+fmtE(inb)+'/8 croches · '+Math.max(2,Math.ceil(pos/8-1e-6))+' mesures (max '+MAX_BARS+')';
@@ -5845,7 +5861,7 @@ function renderEditor(){
     ? 'Accord activé : chaque touche s\'ajoute à '+(sel?'la note sélectionnée':'la dernière note')+' (une touche déjà dans l\'accord l\'en retire). Désactive « Accord » pour écrire la note suivante.'
     : sel
     ? 'Note '+(ed_.sel+1)+' sélectionnée : fais-la glisser vers le haut ou le bas, ou clique une touche pour changer sa hauteur, une durée pour changer sa valeur. Flèches ↑ ↓ : un demi-ton, ← → : note voisine, Suppr : supprimer, Échap : désélectionner.'
-    : 'Clique les touches pour ajouter des notes. Pour un accord : bouton « Accord », ou appuie les touches ensemble sur un clavier MIDI. Clique une note sur la partition pour la sélectionner, ou garde le clic enfoncé pour la faire glisser.';
+    : 'Clique les touches pour ajouter des notes. Pour un accord : appuie les touches ensemble sur un clavier MIDI. Clique une note sur la partition pour la sélectionner, ou garde le clic enfoncé pour la faire glisser.';
   renderEdScore();
 }
 function fillRests(notes){
