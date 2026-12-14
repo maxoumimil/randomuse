@@ -14,14 +14,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="RandoMuse">
 <script>
-// thème choisi dans Réglages (avant l'affichage, pour éviter un éclair de l'autre thème) ; par défaut « pads »
+// thème choisi dans Réglages (avant l'affichage, pour éviter un éclair de l'autre thème)
+// v340 (demande de l'utilisateur) : il ne reste que « Néon » (par défaut) et « Arcade » ; Classique, Pads et Or sont retirés
 try{ var th=JSON.parse(localStorage.getItem('gl-theme')||'null');
-  /* v247 : thème « Or » ajouté et montré une fois à tout le monde (ensuite le choix des Réglages est respecté) */
-  if(!localStorage.getItem('gl-theme-or')){ th='gold'; localStorage.setItem('gl-theme','"gold"'); localStorage.setItem('gl-theme-or','1'); }
-  /* v266 : thème « Néon » ajouté et montré une fois (ensuite le choix des Réglages est respecté) */
-  if(!localStorage.getItem('gl-theme-neon')){ th='neon'; localStorage.setItem('gl-theme','"neon"'); localStorage.setItem('gl-theme-neon','1'); }
-  var cl=document.documentElement.classList; if(th==='classic') cl.add('th-classic'); else if(th==='neon') cl.add('th-neon'); else if(th==='arcade') cl.add('th-neon','th-arcade'); else if(th==='pads') cl.add('th-pads'); else cl.add('th-pads','th-gold'); }
-catch(_){ document.documentElement.classList.add('th-pads','th-gold'); }
+  if(th!=='neon' && th!=='arcade'){ th='neon'; localStorage.setItem('gl-theme','"neon"'); }
+  var cl=document.documentElement.classList; if(th==='arcade') cl.add('th-neon','th-arcade'); else cl.add('th-neon'); }
+catch(_){ document.documentElement.classList.add('th-neon'); }
 (function(){ var hosted=location.protocol==='https:' && window.top===window.self && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
   if(!hosted) return;
   var h=document.head, l;
@@ -591,6 +589,8 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 .th-prev-arcade{display:block; padding:0; background:linear-gradient(180deg,#1A0A33,#3A1460)}
 .th-prev-arcade svg{position:absolute; inset:0; width:100%; height:100%}
 .arc-hud{display:none}
+/* v340 : plus que 2 thèmes (Néon, Arcade) : 2 cartes côte à côte */
+.theme-opts.theme-opts{grid-template-columns:repeat(2,minmax(0,1fr)); max-width:560px}
 :root.th-arcade:not(#_):not(#__):not(#___){ color-scheme:dark;
   --font-display:"Silkscreen","Courier New",monospace; --font-body:"VT323","Courier New",monospace; --font-mono:"VT323","Courier New",monospace;
   --bg:#0B0614; --surface:#1A0B2E; --surface-2:#24103F; --ink:#F1E9FF; --muted:#A994CF; --line:#3A1F5E;
@@ -1626,18 +1626,6 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         <div class="group">
           <span class="label">Thèmes</span>
           <div class="theme-opts">
-            <button class="theme-opt" data-theme-id="classic" aria-pressed="false">
-              <span class="th-prev th-prev-classic" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
-              <span class="th-name">Classique</span>
-            </button>
-            <button class="theme-opt" data-theme-id="pads" aria-pressed="false">
-              <span class="th-prev th-prev-pads" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
-              <span class="th-name">Pads</span>
-            </button>
-            <button class="theme-opt" data-theme-id="gold" aria-pressed="false">
-              <span class="th-prev th-prev-gold" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
-              <span class="th-name">Or</span>
-            </button>
             <button class="theme-opt" data-theme-id="neon" aria-pressed="false">
               <span class="th-prev th-prev-neon" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><defs><linearGradient id="thn-g" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="52"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".35" stop-color="#FFE15A"/><stop offset=".55" stop-color="#FF8A6B"/><stop offset=".75" stop-color="#FF5FC8"/><stop offset="1" stop-color="#4F9BFF"/></linearGradient></defs><path d="M0 32H22C30 32 30 12 38 12H60" fill="none" stroke="url(#thn-g)" stroke-width="2.4" style="filter:drop-shadow(0 0 2px #fff)"/><path d="M22 32C30 32 30 48 38 48H60" fill="none" stroke="url(#thn-g)" stroke-width="2.4"/><path d="M60 12H100M60 48H100" fill="none" stroke="url(#thn-g)" stroke-width="1" opacity=".4"/><line x1="60" y1="2" x2="60" y2="58" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/><circle cx="60" cy="12" r="2.6" fill="#5CF2FF"/><circle cx="60" cy="48" r="2.6" fill="#4F9BFF"/></svg></span>
               <span class="th-name">Néon</span>
@@ -1662,7 +1650,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 339</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 340</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3443,8 +3431,9 @@ let db=null, writeChain=Promise.resolve(), readOnly=false;
 const LS={get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(_){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(_){} }};
 /* v239 : thèmes (Réglages) — « classic » = l'apparence verte d'origine, « pads » = touches foncées et pads (bloc CSS html.th-pads) */
 // v247 : « gold » = thème Or = les classes th-pads + th-gold (il réutilise toute la mécanique des pads, le bloc th-gold change les couleurs)
-function curTheme(){ const c=document.documentElement.classList; return c.contains('th-arcade')? 'arcade' : c.contains('th-classic')? 'classic' : c.contains('th-neon')? 'neon' : c.contains('th-gold')? 'gold' : 'pads'; }
+function curTheme(){ return document.documentElement.classList.contains('th-arcade')? 'arcade' : 'neon'; }   // v340 : seulement Néon et Arcade
 function setTheme(t){
+  if(t!=='arcade') t='neon';
   const de=document.documentElement, was=curTheme(); de.classList.remove('th-pads','th-classic','th-gold','th-neon','th-arcade');
   if(t==='gold') de.classList.add('th-pads','th-gold'); else if(t==='arcade') de.classList.add('th-neon','th-arcade'); else de.classList.add('th-'+t); LS.set('gl-theme',t);
   document.querySelectorAll('.theme-opt').forEach(b=>b.setAttribute('aria-pressed', b.dataset.themeId===t));
