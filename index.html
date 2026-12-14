@@ -584,6 +584,13 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec{color:#E5484D}
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-rec.on{background:#E5484D; border-color:#E5484D; color:#fff; box-shadow:0 0 12px rgba(229,72,77,.55)}
 #ed-rec.count{animation:recBlink .5s ease-in-out infinite alternate}
+/* v333 : cartes de licks : angles nets, ~¾ de la hauteur d'un dossier (centrées dans leur rangée), teinte un peu plus claire */
+:root:not(#_):not(#__):not(#___) .lcard{border-radius:5px}
+:root:not(#_):not(#__):not(#___) .lcard::before{border-radius:5px}
+.lcard{min-height:60px}
+#list.cat-grid .lcard{min-height:0; height:calc(var(--cat-rh, 82px) * .74); align-self:center}
+:root:not(.th-neon) .lcard{filter:brightness(1.05)}
+.lcard .card-open{padding-top:4px}
 /* v331 (demande de l'utilisateur) : éditeur sans texte en haut : la portée tout en haut, petite croix ronde dans son coin */
 #editor-sec>.section-head{display:none}
 #editor-sec .panel.editor{padding-top:4px}
@@ -1274,6 +1281,9 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 :root.th-neon:not(#_) .lcard.on, :root.th-neon:not(#_) .fcard.on{border:1px solid transparent;
   background:linear-gradient(180deg,#1C1838,#16132E) padding-box, var(--neon) border-box; box-shadow:0 0 18px -2px rgba(183,123,255,.45), 0 0 6px rgba(92,242,255,.25)}
 :root.th-neon:not(#_) .fcard.some{border-color:rgba(92,242,255,.55); box-shadow:0 0 10px rgba(92,242,255,.18)}
+/* v333 (demande de l'utilisateur) : cartes de LICKS différentes des dossiers : angles nets, moins hautes, teinte un peu plus claire */
+:root.th-neon:not(#_) .lcard{background:rgba(40,36,74,.92); border-color:rgba(255,255,255,.11)}
+:root.th-neon:not(#_) .lcard.on{background:linear-gradient(180deg,#2A2550,#221E44) padding-box, var(--neon) border-box}
 :root.th-neon:not(#_) .card-cb{background:transparent; border-color:rgba(255,255,255,.28)}
 :root.th-neon:not(#_) .card-cb:checked{background:var(--neon); border-color:transparent; box-shadow:0 0 10px rgba(183,123,255,.7)}
 :root.th-neon:not(#_) .card-cb:checked::after{border-color:#0A0918}
@@ -1521,7 +1531,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 332</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 333</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
