@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 344</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 345</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3839,15 +3839,19 @@ function zoomRect(el, r){   // transformation qui ramène el (sa boîte à l'éc
   const t=el.getBoundingClientRect(); if(!r || !r.width || !t.width || !t.height) return null;
   return 'translate3d('+(r.left-t.left).toFixed(1)+'px,'+(r.top-t.top).toFixed(1)+'px,0) scale('+(r.width/t.width).toFixed(4)+','+(r.height/t.height).toFixed(4)+')';
 }
-function zoomFrom(el, r, ms){
-  if(!el.animate || zoomRM()) return;
+function zoomFrom(el, r, ms, cb){
+  const fin=()=>{ if(cb){ const c=cb; cb=null; c(); } };
+  if(!el.animate || zoomRM()){ fin(); return; }
   el.getAnimations().forEach(a=>a.cancel());
-  const from=zoomRect(el, r); if(!from) return;
+  const from=zoomRect(el, r); if(!from){ fin(); return; }
   el.style.transformOrigin='0 0';
   const a=el.animate([{transform:from, opacity:.15},{transform:'translate3d(0,0,0) scale(1,1)', opacity:1}],{duration:ms||320, easing:'cubic-bezier(.2,.8,.2,1)'});
-  const done=()=>{ el.style.transformOrigin=''; }; a.onfinish=done; setTimeout(done,(ms||320)+80);
+  const done=()=>{ el.style.transformOrigin=''; fin(); }; a.onfinish=done; setTimeout(done,(ms||320)+80);
 }
+/* v345 : petit rectangle au centre de l'écran (les cartes apparaissent / disparaissent depuis le centre) */
+const centerRect=()=>({left:innerWidth*.42, top:innerHeight*.42, width:innerWidth*.16, height:innerHeight*.16});
 function zoomTo(el, r, ms, cb){
+  if(el.getAnimations) el.getAnimations().forEach(a=>a.cancel());   // v345 : on part de la taille réelle (même si l'apparition n'était pas finie)
   const to=el.animate && !zoomRM()? zoomRect(el, r) : null;
   if(!to){ cb(); return; }
   el.style.transformOrigin='0 0';
@@ -3860,7 +3864,7 @@ function edChoose(on, fromEl){
   if(on){
     chooseFrom=fromEl||null;
     c.hidden=false; document.documentElement.classList.add('choose-open');
-    zoomFrom(c, chooseFrom && chooseFrom.getBoundingClientRect(), 320);
+    zoomFrom(c, centerRect(), 300);   // v345 : depuis le centre de l'écran
   } else { c.getAnimations().forEach(a=>a.cancel()); c.hidden=true; document.documentElement.classList.remove('choose-open'); }
 }
 function goWrite(e){
@@ -3869,12 +3873,10 @@ function goWrite(e){
 }
 document.querySelectorAll('.choose-card').forEach(b=>b.onclick=()=>{
   const r=b.getBoundingClientRect();
-  edChoose(false); openWrite(b.dataset.staves==='2', r);
+  openWrite(b.dataset.staves==='2', r);   // v345 : la page des cartes reste dessous jusqu'à la fin du zoom de l'éditeur (plus d'image entre les deux)
 });
 $('choose-close').onclick=()=>{
-  const c=$('ed-choose'), src=chooseFrom && chooseFrom.isConnected && chooseFrom.offsetParent? chooseFrom.getBoundingClientRect() : null;
-  if(!src){ edChoose(false); return; }
-  zoomTo(c, src, 220, ()=>edChoose(false));
+  zoomTo($('ed-choose'), centerRect(), 200, ()=>edChoose(false));   // v345 : rentre vers le centre
 };
 (function choosePics(){   // dessins des 2 cartes : une portée (clé de sol) / deux portées (sol + fa, accolade)
   const clef=(type,x,y,w,h)=>{ const s=clefIcon(type); return s? s.replace('<svg ','<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" ') : ''; };
@@ -3888,7 +3890,12 @@ function openWrite(two, fromRect){
   if(state.folder==null) writeRoot=true; edClosed=false;
   resetEditor(); if(two){ ed_.two=true; ed_.hand='r'; ed_.other=[]; buildKb(); renderEditor(); } renderList();
   // l'éditeur arrive en glissant (de bas en haut, avec un fondu) ; v344 : depuis une carte, il sort de la carte en zoomant
-  if(fromRect){ const sec=$('editor-sec'); if(TOUCH) sec.scrollTop=0; requestAnimationFrame(()=>zoomFrom(sec, fromRect, 340)); } else edEnter();
+  if(fromRect){ const sec=$('editor-sec');
+    // v345 : l'éditeur passe AU-DESSUS de la page des cartes et grandit depuis la carte ; la page des cartes disparaît à la fin
+    if(TOUCH) sec.scrollTop=0; else sec.scrollIntoView({behavior:'auto',block:'start'});
+    sec.style.zIndex='80'; if(!TOUCH) sec.style.position='relative';
+    zoomFrom(sec, fromRect, 340, ()=>{ sec.style.zIndex=''; if(!TOUCH) sec.style.position=''; edChoose(false); });
+  } else edEnter();
   if(!TOUCH) $('editor-sec').scrollIntoView({behavior:fromRect?'auto':'smooth',block:'start'});   // v344 : sans défilement animé pendant le zoom
   // sur écran tactile, pas de clavier qui surgit sur le nom : on commence par la portée
   if(!TOUCH) $('ed-name').focus({preventScroll:true});
