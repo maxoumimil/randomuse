@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 352</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 353</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6117,7 +6117,7 @@ function renderEditor(){
   $('ed-desel').hidden=!sel;
   { const v=$('ed-video'), has=ed_.video instanceof Blob || (!!ed_.id && vidMeta.has(ed_.id));
     v.classList.toggle('has',has); const t=has?'Voir ou refaire la vidéo du lick':'Filmer le lick'; v.setAttribute('aria-label',t); v.title=t; }
-  { const r=$('ed-rest'), lab=sel?'Changer en silence':'Silence'; r.textContent=lab; r.setAttribute('aria-label',lab); r.title=sel?'Changer la note choisie en silence':'Ajouter un silence de la durée choisie'; }   // v352 : le mot, comme avant
+  { const r=$('ed-rest'), lab=sel?'Changer la note choisie en silence':'Ajouter un silence de la durée choisie'; if(!r.dataset.ic){ r.innerHTML=restIcon(2); r.dataset.ic='1'; } r.setAttribute('aria-label',lab); r.title=lab; }   // v353 : symbole du soupir (fonctionnement : ancien système, un appui = un silence)
   $('ed-hint').textContent=ed_.rest && !sel
     ? 'Silences : touche une durée pour écrire le silence correspondant (croche = demi-soupir, noire = soupir…). Touche le symbole du silence, ou une touche du clavier, pour revenir aux notes.'
     : ed_.chord
