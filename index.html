@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 355</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 356</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4813,7 +4813,7 @@ function recStart(){
   ensureAudio(); if(metro) metroStop(); try{ stop(); }catch(_){}
   ed_.sel=null; ed_.chord=false;
   const sp=60/state.bpm;
-  rec={t0:ac.currentTime+0.2+4*sp, sp, e8:sp/2, ev:[], held:new Map(), go:false, n:0, cb:-1, prev:ed_.notes, iv:0};
+  rec={t0:ac.currentTime+0.2+4*sp, sp, e8:sp/2, ev:[], held:new Map(), go:false, n:0, cb:-1, prev:ed_.notes, prevO:ed_.other, two:!!ed_.two, iv:0};
   rec.iv=setInterval(recTick,25); recUI(); recTick();
 }
 function recTick(){
@@ -4828,18 +4828,28 @@ function recTick(){
     else if(b===4) recCount(0);
     else if(b<4+4*MAX_BARS) edMsg('● Enregistrement · mesure '+(Math.floor(b/4))+', temps '+(b%4+1)+' — appuie sur ■ pour arrêter.');
   }
-  if(!rec.go && now>=rec.t0-0.05){ rec.go=true; ed_.notes=[]; recUI(); renderEditor(); }
+  if(!rec.go && now>=rec.t0-0.05){ rec.go=true; ed_.notes=[]; if(rec.two) ed_.other=[]; recUI(); renderEditor(); }
   if(now>=rec.t0+4*MAX_BARS*rec.sp+0.25) recStop();   // v326 : fin des 8 mesures
 }
 function recOn(m, ms){
   const p=recPos(ms);
   if(p<-0.5) return;   // pendant le décompte : on n'écrit rien
-  if(m-60<edLo()||m-60>edHi()){ edMsg('Note hors de l\'étendue de cette main.'); return; }
+  const lo=rec.two? HAND_L[0] : edLo(), hi=rec.two? HAND_R[1] : edHi();
+  if(m-60<lo||m-60>hi){ edMsg(rec.two? 'Note hors de l\'étendue des deux portées.' : 'Note hors de l\'étendue de cette main.'); return; }
   const old=rec.held.get(m); if(old && old.off==null) old.off=p;
   const e={m, on:p, off:null}; rec.ev.push(e); rec.held.set(m,e); recShow();
 }
 function recOff(m, ms){ const e=rec.held.get(m); if(!e||e.off!=null) return; rec.held.delete(m); e.off=recPos(ms); recShow(); }
-function recShow(){ if(!rec||!rec.go) return; ed_.notes=recBuild(rec.ev, Math.min(MAX_E, recPos(performance.now())), 0.07/rec.e8); renderEditor(); }
+function recShow(){ if(!rec||!rec.go) return; recPut(rec, Math.min(MAX_E, recPos(performance.now()))); renderEditor(); }
+/* v356 (demande de l'utilisateur) : lick à deux portées → les deux mains s'enregistrent EN MÊME TEMPS.
+   Notes à partir du do4 (MIDI 60) = clé de sol (main droite), en dessous = clé de fa (main gauche) ; chaque main a son propre rythme. */
+const REC_SPLIT=60;
+function recPut(r, end){
+  const win=0.07/r.e8;
+  if(!r.two){ ed_.notes=recBuild(r.ev, end, win); return; }
+  const rh=recBuild(r.ev.filter(e=>e.m>=REC_SPLIT), end, win), lh=recBuild(r.ev.filter(e=>e.m<REC_SPLIT), end, win);
+  if(ed_.hand==='l'){ ed_.notes=lh; ed_.other=rh; } else { ed_.notes=rh; ed_.other=lh; }
+}
 function recEnd(){ if(rec){ clearInterval(rec.iv); } const r=rec; rec=null; recUI(); recCount(0); return r; }
 /* v328 (demande de l'utilisateur) : grand décompte 4-3-2-1 sur la portée de l'éditeur pendant la mesure d'avant ; 0 = on l'enlève */
 function recCount(n){
@@ -4849,13 +4859,13 @@ function recCount(n){
   el.textContent=n;
   if(el.animate) el.animate([{opacity:0, transform:'translate(-50%,-50%) scale(.4)'},{opacity:1, transform:'translate(-50%,-50%) scale(1.12)', offset:.35},{opacity:.9, transform:'translate(-50%,-50%) scale(1)'}],{duration:Math.min(420, rec? rec.sp*900 : 420), easing:'cubic-bezier(.2,.8,.3,1)', fill:'forwards'});
 }
-function recCancel(msg){ const r=recEnd(); if(!r) return; ed_.notes=r.prev; renderEditor(); edMsg(msg||''); }
+function recCancel(msg){ const r=recEnd(); if(!r) return; ed_.notes=r.prev; if(r.two) ed_.other=r.prevO; renderEditor(); edMsg(msg||''); }
 function recStop(){
   const r=recEnd(); if(!r) return;
   const end=Math.min(MAX_E,(recCtx(performance.now())-r.t0)/r.e8);
-  const ns=recBuild(r.ev, end, 0.07/r.e8);
-  if(!ns.some(x=>x.s!==null)){ ed_.notes=r.prev; renderEditor(); edMsg('Aucune note enregistrée. Appuie sur ● et joue après les 4 clics du décompte.'); return; }
-  ed_.notes=ns; renderEditor();
+  recPut(r, end);
+  if(!ed_.notes.concat(r.two? ed_.other : []).some(x=>x.s!==null)){ ed_.notes=r.prev; if(r.two) ed_.other=r.prevO; renderEditor(); edMsg('Aucune note enregistrée. Appuie sur ● et joue après les 4 clics du décompte.'); return; }
+  renderEditor();
   edMsg('Lick enregistré. Écoute-le, corrige une note si besoin (clique-la sur la partition), puis donne-lui un nom.');
 }
 /* v327 (demande de l'utilisateur : « des rythmes trop compliqués ») : arrondi SIMPLE.
