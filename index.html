@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 343</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 344</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3831,17 +3831,51 @@ function lickNameInput(l){
 let writeRoot=false;   // éditeur ouvert depuis l'accueil (lick rangé dans « Non classés »)
 let edClosed=true;     // éditeur fermé par défaut dans un dossier : le crayon (ou « Modifier ») l'ouvre
 /* v343 (demande de l'utilisateur) : le crayon ouvre d'abord une page avec 2 cartes (1 portée / 2 portées), puis l'éditeur */
-function edChoose(on){
+/* v344 (demande de l'utilisateur) : même effet que l'ouverture d'un dossier : la page sort en ZOOMANT de ce qu'on a touché
+   (crayon → page des 2 cartes, carte → éditeur) et la croix la fait rentrer en DÉZOOMANT dans le crayon.
+   Seulement transform + opacity (fluide), comme zoomOpen. */
+const zoomRM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } };
+function zoomRect(el, r){   // transformation qui ramène el (sa boîte à l'écran) sur le rectangle r
+  const t=el.getBoundingClientRect(); if(!r || !r.width || !t.width || !t.height) return null;
+  return 'translate3d('+(r.left-t.left).toFixed(1)+'px,'+(r.top-t.top).toFixed(1)+'px,0) scale('+(r.width/t.width).toFixed(4)+','+(r.height/t.height).toFixed(4)+')';
+}
+function zoomFrom(el, r, ms){
+  if(!el.animate || zoomRM()) return;
+  el.getAnimations().forEach(a=>a.cancel());
+  const from=zoomRect(el, r); if(!from) return;
+  el.style.transformOrigin='0 0';
+  const a=el.animate([{transform:from, opacity:.15},{transform:'translate3d(0,0,0) scale(1,1)', opacity:1}],{duration:ms||320, easing:'cubic-bezier(.2,.8,.2,1)'});
+  const done=()=>{ el.style.transformOrigin=''; }; a.onfinish=done; setTimeout(done,(ms||320)+80);
+}
+function zoomTo(el, r, ms, cb){
+  const to=el.animate && !zoomRM()? zoomRect(el, r) : null;
+  if(!to){ cb(); return; }
+  el.style.transformOrigin='0 0';
+  const a=el.animate([{transform:'translate3d(0,0,0) scale(1,1)', opacity:1},{transform:to, opacity:0}],{duration:ms||220, easing:'cubic-bezier(.5,0,.8,.4)', fill:'forwards'});
+  let ok=false; const done=()=>{ if(ok) return; ok=true; cb(); a.cancel(); el.style.transformOrigin=''; }; a.onfinish=done; setTimeout(done,(ms||220)+80);
+}
+let chooseFrom=null;   // bouton qui a ouvert la page des cartes (le crayon) : la croix y fait rentrer la page
+function edChoose(on, fromEl){
   const c=$('ed-choose'); if(c.hidden===!on) return;
-  c.hidden=!on; document.documentElement.classList.toggle('choose-open', on);
-  if(on && c.animate){ try{ c.animate([{opacity:0, transform:'scale(.96)'},{opacity:1, transform:'none'}],{duration:220, easing:'cubic-bezier(.2,.8,.2,1)'}); }catch(_){} }
+  if(on){
+    chooseFrom=fromEl||null;
+    c.hidden=false; document.documentElement.classList.add('choose-open');
+    zoomFrom(c, chooseFrom && chooseFrom.getBoundingClientRect(), 320);
+  } else { c.getAnimations().forEach(a=>a.cancel()); c.hidden=true; document.documentElement.classList.remove('choose-open'); }
 }
-function goWrite(){
+function goWrite(e){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
-  peekHide(); edChoose(true);
+  peekHide(); edChoose(true, (e && e.currentTarget) || $('write-in'));
 }
-document.querySelectorAll('.choose-card').forEach(b=>b.onclick=()=>{ edChoose(false); openWrite(b.dataset.staves==='2'); });
-$('choose-close').onclick=()=>edChoose(false);
+document.querySelectorAll('.choose-card').forEach(b=>b.onclick=()=>{
+  const r=b.getBoundingClientRect();
+  edChoose(false); openWrite(b.dataset.staves==='2', r);
+});
+$('choose-close').onclick=()=>{
+  const c=$('ed-choose'), src=chooseFrom && chooseFrom.isConnected && chooseFrom.offsetParent? chooseFrom.getBoundingClientRect() : null;
+  if(!src){ edChoose(false); return; }
+  zoomTo(c, src, 220, ()=>edChoose(false));
+};
 (function choosePics(){   // dessins des 2 cartes : une portée (clé de sol) / deux portées (sol + fa, accolade)
   const clef=(type,x,y,w,h)=>{ const s=clefIcon(type); return s? s.replace('<svg ','<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" ') : ''; };
   const lines=(y)=>[0,1,2,3,4].map(i=>'<path d="M22 '+(y+i*7)+'H150" stroke="currentColor" stroke-width="1.3" opacity=".75"/>').join('');
@@ -3850,12 +3884,12 @@ $('choose-close').onclick=()=>edChoose(false);
   const hr=clefIcon('treble'), hl=clefIcon('bass'); if(hr) $('hand-r').innerHTML=hr; else $('hand-r').textContent='𝄞'; if(hl) $('hand-l').innerHTML=hl; else $('hand-l').textContent='𝄢';
 })();
 $('hand-r').onclick=()=>setHand('r'); $('hand-l').onclick=()=>setHand('l');
-function openWrite(two){
+function openWrite(two, fromRect){
   if(state.folder==null) writeRoot=true; edClosed=false;
   resetEditor(); if(two){ ed_.two=true; ed_.hand='r'; ed_.other=[]; buildKb(); renderEditor(); } renderList();
-  // l'éditeur arrive en glissant (de bas en haut, avec un fondu)
-  edEnter();
-  if(!TOUCH) $('editor-sec').scrollIntoView({behavior:'smooth',block:'start'});
+  // l'éditeur arrive en glissant (de bas en haut, avec un fondu) ; v344 : depuis une carte, il sort de la carte en zoomant
+  if(fromRect){ const sec=$('editor-sec'); if(TOUCH) sec.scrollTop=0; requestAnimationFrame(()=>zoomFrom(sec, fromRect, 340)); } else edEnter();
+  if(!TOUCH) $('editor-sec').scrollIntoView({behavior:fromRect?'auto':'smooth',block:'start'});   // v344 : sans défilement animé pendant le zoom
   // sur écran tactile, pas de clavier qui surgit sur le nom : on commence par la portée
   if(!TOUCH) $('ed-name').focus({preventScroll:true});
 }
