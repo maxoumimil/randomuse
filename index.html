@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 356</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 357</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1899,6 +1899,8 @@ function events(lick,k){ let pos=0; const base=60+shiftFor(k), ns=lick.notes;
   return evs; }
 
 /* ---------- partition ---------- */
+/* v357 (demande de l'utilisateur) : notes légèrement plus petites (VexFlow = 39 par défaut) */
+const NOTE_GLYPH=34;
 const VFDUR={0.5:'16',1:'8',1.5:'8',2:'q',3:'q',4:'h',6:'h',8:'w'};   // v330 : 1.5 = croche pointée
 /* ---------- v343 (demande de l'utilisateur) : licks à DEUX PORTÉES (piano, deux mains) ----------
    lick.notes = main droite (clé de sol), lick.lh = main gauche (clé de fa), chacune avec son propre rythme.
@@ -1909,7 +1911,7 @@ function vfVoice(VF, k, evs, idxs, CLEF, B, KS, labels){
   const notes=idxs.map(i=>{
     const e=evs[i], rest=e.midi===null;
     const keys=rest? [CLEF==='bass'?'d/3':'b/4'] : [{midi:e.midi,s:e.s,g:e.g}].concat(e.xs).sort((a,b)=>a.midi-b.midi).map(p=>spell(k,p.midi,p.s,p.g).vf);
-    const sn=new VF.StaveNote({keys, duration:(tripD(e.d)?(e.d<0.5?'16':e.d<1?'8':'q'):VFDUR[e.d]+(e.d===1.5||e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF});
+    const sn=new VF.StaveNote({keys, duration:(tripD(e.d)?(e.d<0.5?'16':e.d<1?'8':'q'):VFDUR[e.d]+(e.d===1.5||e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF, glyph_font_scale:NOTE_GLYPH});
     if(e.d===1.5||e.d===3||e.d===6){ try{ VF.Dot.buildAndAttach([sn],{all:true}); }catch(_){} }
     if(labels && labels[i]) sn.addModifier(new VF.Annotation(labels[i]).setFont('IBM Plex Sans, Arial, sans-serif',14,'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0);
     return sn;
@@ -2060,7 +2062,7 @@ function drawScore(box, lick, keyId, pick, opt){
       const e=evs[i], rest=e.midi===null;
       // accord : toutes ses notes sur la même hampe, de la plus grave à la plus aiguë
       const keys=rest? [CLEF==='bass'?'d/3':'b/4'] : [{midi:e.midi,s:e.s,g:e.g}].concat(e.xs).sort((a,b)=>a.midi-b.midi).map(p=>spell(k,p.midi,p.s,p.g).vf);
-      const sn=new VF.StaveNote({keys, duration:(tripD(e.d)?(e.d<0.5?'16':e.d<1?'8':'q'):VFDUR[e.d]+(e.d===1.5||e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF});
+      const sn=new VF.StaveNote({keys, duration:(tripD(e.d)?(e.d<0.5?'16':e.d<1?'8':'q'):VFDUR[e.d]+(e.d===1.5||e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF, glyph_font_scale:NOTE_GLYPH});
       if(e.d===1.5||e.d===3||e.d===6){ try{ VF.Dot.buildAndAttach([sn],{all:true}); }catch(_){} }
       if(labels[i]) sn.addModifier(new VF.Annotation(labels[i]).setFont('IBM Plex Sans, Arial, sans-serif',14,'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0);
       out[i]={n:sn}; return sn;
