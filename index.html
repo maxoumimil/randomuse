@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 351</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 352</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4550,7 +4550,8 @@ function buildEditor(){
   buildKb();   // v343 : clavier de l'écran (étendue selon la main, voir buildKb)
   $('ed-rest').onclick=()=>{
     if(ed_.sel!=null){ const x=ed_.notes[ed_.sel]; x.s=null; x.g=null; edMsg(''); renderEditor(); return; }
-    ed_.rest=!ed_.rest; edMsg(''); renderEditor(); };   // v341 : mode silences (les durées deviennent des silences)
+    // v352 (demande de l'utilisateur) : retour à l'ancien système : le bouton « Silence » écrit tout de suite un silence de la durée choisie
+    ed_.rest=false; edMsg(''); addNote(null); };
   $('ed-chord').onclick=()=>{ ed_.chord=!ed_.chord; edMsg(''); renderEditor(); };
   $('ed-rec').onclick=()=>{ if(!rec) recStart(); else if(!rec.go) recCancel('Enregistrement annulé.'); else recStop(); };
   $('ed-tie').onclick=tieToggle;
@@ -6116,7 +6117,7 @@ function renderEditor(){
   $('ed-desel').hidden=!sel;
   { const v=$('ed-video'), has=ed_.video instanceof Blob || (!!ed_.id && vidMeta.has(ed_.id));
     v.classList.toggle('has',has); const t=has?'Voir ou refaire la vidéo du lick':'Filmer le lick'; v.setAttribute('aria-label',t); v.title=t; }
-  { const r=$('ed-rest'), lab=sel?'Changer la note en silence':ed_.rest?'Revenir aux notes':'Silences'; if(!r.dataset.ic){ r.innerHTML=restIcon(2); r.dataset.ic='1'; } r.setAttribute('aria-label',lab); r.title=lab; }
+  { const r=$('ed-rest'), lab=sel?'Changer en silence':'Silence'; r.textContent=lab; r.setAttribute('aria-label',lab); r.title=sel?'Changer la note choisie en silence':'Ajouter un silence de la durée choisie'; }   // v352 : le mot, comme avant
   $('ed-hint').textContent=ed_.rest && !sel
     ? 'Silences : touche une durée pour écrire le silence correspondant (croche = demi-soupir, noire = soupir…). Touche le symbole du silence, ou une touche du clavier, pour revenir aux notes.'
     : ed_.chord
