@@ -1382,7 +1382,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 :root.th-neon:not(#_) .lick-meta{background:none; color:#9592BC; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.26em; font-size:11px; padding:0}
 /* cadre de la courbe : nuit en léger dégradé (plus clair et violet vers le bas), quelques étoiles */
 :root.th-neon:not(#_) #view-play .sheet, :root.th-neon:not(#_) #editor-sec .sheet{border:1px solid rgba(255,255,255,.06); border-radius:24px;
-  background:radial-gradient(80% 70% at 50% 120%, rgba(74,46,140,.45), rgba(74,46,140,0) 70%), linear-gradient(180deg,#0B0A19 0%,#110F25 55%,#19142F 100%);   /* v348 : plus d'étoiles dans le cadre (un point clair tombait sur la courbe) */
+  background:var(--stars), radial-gradient(80% 70% at 50% 120%, rgba(74,46,140,.45), rgba(74,46,140,0) 70%), linear-gradient(180deg,#0B0A19 0%,#110F25 55%,#19142F 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 30px 60px -24px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.4)}
 :root.th-neon:not(#_) .score-msg{color:#9592BC}
 /* courbe : pas encore jouée = trait fin et sombre ; partie jouée = trait vif + cœur blanc + halo (svg._neon) */
@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 348</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 349</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2920,6 +2920,9 @@ function drawCurve(box, lick, keyId){
   if(g.length) groups.push(g);
   if(two) el('line',{x1:L, x2:W-R, y1:H/2, y2:H/2, 'class':'hand-sep', stroke:'currentColor', 'stroke-opacity':.14, 'stroke-dasharray':'3 5'});
   const f=v=>v.toFixed(1);
+  // v349 (point clair signalé par l'utilisateur) : la courbe ET les brins des accords forment UN SEUL tracé : un trait semi-transparent
+  // ne se superpose plus à un autre là où les brins rejoignent la courbe (avant : 2 traits = point plus clair à chaque jonction)
+  const allD=[];
   groups.forEach(ns=>{
     const tw=i=>Math.min(CR,(ns[i].x1-ns[i].x0)*0.42); // demi-largeur de l'arrondi entre deux notes
     let d='M'+f(ns[0].x0+3)+','+f(ns[0].y);
@@ -2929,7 +2932,7 @@ function drawCurve(box, lick, keyId){
       const a=Math.min(tw(i),tw(i+1));
       d+=' L'+f(n.x1-a)+','+f(n.y)+' C'+f(n.x1)+','+f(n.y)+' '+f(n.x1)+','+f(nx.y)+' '+f(n.x1+a)+','+f(nx.y);
     });
-    el('path',{d,fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','stroke-linejoin':'round','class':'cbase'});
+    allD.push(d);
   });
   // accords : les autres notes = paliers parallèles à leur hauteur, pendant la durée de l'accord
   // v272 (demande de l'utilisateur) : les notes jouées ensemble partent d'UN MÊME POINT et y reviennent.
@@ -2961,7 +2964,8 @@ function drawCurve(box, lick, keyId){
   const xd=e=>xdSegs(e).map(segD).join(' ');
   const xpts=[];
   evs.forEach(e=>{ if(e.midi!==null && e.xs.length){ const ss=xdSegs(e); ss.forEach(s=>xpts.push(segPts(s)));
-    el('path',{d:ss.map(segD).join(' '),fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','stroke-linejoin':'round','class':'cbase'}); } });
+    allD.push(ss.map(segD).join(' ')); } });
+  el('path',{d:allD.join(' '),fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','stroke-linejoin':'round','class':'cbase'});
   svg._xpts=xpts;   // v275 : brins des accords, pour les transformer avec la courbe
   // v267 (60 im/s) : la partie allumée (néon : trait vif + cœur blanc + halo ; autres thèmes : copie jaune) est un CALQUE à part,
   // dessiné UNE fois avec son halo, puis seulement déplacé / découpé par des transformations pendant la lecture (curveLayer) :
