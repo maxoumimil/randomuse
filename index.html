@@ -714,11 +714,6 @@ html.choose-open, html.choose-open body{overflow:hidden}
 #ed-hands button{padding:3px 10px} #ed-hands svg{width:16px; height:22px; display:block}
 :root:not(#_):not(#__):not(#___) #editor-sec #ed-hands{border:1.5px solid rgba(255,255,255,.34); align-self:center}
 #ed-score .hand-mark{fill:#5CF2FF; opacity:.8}
-/* v354 : bouton boucle (même taille que les autres boutons ronds de la barre) */
-#loop-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center}
-#loop-btn svg{width:22px; height:22px}
-:root:not(#_):not(#__):not(#___) #loop-btn[aria-pressed="true"]{color:#5CF2FF; background:rgba(92,242,255,.14); box-shadow:0 0 14px rgba(92,242,255,.35), inset 0 0 0 1.5px rgba(92,242,255,.7)}
-:root.th-arcade:not(#_):not(#__):not(#___) #loop-btn{border-radius:0}
 /* v342 : liaison = symbole ; silence et liaison avec le même contour clair que ♭ / ♯ */
 #ed-tie{padding:2px 12px 2px 10px}
 #ed-tie svg{width:30px; height:21px; display:block}
@@ -1580,8 +1575,6 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
       <button class="disp-btn" id="restart-btn" aria-label="Recommencer le lick depuis le début" title="Recommencer depuis le début" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3.5 3.5v4.8h4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="disp-btn" id="read-btn" aria-pressed="false"></button>
       <button class="disp-btn" id="pie-btn" aria-pressed="true" aria-label="Cacher le cercle des tonalités" title="Cacher le cercle des tonalités"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12 L9.41 2.34 A10 10 0 0 1 14.59 2.34 Z" fill="currentColor"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v20M2 12h20M7 3.34l10 17.32M17 3.34L7 20.66M3.34 7l17.32 10M3.34 17L20.66 7" stroke="currentColor" stroke-width="1" transform="rotate(15 12 12)"/><circle cx="12" cy="12" r="3.6" fill="var(--surface,#fff)" stroke="currentColor" stroke-width="1.4"/></svg></button>
-      <!-- v354 : boucle (le lick se répète, sans « à toi ») -->
-      <button class="disp-btn" id="loop-btn" aria-pressed="false" aria-label="Jouer le lick en boucle" title="Jouer le lick en boucle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5V11a5 5 0 0 1 5-5h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 11.5V13a5 5 0 0 1-5 5h-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 21l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="clef-wrap" id="clef-wrap">
         <button class="disp-btn clef-toggle" id="clef-btn" aria-haspopup="true" aria-expanded="false"></button>
         <div class="clef-menu" role="group" aria-label="Choisir la clé">
@@ -1682,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 354</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 355</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2231,7 +2224,7 @@ function scheduleAccomp(lick,k,t0,bars,LB){
   if(state.ride) for(let p=0;p<bars*8;p+=2){ ride(at(t0,p),(p/2)%2?1:0.7); if((p/2)%2===1) ride(at(t0,p+1),0.5); }
 }
 function startCycle(t0){
-  const MODE=looping? 'loop' : state.mode;   // v354 : chaque tour de la boucle reste une boucle
+  const MODE=state.mode;
   // v326 : longueur du lick variable (2 à 8 mesures) ; en appel-réponse, ton tour dure autant que le lick
   const lick=curLick(), k=keyObj(state.key), LB=lickBars(lick), bars=MODE==='call'?2*LB:LB;
   const two=Array.isArray(lick.lh), oct=(state.clef==='bass' && !two)?-12:0; // en clé de fa, on entend le lick une octave plus bas, comme écrit (pas pour un lick à 2 portées)
@@ -2328,7 +2321,7 @@ function setStatus(txt,cls){ const s=$('status'); s.textContent=txt; s.className
 function start(){
   if(!curLick()) return;
   playing=true; marks=[];
-  const tok=++startTok, opt={mode:looping? 'loop' : state.mode, comp:state.comp, ride:state.ride};   // v354 : boucle = le lick seul, répété
+  const tok=++startTok, opt={mode:state.mode, comp:state.comp, ride:state.ride};
   const run=()=>{
     if(!playing || tok!==startTok) return;   // arrêté (ou relancé) pendant l'attente
     const keep={mode:state.mode, comp:state.comp, ride:state.ride};
@@ -2338,26 +2331,20 @@ function start(){
   const p=audioReady(); if(p) p.then(run); else run();
   $('play-txt').textContent='Stop'; $('play-icon').setAttribute('d','M4 4h12v12H4z'); $('play').setAttribute('aria-label','Arrêter');
 }
-/* v354 (demande de l'utilisateur) : bouton boucle à côté du cercle des tonalités */
-let looping=false, keepLoop=false;
-function loopUI(){ const b=$('loop-btn'); if(!b) return; b.setAttribute('aria-pressed', looping); const l=looping? 'Arrêter la boucle' : 'Jouer le lick en boucle'; b.setAttribute('aria-label',l); b.title=l; }
-$('loop-btn').onclick=()=>{ if(looping){ looping=false; loopUI(); stop(); return; } looping=true; loopUI(); keepLoop=true; stop(); keepLoop=false; start(); };
 function stop(){
-  if(playing && mic) mic.muteUntil=performance.now()+400;
-  if(!keepLoop && looping){ looping=false; loopUI(); }   // v354 : un arrêt venu d'ailleurs (déchiffrage, thème…) éteint aussi la boucle // laisse la dernière note du haut-parleur s'éteindre avant d'écouter
+  if(playing && mic) mic.muteUntil=performance.now()+400; // laisse la dernière note du haut-parleur s'éteindre avant d'écouter
   playing=false; oneShot=false; clearTimeout(cycleTimer); cancelAnimationFrame(rafId); marks=[];
   if(bus){ const old=bus; old.gain.setTargetAtTime(0,ac.currentTime,0.02); setTimeout(()=>old.disconnect(),200); bus=null; }
   mark(-1); dotPlan=[]; dotPlanL=[]; dotHide(); hlHide(); neonHide(); arcIdle(); $('status').className='status';
   try{ rollHome(); }catch(_){}
   $('play-txt').textContent='Écouter'; $('play-icon').setAttribute('d','M5 3l12 7-12 7z'); $('play').setAttribute('aria-label','Écouter le lick');
 }
-function restartIfPlaying(){ if(playing){ if(oneShot){ stop(); return; } keepLoop=true; stop(); keepLoop=false; start(); } }   // v354 : la boucle continue (tonalité, lick changés)
+function restartIfPlaying(){ if(playing){ if(oneShot){ stop(); return; } stop(); start(); } }
 /* joue le lick une fois au piano, sans accompagnement, en allumant chaque note sur la portée */
 let oneShot=false;
 // bouton haut-parleur : écoute le lick une fois ; un nouveau clic pendant l'écoute l'arrête
 $('listen-btn').onclick=()=>{ if(playing&&oneShot) stop(); else playLickOnce(); };
 function playLickOnce(){
-  looping=false; loopUI();   // v354 : « écouter » arrête la boucle
   stop();
   const keep={mode:state.mode, comp:state.comp, ride:state.ride};
   state.mode='once'; state.comp=false; state.ride=false;
@@ -3382,7 +3369,6 @@ setInterval(()=>{
   // déchiffrage : aucun minuteur, l'utilisateur chante à son rythme ; le lick change quand il l'a fini
   if(kickPending){ kickNext(); return; }
   if(chk.on){ resetTimer(); $('cd-bar').style.width='0'; $('cd-txt').textContent='Déchiffrage : prends ton temps'; return; }
-  if(looping){ resetTimer(); $('cd-bar').style.width='0'; $('cd-txt').textContent='Boucle : le lick se répète'; return; }   // v354 : pas de changement de lick pendant la boucle
   if(!nextAt) resetTimer();
   const left=Math.max(0,nextAt-performance.now());
   $('cd-bar').style.width=(100-left/(config.interval*10))+'%';
