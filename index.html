@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 357</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 358</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1901,6 +1901,8 @@ function events(lick,k){ let pos=0; const base=60+shiftFor(k), ns=lick.notes;
 /* ---------- partition ---------- */
 /* v357 (demande de l'utilisateur) : notes légèrement plus petites (VexFlow = 39 par défaut) */
 const NOTE_GLYPH=34;
+/* v358 (demande de l'utilisateur : « les portées font toujours la taille du cadre ») : hors éditeur, la partition est dessinée plus large puis réduite → portée moins haute dans le cadre */
+const SCORE_ZOOM=0.8;
 const VFDUR={0.5:'16',1:'8',1.5:'8',2:'q',3:'q',4:'h',6:'h',8:'w'};   // v330 : 1.5 = croche pointée
 /* ---------- v343 (demande de l'utilisateur) : licks à DEUX PORTÉES (piano, deux mains) ----------
    lick.notes = main droite (clé de sol), lick.lh = main gauche (clé de fa), chacune avec son propre rythme.
@@ -1948,7 +1950,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   box.innerHTML=''; box._roll=null; const out=[];
   if(!window.Vex||!Vex.Flow){ box.innerHTML='<div class="score-msg">La partition n\'a pas pu se charger. Vérifie ta connexion puis recharge la page.</div>'; return out; }
   const VF=Vex.Flow, k=keyObj(keyId), eR=events(lick,k), eL=events({notes:lick.lh||[]},k), nR=eR.length;
-  const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, avail);
+  const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const yR=pick? 24 : 40, yL=yR+100, H=yL+122;
   const vis=evs=>{ let n=evs.length-1; if(!pick) while(n>=0 && evs[n].midi===null) n--; return n; };
   const lastR=vis(eR), lastL=vis(eL);
@@ -2035,7 +2037,7 @@ function drawScore(box, lick, keyId, pick, opt){
   // page Jouer en clé de fa : le lick est écrit une octave plus bas pour tenir sur la portée
   const CLEF=(!pick && state.clef==='bass')?'bass':'treble';
   if(CLEF==='bass') evs.forEach(e=>{ if(e.midi!==null){ e.midi-=12; e.xs.forEach(y=>{ y.midi-=12; }); } });
-  const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, avail), H=pick? 150 : 180;   // v332 : éditeur = moins de vide au-dessus
+  const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM), H=pick? 150 : 180;   // v332 : éditeur = moins de vide au-dessus
   // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
   const endC=lastC>=0? snap(evs[lastC].pos+evs[lastC].d) : 0;
