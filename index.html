@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 345</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 346</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2202,7 +2202,7 @@ function ride(t,v){
 }
 
 /* ---------- lecture (page Jouer) ---------- */
-let playing=false, cycleTimer=null, rafId=0, marks=[], vfNotes=[], startTok=0, dotPlan=[];
+let playing=false, cycleTimer=null, rafId=0, marks=[], vfNotes=[], startTok=0, dotPlan=[], dotPlanL=[];
 // état de la vérification au micro (page Jouer), voir chkFrame
 const chk={on:false, sig:'', exp:[], pos:0, err:0, ok:new Set(), bad:-1, done:false, timer:0, env:[], seen:0, lockAge:0, hist:[]};
 const beat=()=>60/state.bpm;
@@ -2232,7 +2232,7 @@ function startCycle(t0){
     if(!e.cont){ const sd=(at(t0,e.end)-t)*0.95; lead(e.midi+oct,t,sd); e.xs.forEach(y=>lead(y.midi+oct,t,sd)); }   // v264 : note liée = pas rejouée
     dotPlan.push({t,t1:t+d,i}); } marks.push({t,i}); });
   // v343 : main gauche (2e portée) jouée en même temps ; ses notes s'allument sur la portée en clé de fa (indices après la main droite)
-  if(two) events({notes:lick.lh},k).forEach((e,j)=>{ const t=at(t0,e.pos); if(e.midi!==null && !e.cont){ const sd=(at(t0,e.end)-t)*0.95; lead(e.midi,t,sd); e.xs.forEach(y=>lead(y.midi,t,sd)); } marks.push({t,i:evR.length+j}); });
+  if(two){ events({notes:lick.lh},k).forEach((e,j)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){ if(!e.cont){ const sd=(at(t0,e.end)-t)*0.95; lead(e.midi,t,sd); e.xs.forEach(y=>lead(y.midi,t,sd)); } dotPlanL.push({t,t1:t+d,i:evR.length+j}); } marks.push({t,i:evR.length+j}); }); }   // v346 : main gauche : son point lumineux suit sa propre courbe (dotPlanL)
   marks.push({t:t0,i:-2,status:'listen'});
   marks.push({t:at(t0,LB*8),i:-1,status:state.mode==='call'?'you':null});
   scheduleAccomp(lick,k,t0,bars,LB);
@@ -2334,7 +2334,7 @@ function stop(){
   if(playing && mic) mic.muteUntil=performance.now()+400; // laisse la dernière note du haut-parleur s'éteindre avant d'écouter
   playing=false; oneShot=false; clearTimeout(cycleTimer); cancelAnimationFrame(rafId); marks=[];
   if(bus){ const old=bus; old.gain.setTargetAtTime(0,ac.currentTime,0.02); setTimeout(()=>old.disconnect(),200); bus=null; }
-  mark(-1); dotPlan=[]; dotHide(); hlHide(); neonHide(); arcIdle(); $('status').className='status';
+  mark(-1); dotPlan=[]; dotPlanL=[]; dotHide(); hlHide(); neonHide(); arcIdle(); $('status').className='status';
   try{ rollHome(); }catch(_){}
   $('play-txt').textContent='Écouter'; $('play-icon').setAttribute('d','M5 3l12 7-12 7z'); $('play').setAttribute('aria-label','Écouter le lick');
 }
@@ -2582,7 +2582,7 @@ function curveMorph(){
   // v268 (fluidité sur téléphone) : la courbe qui se transforme est dessinée sur une TOILE (canvas) posée sur le dessin,
   // dans son propre calque : chaque image ne redessine que ce trait (avant : tout le cadre avec son fond était repeint
   // à chaque image). Le chronomètre démarre à la 1re image vraiment affichée : pas de saut si la préparation a pris du temps.
-  if(morphCanvas(box, svg, real, PA, PB, oldSvg._xpts||[])) return;
+  if(morphCanvas(box, svg, real, PA, PB, oldSvg._xpts||[], oldSvg._pts2)) return;
   real.forEach(p=>p.style.opacity='0');
   const NS='http://www.w3.org/2000/svg';
   const line=document.createElementNS(NS,'path'); line.dataset.morph='1';
@@ -2608,7 +2608,7 @@ function curveMorph(){
   }
   frame(t0); // 1re image dessinée tout de suite : pas d'image vide avant l'animation
 }
-function morphCanvas(box, svg, real, PA, PB, XA){
+function morphCanvas(box, svg, real, PA, PB, XA, A2){
   const S=svg._neon||svg._hl, base=real.find(p=>p.classList.contains('cbase')), g=svg.querySelector('#cgrad');
   const wrap=svg.parentNode;
   if(!S || !base || !g || !wrap || !wrap.classList.contains('cwrap')) return false;
@@ -2634,11 +2634,17 @@ function morphCanvas(box, svg, real, PA, PB, XA){
   const strands=[];
   (svg._xpts||[]).forEach(s=>strands.push(s.map(p=>{ const q=PA[col(PB,p.x)]; return [q.x,q.y,p.x,p.y]; })));   // naissent de l'ancienne courbe
   (XA||[]).forEach(s=>strands.push(s.map(p=>{ const q=PB[col(PA,p.x)]; return [p.x,p.y,q.x,q.y]; })));          // rentrent dans la nouvelle
-  const draw=e=>{ ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.restore(); ctx.beginPath(); let open=false;
-    for(let j=0;j<=MORPH_N;j++){ const a=PA[j], b=PB[j];
+  // v346 : deuxième courbe (main gauche) : de l'ancienne main gauche vers la nouvelle ; si l'un des deux licks n'en a pas,
+  // elle sort de la courbe de la main droite (ou y rentre) : rien n'apparaît ni ne disparaît d'un coup
+  const QA0=A2? spanPts(A2) : null, QB0=svg._pts2? spanPts(svg._pts2) : null;
+  const QA=QA0||PA, QB=QB0||PB, two=!!(QA0||QB0);
+  const line=(SA,SB,e)=>{ let open=false;
+    for(let j=0;j<=MORPH_N;j++){ const a=SA[j], b=SB[j];
       if((e<0.5? a.gap : b.gap)){ open=false; continue; }
       const x=a.x+(b.x-a.x)*e, y=a.y+(b.y-a.y)*e;
-      if(open) ctx.lineTo(x,y); else { ctx.moveTo(x,y); open=true; } }
+      if(open) ctx.lineTo(x,y); else { ctx.moveTo(x,y); open=true; } } };
+  const draw=e=>{ ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.restore(); ctx.beginPath();
+    line(PA,PB,e); if(two) line(QA,QB,e);
     // brins dans le même tracé (un seul coup de pinceau : pas de surépaisseur là où ils se confondent avec la courbe)
     strands.forEach(s=>{ s.forEach((p,i)=>{ const x=p[0]+(p[2]-p[0])*e, y=p[1]+(p[3]-p[1])*e; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); });
     ctx.stroke(); };
@@ -2713,6 +2719,10 @@ function neonFrame(){
   for(let j=0;j<Pt.length-1;j++){ const a=Pt[j], b=Pt[j+1]; if(a.k!==b.k) continue;
     if(a.x<=px && px<=b.x){ ys.push(b.x>a.x? a.y+(b.y-a.y)*(px-a.x)/(b.x-a.x) : a.y); break; } }
   if(inNote && N.ny[P[c].i]) N.ny[P[c].i].forEach(y=>ys.push(y));
+  // v346 : main gauche jouée en ce moment : son point sur la courbe du bas (+ ses accords)
+  if(svg._pts2 && px>0){ while(dotPlanL.length && dotPlanL[0].t1<now-0.6) dotPlanL.shift(); const ql=dotPlanL.find(q=>q.t<=now && now<q.t1);
+    if(ql){ const P2=svg._pts2; for(let j=0;j<P2.length-1;j++){ const a=P2[j], b=P2[j+1]; if(a.k!==b.k) continue; if(a.x<=px && px<=b.x){ ys.push(b.x>a.x? a.y+(b.y-a.y)*(px-a.x)/(b.x-a.x) : a.y); break; } }
+      if(N.ny[ql.i]) N.ny[ql.i].forEach(y=>ys.push(y)); } }
   while(N.pool.length<ys.length){ const d=document.createElement('i'); d.className='cl-dot'; N.L.appendChild(d); N.pool.push({d, on:true, col:''}); }
   N.pool.forEach((q,j)=>{ const on=j<ys.length;
     if(on!==q.on){ q.d.style.visibility=on?'':'hidden'; q.on=on; }
@@ -2770,15 +2780,19 @@ function arcRng(s){ let h=2166136261; for(const c of String(s)) h=Math.imul(h^c.
   return ()=>{ h=Math.imul(h^(h>>>15),2246822507)>>>0; h=Math.imul(h^(h>>>13),3266489909)>>>0; h^=h>>>16; return (h>>>0)/4294967296; }; }
 function drawArcade(box, lick, keyId){
   box.innerHTML='';
-  const k=keyObj(keyId), evs=events(lick,k), notes=evs.filter(e=>e.midi!==null);
+  // v346 : deux portées = deux bandes de blocs (main droite en haut, main gauche en bas) ; évènements main gauche après la droite
+  const k=keyObj(keyId), two=Array.isArray(lick.lh), eR=events(lick,k), eL=two? events({notes:lick.lh},k).map(e=>({...e, hand:'l'})) : [], evs=eR.concat(eL), notes=evs.filter(e=>e.midi!==null);
   if(!notes.length){ box.innerHTML='<div class="score-msg">Ce lick ne contient que des silences.</div>'; return []; }
-  const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, C=8, L=18, R=18, T=50, B=40;
-  const allM=notes.flatMap(e=>[e.midi].concat(e.xs.map(y=>y.midi)));
-  let lo=Math.min(...allM), hi=Math.max(...allM); if(hi-lo<8){ const p=(8-(hi-lo))/2; lo-=p; hi+=p; }
-  const rows=Math.floor((H-T-B)/C), sc=rows/(hi-lo), Y=m=>T+Math.round((hi-m)*sc)*C;
-  const p0=notes[0].pos, last=notes[notes.length-1], span=Math.max(4, last.pos+last.d-p0), use=W-L-R;
+  const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, C=8, L=18, R=18, T=two? 40 : 50, B=two? 34 : 40;
+  const bandY=(ns,y0,y1)=>{ const ms=ns.flatMap(e=>[e.midi].concat(e.xs.map(y=>y.midi))); if(!ms.length) return m=>y0;
+    let lo=Math.min(...ms), hi=Math.max(...ms); if(hi-lo<8){ const p=(8-(hi-lo))/2; lo-=p; hi+=p; }
+    const rows=Math.floor((y1-y0)/C), sc=rows/(hi-lo); return m=>y0+Math.round((hi-m)*sc)*C; };
+  const midY=Math.round((T+(H-B))/2/C)*C;
+  const YR=two? bandY(eR.filter(e=>e.midi!==null), T, midY-2*C) : bandY(notes, T, H-B), YL=two? bandY(eL.filter(e=>e.midi!==null), midY+C, H-B) : YR;
+  const Y=(m,h)=>h==='l'? YL(m) : YR(m);
+  const p0=Math.min(...notes.map(e=>e.pos)), pEnd=Math.max(...notes.map(e=>e.pos+e.d)), span=Math.max(4, pEnd-p0), use=W-L-R;
   const X0=p=>Math.round((p-p0)/span*use/C)*C;
-  const off=Math.round(((W-X0(last.pos+last.d))/2)/C)*C, X=p=>X0(p)+off;
+  const off=Math.round(((W-X0(pEnd))/2)/C)*C, X=p=>X0(p)+off;
   const NS='http://www.w3.org/2000/svg', id='ar'+(++arcSeq), svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('class','arc-svg');
   svg.setAttribute('shape-rendering','crispEdges');
@@ -2798,17 +2812,17 @@ function drawArcade(box, lick, keyId){
   // notes
   const nx=evs.map(()=>null), segs=evs.map(()=>null); let ni=0, prev=null, first=-1;
   evs.forEach((e,i)=>{
-    if(e.midi===null){ prev=null; return; }
-    const col=ni%4, x0=X(e.pos), x1=Math.max(x0+C, X(e.pos+e.d)), y=Y(e.midi);
+    if(e.midi===null || e.hand!==(prev&&prev.h)){ if(e.midi===null){ prev=null; return; } prev=null; }   // v346 : pas de marche entre les 2 mains
+    const col=ni%4, x0=X(e.pos), x1=Math.max(x0+C, X(e.pos+e.d)), y=Y(e.midi,e.hand);
     if(first<0) first=i;
     const g=mk('g',{'class':'anote', style:'color:'+ARC_COL[col]+';animation-delay:'+(ni*26)+'ms'}); ni++;
     [.55,.3,.13].forEach((op,r)=>mk('rect',{x:x0, y:y+(r+1)*C, width:x1-x0, height:C, fill:'url(#'+id+'d'+col+')', 'fill-opacity':op},g));
     if(prev && Math.abs(prev.x1-x0)<1 && prev.y!==y){ const a=Math.min(prev.y,y), b=Math.max(prev.y,y); mk('rect',{x:x0, y:a, width:C, height:b-a+C, fill:'url(#'+id+'p'+col+')'},g); }
     mk('rect',{x:x0-2, y:y-2, width:x1-x0+4, height:C+4, fill:'none', stroke:'#FFFFFF', 'stroke-width':1.5, 'stroke-opacity':.75, 'class':'aglow'},g);
     mk('rect',{x:x0, y, width:x1-x0, height:C, fill:'url(#'+id+'p'+col+')', 'class':'atop'},g);
-    e.xs.forEach(z=>{ const yz=Y(z.midi); if(yz!==y) mk('rect',{x:x0, y:yz, width:x1-x0, height:C, fill:'url(#'+id+'p'+col+')'},g); });
+    e.xs.forEach(z=>{ const yz=Y(z.midi,e.hand); if(yz!==y) mk('rect',{x:x0, y:yz, width:x1-x0, height:C, fill:'url(#'+id+'p'+col+')'},g); });
     if(ni%2===1){ const sx=x0+3, sy=y-2*C; const s=mk('g',{'class':'aplus', fill:'#FFFFFF'},g); mk('rect',{x:sx-3,y:sy-1,width:7,height:2},s); mk('rect',{x:sx-1,y:sy-3,width:2,height:7},s); }
-    nx[i]={x0,x1,y,g}; prev={x1,y};
+    nx[i]={x0,x1,y,g}; prev={x1,y,h:e.hand};
   });
   // zones du déchiffrage (une par note : la rangée du haut) — chkPaint y pose sa copie colorée
   evs.forEach((e,i)=>{ const n=nx[i]; if(!n) return; segs[i]={el:mk('path',{d:'M'+n.x0+' '+n.y+'h'+(n.x1-n.x0)+'v'+C+'h'+(n.x0-n.x1)+'Z', 'class':'cseg', 'data-seg':'1'})}; });
@@ -2856,7 +2870,8 @@ let chlSeq=0;   // v257 : ids uniques des masques du surlignage de lecture
 function drawCurve(box, lick, keyId){
   if(isArc()) return drawArcade(box, lick, keyId);   // v339 : thème Arcade = courbe en blocs de pixels
   box.innerHTML='';
-  const k=keyObj(keyId), evs=events(lick,k), notes=evs.filter(e=>e.midi!==null);
+  // v346 : lick à deux portées = deux courbes distinctes (main droite en haut, main gauche en bas) ; évènements main gauche après la droite
+  const k=keyObj(keyId), two=Array.isArray(lick.lh), eR=events(lick,k), eL=two? events({notes:lick.lh},k).map(e=>({...e, hand:'l'})) : [], evs=eR.concat(eL), notes=evs.filter(e=>e.midi!==null);
   if(!notes.length){ box.innerHTML='<div class="score-msg">Ce lick ne contient que des silences.</div>'; return []; }
   // v266 : thème Néon = courbe fine et sombre tant qu'elle n'est pas jouée, partie jouée allumée avec halo (neonFrame)
   const NEON=document.documentElement.classList.contains('th-neon'), NCH=NEON? (lick.chords||[]) : [];
@@ -2867,12 +2882,17 @@ function drawCurve(box, lick, keyId){
   let lo=Math.min(...allM)-.4, hi=Math.max(...allM)+.4;
   if(hi-lo<9){ const pad=(9-(hi-lo))/2; lo-=pad; hi+=pad; }
   // horizontalement : la courbe s'étire de la 1re à la dernière note (et non plus sur les 2 mesures entières)
-  const first=notes[0], last=notes[notes.length-1], p0=first.pos, span=Math.max(4, last.pos+last.d-p0);
+  const p0=Math.min(...notes.map(e=>e.pos)), pEnd=Math.max(...notes.map(e=>e.pos+e.d)), span=Math.max(4, pEnd-p0);
   const X0=p=>L+(p-p0)/span*(W-L-R);
-  const off=W/2-(X0(first.pos)+X0(last.pos+last.d))/2; // centrée (utile seulement pour un lick très court)
+  const off=W/2-(X0(p0)+X0(pEnd))/2; // centrée (utile seulement pour un lick très court)
   // verticalement : le milieu entre la note la plus grave et la plus aiguë tombe au milieu du dessin
   const mids=allM, mid=(Math.min(...mids)+Math.max(...mids))/2, sc=(H-T-B)/(hi-lo);
-  const X=p=>X0(p)+off, Y=m=>H/2+(mid-m)*sc;
+  const X=p=>X0(p)+off, Y1=m=>H/2+(mid-m)*sc;
+  // deux mains : chaque main a sa bande (haut / bas) et sa propre échelle de hauteur
+  const band=(ns,y0,y1)=>{ const ms=ns.flatMap(e=>[e.midi].concat(e.xs.map(y=>y.midi))); if(!ms.length) return m=>(y0+y1)/2;
+    let a=Math.min(...ms)-.4, b=Math.max(...ms)+.4; if(b-a<7){ const p=(7-(b-a))/2; a-=p; b+=p; } const md=(Math.min(...ms)+Math.max(...ms))/2, s2=(y1-y0)/(b-a); return m=>(y0+y1)/2+(md-m)*s2; };
+  const YR=two? band(eR.filter(e=>e.midi!==null), T, H/2-7) : Y1, YL=two? band(eL.filter(e=>e.midi!==null), H/2+7, H-B) : Y1;
+  const Y=(m,h)=>h==='l'? YL(m) : YR(m);
   const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox','0 0 '+W+' '+H);
   const el=(tag,attrs,text)=>{ const e=document.createElementNS(NS,tag); for(const a in attrs) e.setAttribute(a,attrs[a]); if(text!=null) e.textContent=text; svg.appendChild(e); return e; };
@@ -2894,8 +2914,11 @@ function drawCurve(box, lick, keyId){
   // courbe lissée, interrompue par les silences
   const groups=[]; let g=[];
   // chaque note = un palier à sa hauteur exacte pendant sa durée, relié au suivant par une courte transition arrondie
-  evs.forEach((e,idx)=>{ if(e.midi===null){ if(g.length) groups.push(g); g=[]; } else g.push({x0:X(e.pos), x1:X(e.pos+e.d), y:Y(e.midi), i:idx}); });
+  let gh=null;
+  evs.forEach((e,idx)=>{ if(e.hand!==gh){ if(g.length) groups.push(g); g=[]; g.hand=e.hand; gh=e.hand; }   // v346 : une courbe par main
+    if(e.midi===null){ if(g.length) groups.push(g); g=[]; g.hand=e.hand; } else g.push({x0:X(e.pos), x1:X(e.pos+e.d), y:Y(e.midi,e.hand), i:idx}); });
   if(g.length) groups.push(g);
+  if(two) el('line',{x1:L, x2:W-R, y1:H/2, y2:H/2, 'class':'hand-sep', stroke:'currentColor', 'stroke-opacity':.14, 'stroke-dasharray':'3 5'});
   const f=v=>v.toFixed(1);
   groups.forEach(ns=>{
     const tw=i=>Math.min(CR,(ns[i].x1-ns[i].x0)*0.42); // demi-largeur de l'arrondi entre deux notes
@@ -2922,7 +2945,7 @@ function drawCurve(box, lick, keyId){
     const {ns,j}=w, n=ns[j], pv=ns[j-1], nx=ns[j+1];
     // largeur de l'éventail : douce (jusqu'à 26 px) mais au plus 30 % de la note, pour garder un palier (la durée) bien visible
     const F=Math.max(6, Math.min(26, (n.x1-n.x0)*0.3));
-    return e.xs.map(y=>{ const Ye=Y(y.midi), s=[];
+    return e.xs.map(y=>{ const Ye=Y(y.midi,e.hand), s=[];
       if(pv){ const jx=pv.x1, jy=(pv.y+n.y)/2; s.push(['M',jx,jy],['C',jx+F*.4,jy,jx+F*.5,Ye,jx+F,Ye]); }
       else { const sx=n.x0+3; s.push(['M',sx,n.y],['C',sx+F*.4,n.y,sx+F*.5,Ye,sx+F,Ye]); }
       if(nx){ const jx=n.x1, jy=(n.y+nx.y)/2; s.push(['L',jx-F,Ye],['C',jx-F*.5,Ye,jx-F*.4,jy,jx,jy]); }
@@ -2953,7 +2976,7 @@ function drawCurve(box, lick, keyId){
       base.forEach(p=>{ const c=p.cloneNode(); c.removeAttribute('class'); c.setAttribute('stroke','url(#'+lid+'g)'); c.setAttribute('stroke-width',NW+1.6); glow.appendChild(c); });
       base.forEach(p=>{ const c=p.cloneNode(); c.removeAttribute('class'); c.setAttribute('stroke','#fff'); c.setAttribute('stroke-opacity',.85); c.setAttribute('stroke-width',1.3); glow.appendChild(c); });
       lit.appendChild(glow);
-      svg._neon={lit, pool:[], ny:evs.map(e=>e.midi===null? null : e.xs.map(y=>Y(y.midi))), T, Hb:H-B, op:0, last:0, W};
+      svg._neon={lit, pool:[], ny:evs.map(e=>e.midi===null? null : e.xs.map(y=>Y(y.midi,e.hand))), T, Hb:H-B, op:0, last:0, W};
     } else {
       base.forEach(p=>{ const c=p.cloneNode(); c.removeAttribute('class'); c.setAttribute('stroke','#FFC21A'); c.setAttribute('stroke-width',CW+3); lit.appendChild(c); });
       svg._hl={lit, op:0, last:0, a:null, W};
@@ -2961,21 +2984,22 @@ function drawCurve(box, lick, keyId){
   }
   // les mêmes courbes en points calculés directement (pour la transformation d'une courbe à l'autre) :
   // bien plus rapide que de les relire dans le dessin, qui figeait l'écran un instant au changement de lick
-  const cpts=[];
+  const cpts=[], cpts2=[];   // v346 : main droite (cpts) et main gauche (cpts2) séparées : chacune se transforme de son côté
   groups.forEach((ns,k)=>{
+    const P=ns.hand==='l'? cpts2 : cpts;
     const tw=i=>Math.min(CR,(ns[i].x1-ns[i].x0)*0.42);
-    cpts.push({x:ns[0].x0+3, y:ns[0].y, k});
+    P.push({x:ns[0].x0+3, y:ns[0].y, k});
     ns.forEach((n,i)=>{
       const nx=ns[i+1];
-      if(!nx){ cpts.push({x:n.x1-3, y:n.y, k}); return; }
+      if(!nx){ P.push({x:n.x1-3, y:n.y, k}); return; }
       const a=Math.min(tw(i),tw(i+1)), x0=n.x1-a;
-      cpts.push({x:x0, y:n.y, k});
+      P.push({x:x0, y:n.y, k});
       // courbe de Bézier (x0,y) (x1,y) (x1,ny) (x1+a,ny)
       for(let s=1;s<=16;s++){ const t=s/16, u=1-t;
-        cpts.push({x:u*u*u*x0+3*u*u*t*n.x1+3*u*t*t*n.x1+t*t*t*(n.x1+a), y:(u*u*u+3*u*u*t)*n.y+(3*u*t*t+t*t*t)*nx.y, k}); }
+        P.push({x:u*u*u*x0+3*u*u*t*n.x1+3*u*t*t*n.x1+t*t*t*(n.x1+a), y:(u*u*u+3*u*u*t)*n.y+(3*u*t*t+t*t*t)*nx.y, k}); }
     });
   });
-  svg._pts=cpts;
+  svg._pts=cpts.length? cpts : cpts2; svg._pts2=cpts.length && cpts2.length? cpts2 : null;
   // un segment invisible par note (même indices que les événements), pour le coloriage du déchiffrage :
   // la transition arrondie qui vient de la note précédente + le palier de la note, donc le trait se remplit sans trou
   const segs=evs.map(()=>null);
