@@ -1382,7 +1382,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
 :root.th-neon:not(#_) .lick-meta{background:none; color:#9592BC; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.26em; font-size:11px; padding:0}
 /* cadre de la courbe : nuit en léger dégradé (plus clair et violet vers le bas), quelques étoiles */
 :root.th-neon:not(#_) #view-play .sheet, :root.th-neon:not(#_) #editor-sec .sheet{border:1px solid rgba(255,255,255,.06); border-radius:24px;
-  background:var(--stars), radial-gradient(80% 70% at 50% 120%, rgba(74,46,140,.45), rgba(74,46,140,0) 70%), linear-gradient(180deg,#0B0A19 0%,#110F25 55%,#19142F 100%);
+  background:radial-gradient(80% 70% at 50% 120%, rgba(74,46,140,.45), rgba(74,46,140,0) 70%), linear-gradient(180deg,#0B0A19 0%,#110F25 55%,#19142F 100%);   /* v348 : plus d'étoiles dans le cadre (un point clair tombait sur la courbe) */
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 30px 60px -24px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.4)}
 :root.th-neon:not(#_) .score-msg{color:#9592BC}
 /* courbe : pas encore jouée = trait fin et sombre ; partie jouée = trait vif + cœur blanc + halo (svg._neon) */
@@ -1675,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 347</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 348</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
