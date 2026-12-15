@@ -698,6 +698,22 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 :root.th-arcade:not(#_):not(#__):not(#___) .metro-pop{border-radius:0}
 /* v341 (demande de l'utilisateur) : texte « Touches noires » retiré ; le bouton ♭ / ♯ a un bord plus clair pour mieux se voir */
 :root:not(#_):not(#__):not(#___) #editor-sec .seg[aria-label="Altérations"]{border:1.5px solid rgba(255,255,255,.34); margin-left:6px; align-self:center}
+/* v343 : page des 2 cartes (1 portée / 2 portées) entre le crayon et l'éditeur ; choix de la main (clé de sol / clé de fa) */
+.ed-choose{position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; padding:20px; background:var(--bg); background-image:var(--stars, none), var(--night, none)}
+html.choose-open, html.choose-open body{overflow:hidden}
+#choose-close{position:absolute; top:calc(14px + env(safe-area-inset-top, 0px)); right:16px; width:44px; height:44px; padding:0; border-radius:50%; justify-content:center}
+#choose-close svg{width:20px; height:20px}
+.choose-cards{display:grid; grid-template-columns:1fr 1fr; gap:18px; width:min(640px,100%)}
+.choose-card{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:18px 12px 16px; min-height:min(46vh,260px); border-radius:20px; border:1.5px solid rgba(255,255,255,.18); background:var(--surface); color:var(--ink); cursor:pointer; transition:transform .15s, border-color .15s, box-shadow .15s}
+.choose-card:hover, .choose-card:focus-visible{transform:translateY(-3px); border-color:var(--green); box-shadow:0 0 22px rgba(92,242,255,.25)}
+.choose-pic{width:86%; max-width:260px; display:block}
+.choose-pic svg{width:100%; height:auto; display:block}
+.choose-name{font-family:var(--font-display); font-weight:700; font-size:18px}
+:root.th-arcade:not(#_):not(#__):not(#___) .choose-card{border-radius:0; border:2px solid #FF3FC0; background:#1A0B2E; box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+:root.th-arcade:not(#_):not(#__):not(#___) .ed-choose{background:var(--pix-stars), var(--pix-night)}
+#ed-hands button{padding:3px 10px} #ed-hands svg{width:16px; height:22px; display:block}
+:root:not(#_):not(#__):not(#___) #editor-sec #ed-hands{border:1.5px solid rgba(255,255,255,.34); align-self:center}
+#ed-score .hand-mark{fill:#5CF2FF; opacity:.8}
 /* v342 : liaison = symbole ; silence et liaison avec le même contour clair que ♭ / ♯ */
 #ed-tie{padding:2px 12px 2px 10px}
 #ed-tie svg{width:30px; height:21px; display:block}
@@ -1659,7 +1675,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 342</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 343</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1676,7 +1692,14 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
       <div id="pg-nums" hidden></div>
     </section>
 
-    <section class="group" id="editor-sec">
+    <!-- v343 : page intermédiaire entre le crayon et l'éditeur : 1 portée ou 2 portées (piano, deux mains) -->
+    <div class="ed-choose" id="ed-choose" hidden role="dialog" aria-label="Nouveau lick : nombre de portées">
+      <button class="disp-btn" id="choose-close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <div class="choose-cards">
+        <button class="choose-card" data-staves="1"><span class="choose-pic" id="choose-pic-1"></span><span class="choose-name">1 portée</span></button>
+        <button class="choose-card" data-staves="2"><span class="choose-pic" id="choose-pic-2"></span><span class="choose-name">2 portées</span></button>
+      </div>
+    </div>    <section class="group" id="editor-sec">
       <div class="section-head">
         <div style="display:flex;align-items:center;gap:12px"><h3 id="ed-title">Créer un lick</h3></div>
         <span class="fill" id="ed-fill"></span>
@@ -1704,6 +1727,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
             <button class="toggle" id="ed-rest" aria-pressed="false">Silence</button>
             <button class="toggle" id="ed-chord" aria-pressed="false" hidden>Accord</button><!-- v342 : bouton Accord retiré (accords = touches MIDI ensemble) -->
             <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison." aria-label="Liaison"><svg viewBox="0 0 32 22" aria-hidden="true"><ellipse cx="7" cy="15" rx="4.6" ry="3.4" transform="rotate(-20 7 15)" fill="currentColor"/><ellipse cx="25" cy="15" rx="4.6" ry="3.4" transform="rotate(-20 25 15)" fill="currentColor"/><path d="M8 9.5C12 4.5 20 4.5 24 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+            <div class="seg" id="ed-hands" role="group" aria-label="Main" hidden><button id="hand-r" aria-pressed="true" title="Main droite (clé de sol)" aria-label="Main droite"></button><button id="hand-l" aria-pressed="false" title="Main gauche (clé de fa)" aria-label="Main gauche"></button></div>
             <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true" title="Touches noires en bémols">♭</button><button id="acc-s" aria-pressed="false" title="Touches noires en dièses">♯</button><button id="acc-n" aria-pressed="false" title="Bécarre devant les touches blanches (sur la note choisie, s'il y en a une)">♮</button></div>
           </div>
         </div>
@@ -1805,7 +1829,7 @@ const SEED={
 /* v326 (demande de l'utilisateur) : un lick peut faire jusqu'à 8 mesures (avant : 2). Les licks courts restent sur 2 mesures. */
 const MAX_BARS=8, MAX_E=MAX_BARS*8;   // en croches
 const notesEnd=ns=>ns.reduce((a,x)=>snap(a+x.d),0);
-const lickBars=l=>Math.max(2, Math.min(MAX_BARS, Math.ceil(notesEnd((l&&l.notes)||[])/8-1e-6)));
+const lickBars=l=>Math.max(2, Math.min(MAX_BARS, Math.ceil(Math.max(notesEnd((l&&l.notes)||[]), notesEnd((l&&Array.isArray(l.lh)&&l.lh)||[]))/8-1e-6)));   // v343 : les 2 mains
 const ED_MAX=29;   // v324 : note la plus haute de l'éditeur, en demi-tons depuis Do4 (29 = fa au-dessus de la portée en clé de sol)
 const SEED_OLD={ folders:[['licks mineur 7',null],['2-5-1 majeur',null],['2-5-1 mineur',null],['Gammes majeures','Gammes'],['Gammes mineures','Gammes']],
   licks:{'licks mineur 7':['1','2','3','4'], 'Gammes majeures':['Do','Sol','Ré','La','Mi','Si','Fa♯','Ré♭','La♭','Mi♭','Si♭','Fa'].map(x=>x+' majeur')} };
@@ -1876,7 +1900,133 @@ function events(lick,k){ let pos=0; const base=60+shiftFor(k), ns=lick.notes;
 
 /* ---------- partition ---------- */
 const VFDUR={0.5:'16',1:'8',1.5:'8',2:'q',3:'q',4:'h',6:'h',8:'w'};   // v330 : 1.5 = croche pointée
+/* ---------- v343 (demande de l'utilisateur) : licks à DEUX PORTÉES (piano, deux mains) ----------
+   lick.notes = main droite (clé de sol), lick.lh = main gauche (clé de fa), chacune avec son propre rythme.
+   Les deux voix sont alignées sur le temps (formatées ensemble), reliées par une accolade. Une voix plus courte
+   est complétée par une note fantôme invisible (VexFlow exige la même durée totale). */
+const HAND_R=[-5,29], HAND_L=[-24,7];   // étendue de l'éditeur (demi-tons depuis do4) : main droite sol3→fa6, main gauche do2→sol4
+function vfVoice(VF, k, evs, idxs, CLEF, B, KS, labels){
+  const notes=idxs.map(i=>{
+    const e=evs[i], rest=e.midi===null;
+    const keys=rest? [CLEF==='bass'?'d/3':'b/4'] : [{midi:e.midi,s:e.s,g:e.g}].concat(e.xs).sort((a,b)=>a.midi-b.midi).map(p=>spell(k,p.midi,p.s,p.g).vf);
+    const sn=new VF.StaveNote({keys, duration:(tripD(e.d)?(e.d<0.5?'16':e.d<1?'8':'q'):VFDUR[e.d]+(e.d===1.5||e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF});
+    if(e.d===1.5||e.d===3||e.d===6){ try{ VF.Dot.buildAndAttach([sn],{all:true}); }catch(_){} }
+    if(labels && labels[i]) sn.addModifier(new VF.Annotation(labels[i]).setFont('IBM Plex Sans, Arial, sans-serif',14,'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0);
+    return sn;
+  });
+  const groups=[]; let grp=[], sum=0; const tgOf=new Map();
+  idxs.forEach((i,j)=>{ const d=evs[i].d;
+    if(tripD(d)){ grp.push(notes[j]); tgOf.set(j,groups.length); sum=snap(sum+d); if(Number.isInteger(sum)){ groups.push(grp); grp=[]; sum=0; } }
+    else if(grp.length){ groups.push(grp); grp=[]; sum=0; } });
+  if(grp.length) groups.push(grp);
+  const tuplets=groups.map(g=>new VF.Tuplet(g,{num_notes:3, notes_occupied:2}));
+  const voice=new VF.Voice({num_beats:4*B,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
+  VF.Accidental.applyAccidentals([voice], KS);
+  idxs.forEach((i,j)=>{ const e=evs[i]; if(!e.nat || e.midi===null) return;
+    const sn=notes[j], ks=[{midi:e.midi}].concat(e.xs).sort((a,b)=>a.midi-b.midi), ki=ks.findIndex(p=>p.midi===e.midi);
+    if(!/^[a-g]\//.test(sn.keys[ki]||'')) return;
+    const has=(sn.getModifiersByType? sn.getModifiersByType('Accidental') : []).some(m=>m.index===ki); if(!has){ try{ sn.addModifier(new VF.Accidental('n'), ki); }catch(_){} } });
+  const beams=[]; let bcur=[], bkey=null;
+  const bflush=()=>{ if(bcur.length>=2) beams.push(new VF.Beam(bcur, true)); bcur=[]; bkey=null; };
+  idxs.forEach((i,j)=>{ const e=evs[i], tri=!!tripD(e.d);
+    const can=e.midi!==null && (tri? e.d<1 : e.d<=1.5);
+    if(!can){ bflush(); return; }
+    const key=tri? 't'+tgOf.get(j) : 'b'+Math.floor(e.pos/2+1e-9);
+    if(key!==bkey) bflush(); bkey=key; bcur.push(notes[j]); });
+  bflush();
+  const len=idxs.reduce((a,i)=>snap(a+evs[i].d),0);
+  return {notes, voice, beams, tuplets, len, idxs};
+}
+function vfPad(VF, V, len){   // complète une voix avec une note fantôme (invisible) jusqu'à la durée len (en croches)
+  const diff=snap(len-V.len); if(diff<=1e-6) return;
+  const g=new VF.GhostNote({duration:'8'}); g.ticks=new VF.Fraction(Math.round(diff*2048*6),6); g.intrinsicTicks=diff*2048;
+  V.voice.addTickables([g]);
+}
+function drawGrand(box, lick, keyId, pick, opt){
+  box.innerHTML=''; box._roll=null; const out=[];
+  if(!window.Vex||!Vex.Flow){ box.innerHTML='<div class="score-msg">La partition n\'a pas pu se charger. Vérifie ta connexion puis recharge la page.</div>'; return out; }
+  const VF=Vex.Flow, k=keyObj(keyId), eR=events(lick,k), eL=events({notes:lick.lh||[]},k), nR=eR.length;
+  const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, avail);
+  const yR=pick? 24 : 40, yL=yR+100, H=yL+122;
+  const vis=evs=>{ let n=evs.length-1; if(!pick) while(n>=0 && evs[n].midi===null) n--; return n; };
+  const lastR=vis(eR), lastL=vis(eL);
+  const endOf=(evs,n)=>n>=0? snap(evs[n].pos+evs[n].d) : 0, endC=Math.max(endOf(eR,lastR), endOf(eL,lastL));
+  const B=Math.max(2, Math.ceil(endC/8-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
+  const X0=28, TW=ROLL? Math.round(110+(W-110)*B/2) : W;
+  const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(TW,H);
+  const ctx=r.getContext(); ctx.setFillStyle('#121212'); ctx.setStrokeStyle('#121212');
+  const NOBAR=VF.Barline.type.NONE, KS=state.keySig? k.id : 'C';
+  const sR=new VF.Stave(X0,yR,TW-X0-10), sL=new VF.Stave(X0,yL,TW-X0-10);
+  sR.addClef('treble'); sL.addClef('bass'); if(KS!=='C'){ sR.addKeySignature(KS); sL.addKeySignature(KS); }
+  [sR,sL].forEach(s=>{ s.setBegBarType(NOBAR); s.setEndBarType(NOBAR); });
+  const nx=Math.max(sR.getNoteStartX(), sL.getNoteStartX()); sR.setNoteStartX(nx); sL.setNoteStartX(nx);
+  sR.setContext(ctx).draw(); sL.setContext(ctx).draw();
+  try{ new VF.StaveConnector(sR,sL).setType(VF.StaveConnector.type.BRACE).setContext(ctx).draw(); new VF.StaveConnector(sR,sL).setType(VF.StaveConnector.type.SINGLE_LEFT).setContext(ctx).draw(); }catch(_){}
+  const labels={};
+  (lick.chords||[]).forEach(c=>{ const i=eR.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
+  const iR=eR.map((e,i)=>i).filter(i=>i<=lastR), iL=eL.map((e,i)=>i).filter(i=>i<=lastL);
+  const VR=vfVoice(VF,k,eR,iR,'treble',B,KS,labels), VL=vfVoice(VF,k,eL,iL,'bass',B,KS,null);
+  const len=Math.max(VR.len, VL.len);
+  if(len>0){
+    vfPad(VF,VR,len); vfPad(VF,VL,len);
+    const fmt=new VF.Formatter({softmaxFactor:4}); fmt.joinVoices([VR.voice]); fmt.joinVoices([VL.voice]);
+    fmt.format([VR.voice, VL.voice], sR.getNoteEndX()-nx-10);
+    [[VR,sR],[VL,sL]].forEach(([V,st])=>{ V.voice.draw(ctx, st); V.beams.forEach(bm=>bm.setContext(ctx).draw()); V.tuplets.forEach(t=>t.setContext(ctx).draw()); });
+    [[VR,eR],[VL,eL]].forEach(([V,evs])=>V.idxs.forEach((i,j)=>{ if(!evs[i].tie || !V.notes[j+1]) return;
+      const ix=[...Array(1+evs[i].xs.length).keys()];
+      try{ new VF.StaveTie({first_note:V.notes[j], last_note:V.notes[j+1], first_indices:ix, last_indices:ix}).setContext(ctx).draw(); }catch(_){} }));
+  }
+  VR.idxs.forEach((i,j)=>{ out[i]={n:VR.notes[j], hand:'r', x:VR.notes[j].getAbsoluteX()}; });
+  VL.idxs.forEach((i,j)=>{ out[nR+i]={n:VL.notes[j], hand:'l', x:VL.notes[j].getAbsoluteX()}; });
+  const svg=box.querySelector('svg'), mid=Math.round((yR+80+yL+40)/2);
+  if(pick){
+    const act=pick.hand==='l'? 'l' : 'r', V=act==='l'? VL : VR, base=act==='l'? nR : 0, NS='http://www.w3.org/2000/svg';
+    // toucher l'autre portée = écrire dans l'autre main
+    const other=document.createElementNS(NS,'rect'), oy=act==='l'? 0 : mid;
+    other.setAttribute('x',0); other.setAttribute('y',oy); other.setAttribute('width',TW); other.setAttribute('height',act==='l'? mid : H-mid);
+    other.setAttribute('fill','transparent'); other.setAttribute('class','hand-r-hit'); other.style.cursor='pointer';
+    const tt=document.createElementNS(NS,'title'); tt.textContent=act==='l'? 'Écrire la main droite' : 'Écrire la main gauche'; other.appendChild(tt);
+    other.addEventListener('pointerdown',e=>{ e.preventDefault(); pick.onHand && pick.onHand(act==='l'?'r':'l'); });
+    svg.appendChild(other);
+    const end=(act==='l'? sL : sR).getNoteEndX(), y0=act==='l'? mid : 2, hh=act==='l'? H-mid-2 : mid-2;
+    V.idxs.forEach((i,j)=>{
+      const x0=V.notes[j].getAbsoluteX()-8, x1=j+1<V.notes.length? V.notes[j+1].getAbsoluteX()-8 : end;
+      const rc=document.createElementNS(NS,'rect');
+      rc.setAttribute('x',x0); rc.setAttribute('y',y0); rc.setAttribute('width',Math.max(14,x1-x0)); rc.setAttribute('height',hh);
+      rc.setAttribute('class','hit-r'+(pick.sel===i?' sel':'')); rc.setAttribute('fill','transparent'); rc.setAttribute('stroke','none'); rc.style.cursor='pointer'; rc.style.touchAction='none';
+      const ttl=document.createElementNS(NS,'title'); ttl.textContent='Sélectionner la note '+(i+1); rc.appendChild(ttl);
+      rc.addEventListener('pointerdown',e=>pick.onDown(i,e));
+      rc.addEventListener('mouseenter',()=>{ const o=out[base+i]; if(o&&o.el) o.el.classList.add('hov'); });
+      rc.addEventListener('mouseleave',()=>{ const o=out[base+i]; if(o&&o.el) o.el.classList.remove('hov'); });
+      svg.appendChild(rc);
+    });
+    // la portée où l'on écrit est un peu marquée
+    const band=document.createElementNS(NS,'rect'); band.setAttribute('x',4); band.setAttribute('y',act==='l'? yL+34 : yR+34); band.setAttribute('width',4); band.setAttribute('height',52);
+    band.setAttribute('class','hand-mark'); band.setAttribute('rx',2); svg.insertBefore(band, svg.firstChild);
+  }
+  out.forEach(o=>{ if(!o) return; try{ o.el=(o.n.getSVGElement&&o.n.getSVGElement())||o.n.getAttribute('el'); }catch(_){} });
+  if(pick&&pick.sel!=null){ const o=out[(pick.hand==='l'? nR : 0)+pick.sel]; if(o&&o.el) o.el.classList.add('on'); }
+  // taille : comme une portée simple (largeur du cadre) ; sur téléphone (cadre de hauteur fixe) on réduit aussi pour tenir en hauteur
+  let s=avail<W? avail/W : 1;
+  const lockH=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
+  if(lockH && H*s>lockH) s=lockH/H;
+  const w=Math.round(TW*s), h=Math.round(H*s);
+  svg.setAttribute('viewBox','0 0 '+TW+' '+H); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
+  if(!ROLL){ box.parentElement.classList.remove('rolling'); return out; }
+  const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
+  box.insertBefore(rl, svg); rl.appendChild(svg);
+  box.parentElement.classList.add('rolling');
+  const ex=out.map(o=>o&&o.x!=null? o.x*s : null), pts=[];
+  for(let b=0;b<B;b++){ let x=null; const ir=eR.findIndex(e=>Math.abs(e.pos-8*b)<1e-6); if(ir>=0 && ir<=lastR) x=ex[ir];
+    if(x==null){ const il=eL.findIndex(e=>Math.abs(e.pos-8*b)<1e-6); if(il>=0 && il<=lastL) x=ex[nR+il]; }
+    if(x!=null) pts.push([8*b, x]); }
+  pts.push([endC, sR.getNoteEndX()*s]);
+  const act=pick && pick.hand==='l'? 'l' : 'r';
+  box._roll={el:rl, w, vw:avail, ex, pts, s, exA: act==='l'? eL.map((e,i)=>ex[nR+i]) : eR.map((e,i)=>ex[i])};
+  return out;
+}
 function drawScore(box, lick, keyId, pick, opt){
+  if(lick && Array.isArray(lick.lh)) return drawGrand(box, lick, keyId, pick, opt);   // v343 : deux portées
   box.innerHTML=''; box._roll=null; const out=[];
   if(!window.Vex||!Vex.Flow){ box.innerHTML='<div class="score-msg">La partition n\'a pas pu se charger. Vérifie ta connexion puis recharge la page.</div>'; return out; }
   const VF=Vex.Flow, k=keyObj(keyId), evs=events(lick,k);
@@ -2076,10 +2226,13 @@ function scheduleAccomp(lick,k,t0,bars,LB){
 function startCycle(t0){
   // v326 : longueur du lick variable (2 à 8 mesures) ; en appel-réponse, ton tour dure autant que le lick
   const lick=curLick(), k=keyObj(state.key), LB=lickBars(lick), bars=state.mode==='call'?2*LB:LB;
-  const oct=state.clef==='bass'?-12:0; // en clé de fa, on entend le lick une octave plus bas, comme écrit
-  events(lick,k).forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){
+  const two=Array.isArray(lick.lh), oct=(state.clef==='bass' && !two)?-12:0; // en clé de fa, on entend le lick une octave plus bas, comme écrit (pas pour un lick à 2 portées)
+  const evR=events(lick,k);
+  evR.forEach((e,i)=>{ const t=at(t0,e.pos), d=at(t0,e.pos+e.d)-t; if(e.midi!==null){
     if(!e.cont){ const sd=(at(t0,e.end)-t)*0.95; lead(e.midi+oct,t,sd); e.xs.forEach(y=>lead(y.midi+oct,t,sd)); }   // v264 : note liée = pas rejouée
     dotPlan.push({t,t1:t+d,i}); } marks.push({t,i}); });
+  // v343 : main gauche (2e portée) jouée en même temps ; ses notes s'allument sur la portée en clé de fa (indices après la main droite)
+  if(two) events({notes:lick.lh},k).forEach((e,j)=>{ const t=at(t0,e.pos); if(e.midi!==null && !e.cont){ const sd=(at(t0,e.end)-t)*0.95; lead(e.midi,t,sd); e.xs.forEach(y=>lead(y.midi,t,sd)); } marks.push({t,i:evR.length+j}); });
   marks.push({t:t0,i:-2,status:'listen'});
   marks.push({t:at(t0,LB*8),i:-1,status:state.mode==='call'?'you':null});
   scheduleAccomp(lick,k,t0,bars,LB);
@@ -2096,7 +2249,9 @@ function startCycle(t0){
 }
 function mark(idx){
   if(state.display==='curve'){ const s=$('score').querySelector('svg'); if(s && (s._hl||s._neon)) return; }   // v257 : sur la courbe, c'est le surlignage glissant (hlFrame)
-  vfNotes.forEach((o,i)=>o&&o.el&&o.el.classList.toggle('on',i===idx)); }
+  // v343 : deux portées : chaque main garde sa note allumée (allumer une note de la main gauche n'éteint pas la droite)
+  const h=idx>=0 && vfNotes[idx]? vfNotes[idx].hand : undefined;
+  vfNotes.forEach((o,i)=>{ if(o&&o.el&&(idx<0 || o.hand===h)) o.el.classList.toggle('on',i===idx); }); }
 /* v257 : sur la courbe, le jaune GLISSE d'une note à la suivante : la fenêtre jaune passe de la note jouée à la suivante
    autour du début de la suivante (moitié avant, moitié après), avec une accélération puis une décélération (easeInOut).
    Après un silence ou en revenant au début du lick : pas de glissement, le jaune s'éteint et se rallume en douceur. */
@@ -3226,7 +3381,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- navigation ---------- */
 function go(v){
-  peekHide();
+  peekHide(); try{ edChoose(false); }catch(_){}
   if(mic && (mic.owner==='play'? v!=='play' : v!=='licks')) micStop();
   if(v!=='play'){ metroStop(); openMetro(false); }
   // en quittant Jouer, le changement automatique se met en pause (on relance avec ▶ au retour)
@@ -3490,7 +3645,8 @@ async function deleteFolder(f){   // supprime aussi les sous-dossiers et leurs l
   if(config.active) config.active=config.active.filter(i=>!ids.includes(i));
   saveConfig();
 }
-function cleanLick(l){ return {name:l.name, folder:l.folder||null, tip:l.tip||'', key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null,notes:l.notes.map((x,i,a)=>{ const o={s:x.s,d:x.d,g:x.g||null}; if(x.n && x.s!==null) o.n=1; const xs=xOf(x).map(y=>({s:y.s,g:y.g||null})); if(xs.length) o.x=xs; if(tieOK(a,i)) o.t=1; return o; }), chords:(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q})), updatedAt:Date.now()}; }
+function cleanLick(l){ const o=cleanLick0(l); if(Array.isArray(l.lh)) o.lh=cleanLick0({...l, notes:l.lh}).notes; return o; }   // v343 : main gauche (2e portée)
+function cleanLick0(l){ return {name:l.name, folder:l.folder||null, tip:l.tip||'', key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null,notes:l.notes.map((x,i,a)=>{ const o={s:x.s,d:x.d,g:x.g||null}; if(x.n && x.s!==null) o.n=1; const xs=xOf(x).map(y=>({s:y.s,g:y.g||null})); if(xs.length) o.x=xs; if(tieOK(a,i)) o.t=1; return o; }), chords:(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q})), updatedAt:Date.now()}; }
 async function saveLick(id, l){
   if(l.key===undefined && id){ const old=byId(id); if(old&&old.key) l={...l, key:old.key}; }   // l'éditeur garde la tonalité du lick
   const body=cleanLick(l);
@@ -3562,7 +3718,7 @@ async function initStore(){
   let gotLicks=false;
   const slow=setTimeout(()=>{ if(!gotLicks) setSync('Tes licks ne sont pas encore joignables. Les licks fournis restent disponibles.'); },10000);
   db.collection('licks').onSnapshot(snap=>{
-    custom=snap.docs.map(d=>{ const x=d.data()||{}; return {id:'c:'+d.id, name:x.name||'Sans nom', folder:x.folder||null, tip:x.tip||'', key:x.key||null, notes:Array.isArray(x.notes)?x.notes:[], chords:Array.isArray(x.chords)?x.chords:[], updatedAt:x.updatedAt||0}; })
+    custom=snap.docs.map(d=>{ const x=d.data()||{}; return {id:'c:'+d.id, name:x.name||'Sans nom', folder:x.folder||null, tip:x.tip||'', key:x.key||null, notes:Array.isArray(x.notes)?x.notes:[], chords:Array.isArray(x.chords)?x.chords:[], updatedAt:x.updatedAt||0, ...(Array.isArray(x.lh)? {lh:x.lh} : {})}; })
       .filter(l=>l.notes.length).sort((a,b)=>a.updatedAt-b.updatedAt);
     if(!snap.metadata.fromCache){ gotLicks=true; clearTimeout(slow); setSync('Synchronisé : tes licks sont enregistrés dans l\'application'); }
     refreshAll();
@@ -3674,10 +3830,29 @@ function lickNameInput(l){
 }
 let writeRoot=false;   // éditeur ouvert depuis l'accueil (lick rangé dans « Non classés »)
 let edClosed=true;     // éditeur fermé par défaut dans un dossier : le crayon (ou « Modifier ») l'ouvre
+/* v343 (demande de l'utilisateur) : le crayon ouvre d'abord une page avec 2 cartes (1 portée / 2 portées), puis l'éditeur */
+function edChoose(on){
+  const c=$('ed-choose'); if(c.hidden===!on) return;
+  c.hidden=!on; document.documentElement.classList.toggle('choose-open', on);
+  if(on && c.animate){ try{ c.animate([{opacity:0, transform:'scale(.96)'},{opacity:1, transform:'none'}],{duration:220, easing:'cubic-bezier(.2,.8,.2,1)'}); }catch(_){} }
+}
 function goWrite(){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
+  peekHide(); edChoose(true);
+}
+document.querySelectorAll('.choose-card').forEach(b=>b.onclick=()=>{ edChoose(false); openWrite(b.dataset.staves==='2'); });
+$('choose-close').onclick=()=>edChoose(false);
+(function choosePics(){   // dessins des 2 cartes : une portée (clé de sol) / deux portées (sol + fa, accolade)
+  const clef=(type,x,y,w,h)=>{ const s=clefIcon(type); return s? s.replace('<svg ','<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" ') : ''; };
+  const lines=(y)=>[0,1,2,3,4].map(i=>'<path d="M22 '+(y+i*7)+'H150" stroke="currentColor" stroke-width="1.3" opacity=".75"/>').join('');
+  $('choose-pic-1').innerHTML='<svg viewBox="0 0 160 90" aria-hidden="true">'+lines(31)+clef('treble',14,20,44,46)+'<ellipse cx="80" cy="52" rx="6" ry="4.4" transform="rotate(-20 80 52)" fill="currentColor"/><path d="M85.5 51V27" stroke="currentColor" stroke-width="1.6"/><ellipse cx="112" cy="45" rx="6" ry="4.4" transform="rotate(-20 112 45)" fill="currentColor"/><path d="M117.5 44V20" stroke="currentColor" stroke-width="1.6"/></svg>';
+  $('choose-pic-2').innerHTML='<svg viewBox="0 0 160 100" aria-hidden="true">'+lines(14)+lines(62)+'<path d="M22 14V90" stroke="currentColor" stroke-width="1.6"/><path d="M17 14C11 22 18 44 10 52C18 60 11 82 17 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'+clef('treble',18,2,40,42)+clef('bass',24,60,26,26)+'<ellipse cx="86" cy="35" rx="6" ry="4.4" transform="rotate(-20 86 35)" fill="currentColor"/><path d="M91.5 34V10" stroke="currentColor" stroke-width="1.6"/><ellipse cx="86" cy="76" rx="6" ry="4.4" transform="rotate(-20 86 76)" fill="currentColor"/><path d="M80.5 77V97" stroke="currentColor" stroke-width="1.6"/><ellipse cx="120" cy="28" rx="6" ry="4.4" transform="rotate(-20 120 28)" fill="currentColor"/><path d="M125.5 27V3" stroke="currentColor" stroke-width="1.6"/><ellipse cx="120" cy="69" rx="6" ry="4.4" transform="rotate(-20 120 69)" fill="currentColor"/><path d="M114.5 70V90" stroke="currentColor" stroke-width="1.6"/></svg>';
+  const hr=clefIcon('treble'), hl=clefIcon('bass'); if(hr) $('hand-r').innerHTML=hr; else $('hand-r').textContent='𝄞'; if(hl) $('hand-l').innerHTML=hl; else $('hand-l').textContent='𝄢';
+})();
+$('hand-r').onclick=()=>setHand('r'); $('hand-l').onclick=()=>setHand('l');
+function openWrite(two){
   if(state.folder==null) writeRoot=true; edClosed=false;
-  resetEditor(); renderList();
+  resetEditor(); if(two){ ed_.two=true; ed_.hand='r'; ed_.other=[]; buildKb(); renderEditor(); } renderList();
   // l'éditeur arrive en glissant (de bas en haut, avec un fondu)
   edEnter();
   if(!TOUCH) $('editor-sec').scrollIntoView({behavior:'smooth',block:'start'});
@@ -4303,21 +4478,7 @@ function buildEditor(){
     r.onchange=q.onchange=renderEdScore;
     s.append(r,q); cs.appendChild(s);
   });
-  // clavier G3 → F6 (demi-tons -5 à ED_MAX depuis Do4) ; v324 : jusqu'au fa au-dessus de la portée (avant : do6)
-  const kb=$('ed-kb'); const whites=[]; for(let s=-5;s<=ED_MAX;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
-  const w=100/whites.length, bw=w*0.62;
-  for(let s=-5;s<=ED_MAX;s++){
-    const el=document.createElement('div'); const pc=mod(s,12);
-    const isW=[0,2,4,5,7,9,11].includes(pc);
-    if(isW){ const i=whites.indexOf(s); el.className='wk'+(pc===0?' c':''); el.style.left=(i*w)+'%'; el.style.width=w+'%'; el.textContent=pc===0?'Do'+(Math.floor(s/12)+4):''; }
-    else { const i=whites.indexOf(s-1); el.className='bk'; el.style.left=((i+1)*w-bw/2)+'%'; el.style.width=bw+'%'; }
-    el.setAttribute('role','button'); el.setAttribute('aria-label','Ajouter la note '+ROOTS[pc]+(Math.floor(s/12)+4));
-    el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'),150);
-      if(rec){ ensureAudio(); lead(60+s, ac.currentTime+0.005, 0.5, master); recOn(60+s, e.timeStamp||performance.now()); return; }   // v325 : enregistrement en temps réel
-      addNote(s); });
-    ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,e=>{ if(rec) recOff(60+s, e.timeStamp||performance.now()); }));
-    kb.appendChild(el);
-  }
+  buildKb();   // v343 : clavier de l'écran (étendue selon la main, voir buildKb)
   $('ed-rest').onclick=()=>{
     if(ed_.sel!=null){ const x=ed_.notes[ed_.sel]; x.s=null; x.g=null; edMsg(''); renderEditor(); return; }
     ed_.rest=!ed_.rest; edMsg(''); renderEditor(); };   // v341 : mode silences (les durées deviennent des silences)
@@ -4350,7 +4511,7 @@ function buildEditor(){
     else if(e.key==='ArrowLeft'){ e.preventDefault(); ed_.sel=Math.max(0,ed_.sel-1); renderEditor(); }
     else if(e.key==='ArrowRight'){ e.preventDefault(); ed_.sel=Math.min(ed_.notes.length-1,ed_.sel+1); renderEditor(); }
     else if((e.key==='ArrowUp'||e.key==='ArrowDown') && x.s!==null){
-      e.preventDefault(); const s=Math.max(-5,Math.min(ED_MAX,x.s+(e.key==='ArrowUp'?1:-1))); setPitch(s); }
+      e.preventDefault(); const s=Math.max(edLo(),Math.min(edHi(),x.s+(e.key==='ArrowUp'?1:-1))); setPitch(s); }
   });
   $('ed-listen').onclick=listenEditor;
   $('ed-save').onclick=saveEditor;
@@ -4358,7 +4519,25 @@ function buildEditor(){
 }
 const WHITE_PC=[0,2,4,5,7,9,11];
 const accBS=()=>ed_.acc==='n'? (ed_.accBS||'b') : ed_.acc;   // v342 : en mode ♮, les touches noires gardent le dernier choix ♭ / ♯
-function gFor(s){ if(s===null) return null; const g=(accBS()==='s'?DEG_SHARP:DEG_FLAT)[mod(s,12)]; return g===DEGDEF[mod(s,12)]?null:g; }
+/* v343 : clavier de l'écran : main droite sol3 → fa6, main gauche (2 portées) do2 → sol4 ; reconstruit quand on change de main */
+const kbLo=()=>$('ed-kb')._lo ?? -5;
+function buildKb(){
+  const kb=$('ed-kb'), lo=edLo(), hi=edHi(); kb.innerHTML=''; kb._lo=lo;
+  const whites=[]; for(let s=lo;s<=hi;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
+  const w=100/whites.length, bw=w*0.62;
+  for(let s=lo;s<=hi;s++){
+    const el=document.createElement('div'); const pc=mod(s,12);
+    const isW=[0,2,4,5,7,9,11].includes(pc);
+    if(isW){ const i=whites.indexOf(s); el.className='wk'+(pc===0?' c':''); el.style.left=(i*w)+'%'; el.style.width=w+'%'; el.textContent=pc===0?'Do'+(Math.floor(s/12)+4):''; }
+    else { const i=whites.indexOf(s-1); el.className='bk'; el.style.left=((i+1)*w-bw/2)+'%'; el.style.width=bw+'%'; }
+    el.setAttribute('role','button'); el.setAttribute('aria-label','Ajouter la note '+ROOTS[pc]+(Math.floor(s/12)+4));
+    el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'),150);
+      if(rec){ ensureAudio(); lead(60+s, ac.currentTime+0.005, 0.5, master); recOn(60+s, e.timeStamp||performance.now()); return; }   // v325 : enregistrement en temps réel
+      addNote(s); });
+    ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,e=>{ if(rec) recOff(60+s, e.timeStamp||performance.now()); }));
+    kb.appendChild(el);
+  }
+}function gFor(s){ if(s===null) return null; const g=(accBS()==='s'?DEG_SHARP:DEG_FLAT)[mod(s,12)]; return g===DEGDEF[mod(s,12)]?null:g; }
 function checkBars(notes){
   let pos=0;
   for(const x of notes){ if(snap(pos%8+x.d)>8) return 'Cette durée ferait déborder une note sur la barre de mesure.'; pos=snap(pos+x.d); if(pos>MAX_E) return 'Le lick dépasserait les '+MAX_BARS+' mesures. Raccourcis ou supprime une note après celle-ci.'; }
@@ -4511,13 +4690,13 @@ function onMidi(e){
   if(state.view!=='licks'||$('editor-sec').hidden){ ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); return; }
   const s=note-60;
   if(rec){ ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); recOn(note, e.timeStamp||performance.now());
-    const k=$('ed-kb').children[s+5]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),150); } return; }
-  if(s<-5||s>ED_MAX){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le fa au-dessus de la portée.'); return; }
+    const k=$('ed-kb').children[s-kbLo()]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),150); } return; }
+  if(s<edLo()||s>edHi()){ edMsg(ed_.two && ed_.hand==='l'? 'Note hors de la main gauche : joue entre le do2 et le sol au-dessus du do central.' : 'Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le fa au-dessus de la portée.'); return; }
   // touches jouées ensemble : elles forment un accord sur la note qu'on vient d'écrire
   const ci=chordTarget();
   if(together && !ed_.chord && ci>=0){ chordToggle(ci, s, true, true); ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master); }
   else addNote(s);
-  const k=$('ed-kb').children[s+5]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),150); }
+  const k=$('ed-kb').children[s-kbLo()]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),150); }
 }
 $('midi-btn').onclick=async()=>{
   ensureAudio();
@@ -4584,7 +4763,7 @@ function recTick(){
 function recOn(m, ms){
   const p=recPos(ms);
   if(p<-0.5) return;   // pendant le décompte : on n'écrit rien
-  if(m-60<-5||m-60>ED_MAX){ edMsg('Note hors de la portée de l\'éditeur : joue entre le sol sous le do central et le fa au-dessus de la portée.'); return; }
+  if(m-60<edLo()||m-60>edHi()){ edMsg('Note hors de l\'étendue de cette main.'); return; }
   const old=rec.held.get(m); if(old && old.off==null) old.off=p;
   const e={m, on:p, off:null}; rec.ev.push(e); rec.held.set(m,e); recShow();
 }
@@ -4922,9 +5101,9 @@ function micLoop(){
 }
 function micCommit(m){
   if($('editor-sec').hidden) return;
-  let s=m-60+micOct; while(s<-5) s+=12; while(s>ED_MAX) s-=12;
+  let s=m-60+micOct; while(s<edLo()) s+=12; while(s>edHi()) s-=12;
   addNote(s, true);
-  const k=$('ed-kb').children[s+5]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),200); }
+  const k=$('ed-kb').children[s-kbLo()]; if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),200); }
 }
 
 /* ---------- vérification au micro (page Jouer) : on suit les notes du lick dans l'ordre ----------
@@ -5711,23 +5890,26 @@ $('export-btn').onclick=async()=>{
 };
 $('import-btn').onclick=()=>{ if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; } $('import-file').click(); };
 function cleanImported(l){
-  if(!l||typeof l!=='object'||!Array.isArray(l.notes)||!l.notes.length||l.notes.length>64) return null;
+  if(!l||typeof l!=='object'||!Array.isArray(l.notes)||!l.notes.length||l.notes.length>256) return null;
   const notes=[];
   for(const x of l.notes){
     let d=x&&x.d; if(typeof d==='number'){ if(Math.abs(d-1/3)<1e-3) d=1/3; else if(Math.abs(d-2/3)<1e-3) d=2/3; else if(Math.abs(d-4/3)<1e-3) d=4/3; }
-    if(!x||![0.5,1,2,3,4,6,8,1/3,2/3,4/3].includes(d)) return null;
-    const s=x.s===null?null:(Number.isInteger(x.s)&&x.s>=-12&&x.s<=36?x.s:undefined); if(s===undefined) return null;
+    if(!x||![0.5,1,1.5,2,3,4,6,8,1/3,2/3,4/3].includes(d)) return null;   // v343 : + croche pointée
+    const s=x.s===null?null:(Number.isInteger(x.s)&&x.s>=-24&&x.s<=36?x.s:undefined); if(s===undefined) return null;   // v343 : jusqu'au do2 (main gauche)
     const g=Number.isInteger(x.g)&&x.g>=1&&x.g<=7?x.g:null;
     const o={s,d,g}, xs=xOf({s,x:Array.isArray(x.x)?x.x.filter(y=>y&&Number.isInteger(y.s)&&y.s>=-12&&y.s<=36).slice(0,7):null})
       .map(y=>({s:y.s, g:Number.isInteger(y.g)&&y.g>=1&&y.g<=7?y.g:null}));
     if(xs.length) o.x=xs;
     if(x.t) o.t=1;
+    if(x.n && s!==null) o.n=1;   // v342 : bécarre
     notes.push(o);
   }
   notes.forEach((x,i)=>{ if(x.t && !tieOK(notes,i)) delete x.t; });
   if(checkBars(notes)) return null;
-  const chords=(Array.isArray(l.chords)?l.chords:[]).filter(c=>c&&[0,4,8,12].includes(c.p)&&Number.isInteger(c.r)&&c.r>=0&&c.r<12&&QUAL[c.q]).slice(0,4).map(c=>({p:c.p,r:c.r,q:c.q}));
-  return {name:String(l.name||'Lick importé').slice(0,60), tip:String(l.tip||'').slice(0,300), notes /* v319 : pas de silences ajoutés (comme l'enregistrement depuis v309) */, chords, folder:l.folder, key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null};
+  const chords=(Array.isArray(l.chords)?l.chords:[]).filter(c=>c&&Number.isInteger(c.p)&&c.p>=0&&c.p<MAX_E&&c.p%4===0&&Number.isInteger(c.r)&&c.r>=0&&c.r<12&&QUAL[c.q]).slice(0,NSLOT).map(c=>({p:c.p,r:c.r,q:c.q}));   // v343 : 8 mesures
+  const out={name:String(l.name||'Lick importé').slice(0,60), tip:String(l.tip||'').slice(0,300), notes /* v319 : pas de silences ajoutés (comme l'enregistrement depuis v309) */, chords, folder:l.folder, key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null};
+  if(Array.isArray(l.lh)){ const L=l.lh.length? cleanImported({notes:l.lh}) : {notes:[]}; if(L) out.lh=L.notes; }   // v343 : main gauche
+  return out;
 }
 $('import-file').onchange=async e=>{
   const file=e.target.files&&e.target.files[0]; e.target.value=''; if(!file) return;
@@ -5778,21 +5960,31 @@ function edChords(){
   for(let i=0;i<edSlots();i++){ const r=$('ch-r-'+i).value; if(r!=='') out.push({p:i*4, r:+r, q:$('ch-q-'+i).value}); }
   return out;
 }
-function edLick(){ return {name:$('ed-name').value.trim()||'Nouveau lick', folder:ed_.folder||state.folder, tip:$('ed-tip').value.trim(), notes:ed_.notes.slice(), chords:edChords()}; }
+/* v343 : deux portées : ed_.notes = la main en cours d'écriture, ed_.other = l'autre main */
+const edRH=()=>ed_.two && ed_.hand==='l'? ed_.other : ed_.notes;
+const edLH=()=>!ed_.two? [] : ed_.hand==='l'? ed_.notes : ed_.other;
+const edLo=()=>ed_.two && ed_.hand==='l'? HAND_L[0] : HAND_R[0];
+const edHi=()=>ed_.two && ed_.hand==='l'? HAND_L[1] : HAND_R[1];
+function setHand(h){
+  if(!ed_.two || h===ed_.hand) return;
+  const a=ed_.notes; ed_.notes=ed_.other; ed_.other=a; ed_.hand=h; ed_.sel=null; edMsg(''); buildKb(); renderEditor();
+}
+function edLick(){ const l={name:$('ed-name').value.trim()||'Nouveau lick', folder:ed_.folder||state.folder, tip:$('ed-tip').value.trim(), notes:edRH().slice(), chords:edChords()};
+  if(ed_.two) l.lh=edLH().slice(); return l; }
 function renderEdScore(){
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
   const box=$('ed-score'), wrap=box.parentElement, sl=wrap.scrollLeft;
-  drawScore(box, edLick(), 'C', {sel:ed_.sel, onDown:startDrag});
+  drawScore(box, edLick(), 'C', {sel:ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand});
   // v326 : portée longue : on voit la fin pendant qu'on écrit, la note choisie quand on en sélectionne une ; sinon on ne bouge pas
   const R=box._roll; if(!R){ wrap.scrollLeft=0; return; }
-  const vw=wrap.clientWidth, x=ed_.sel!=null? R.ex[ed_.sel] : null;
+  const vw=wrap.clientWidth, x=ed_.sel!=null? (R.exA||R.ex)[ed_.sel] : null;
   if(drag && drag.pan) wrap.scrollLeft=sl;
   else if(ed_.sel==null) wrap.scrollLeft=R.w;
   else if(x!=null && (x<sl+30 || x>sl+vw-40)) wrap.scrollLeft=Math.max(0, x-vw*0.4);
   else wrap.scrollLeft=sl;
 }
 /* glisser une note vers le haut ou le bas : elle suit les lignes et interlignes de la portée */
-const WHITE=[-5,-3,-1,0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28,29];
+const WHITE=[]; for(let s=HAND_L[0]; s<=HAND_R[1]; s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) WHITE.push(s);   // v343 : du do2 au fa6 (glisser une note)
 let drag=null;
 function startDrag(i,e){
   e.preventDefault();
@@ -5817,7 +6009,7 @@ document.addEventListener('pointermove',e=>{
   drag.steps=steps;
   const x=ed_.notes[drag.i];
   if(steps===0){ x.s=drag.s0; x.g=drag.g0; }
-  else { x.s=WHITE[Math.max(0,Math.min(WHITE.length-1,drag.idx0+steps))]; x.g=null; }
+  else { const s2=WHITE[Math.max(0,Math.min(WHITE.length-1,drag.idx0+steps))]; if(s2<edLo()||s2>edHi()) return; x.s=s2; x.g=null; }   // v343 : reste dans l'étendue de la main
   ensureAudio(); lead(60+x.s, ac.currentTime+0.01, 0.25, master);
   renderEditor();
 });
@@ -5841,6 +6033,7 @@ function renderEditor(){
   ed_.notes.forEach((x,i)=>{ if(x.t && !tieOK(ed_.notes,i)) delete x.t; });
   { const i=tieTarget(); $('ed-tie').setAttribute('aria-pressed', i>=0 && tieOK(ed_.notes,i)); }
   $('acc-b').setAttribute('aria-pressed',ed_.acc==='b'); $('acc-s').setAttribute('aria-pressed',ed_.acc==='s'); $('acc-n').setAttribute('aria-pressed',ed_.acc==='n');
+  $('ed-hands').hidden=!ed_.two; $('hand-r').setAttribute('aria-pressed', !ed_.two || ed_.hand==='r'); $('hand-l').setAttribute('aria-pressed', !!ed_.two && ed_.hand==='l');   // v343
   // v326 : jusqu'à 8 mesures : on montre la mesure en cours d'écriture et son remplissage
   const pos=edPos(), full=pos>=MAX_E-1e-6, cb=full? MAX_BARS-1 : Math.floor(pos/8+1e-6), inb=full? 8 : snap(pos-cb*8);
   $('ed-fill').textContent=full? MAX_BARS+' mesures : lick plein' : 'Mesure '+(cb+1)+' : '+fmtE(inb)+'/8 croches · '+Math.max(2,Math.ceil(pos/8-1e-6))+' mesures (max '+MAX_BARS+')';
@@ -5880,12 +6073,13 @@ function listenEditor(){
   if(!ed_.notes.length){ edMsg('Ajoute au moins une note pour écouter.'); return; }
   stop(); const p=audioReady(); if(p){ p.then(listenEditor); return; }
   const t0=ac.currentTime+0.1, k=KEYS[0];
-  if(mic) mic.muteUntil=performance.now()+(at(t0,lickBars({notes:ed_.notes})*8)-t0+0.8)*1000; // le micro n'écoute pas le piano
-  events({notes:ed_.notes},k).forEach(e=>{ if(e.midi!==null && !e.cont){ const t=at(t0,e.pos), d=(at(t0,e.end)-t)*0.95; lead(e.midi,t,d); e.xs.forEach(y=>lead(y.midi,t,d)); } });
+  const L0=edLick();
+  if(mic) mic.muteUntil=performance.now()+(at(t0,lickBars(L0)*8)-t0+0.8)*1000; // le micro n'écoute pas le piano
+  [L0.notes].concat(L0.lh? [L0.lh] : []).forEach(ns=>events({notes:ns},k).forEach(e=>{ if(e.midi!==null && !e.cont){ const t=at(t0,e.pos), d=(at(t0,e.end)-t)*0.95; lead(e.midi,t,d); e.xs.forEach(y=>lead(y.midi,t,d)); } }));   // v343 : les 2 mains
 }
 async function saveEditor(){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
-  if(!ed_.notes.some(x=>x.s!==null)){ edMsg('Ajoute au moins une note avant d\'enregistrer.'); return; }
+  if(!edRH().concat(edLH()).some(x=>x.s!==null)){ edMsg('Ajoute au moins une note avant d\'enregistrer.'); return; }
   if(!$('ed-name').value.trim()){ edMsg('Donne un nom à ton lick.'); $('ed-name').focus(); return; }
   const l=edLick();   // v309 (demande de l'utilisateur) : plus de silences ajoutés pour compléter la portée
   $('ed-save').disabled=true;
@@ -5901,13 +6095,16 @@ async function saveEditor(){
 }
 function loadEditor(l){
   if(edClosed){ edClosed=false; renderList(); edEnter(); }
-  ed_={id:l.id, folder:l.folder, notes:l.notes.map(x=>({...x})), dur:1, rest:false, acc:'b'};
+  const two=Array.isArray(l.lh);   // v343 : lick à deux portées : on commence par la main droite
+  ed_={id:l.id, folder:l.folder, notes:l.notes.map(x=>({...x})), dur:1, rest:false, acc:'b', two, hand:'r', other:two? l.lh.map(x=>({...x})) : []};
+  edChoose(false); buildKb();
   $('ed-name').value=l.name; $('ed-tip').value=l.tip||'';
   for(let i=0;i<NSLOT;i++){ const c=(l.chords||[]).find(x=>x.p===i*4); $('ch-r-'+i).value=c?String(c.r):''; $('ch-q-'+i).value=c?c.q:'maj7'; }
   edMsg(''); renderEditor(); $('editor-sec').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function resetEditor(){
-  ed_={id:null, notes:[], dur:1, rest:false, acc:'b'}; $('ed-name').value=''; $('ed-tip').value='';
+  ed_={id:null, notes:[], dur:1, rest:false, acc:'b', two:false, hand:'r', other:[]}; $('ed-name').value=''; $('ed-tip').value='';
+  if($('ed-kb')._lo!==HAND_R[0]) buildKb();
   for(let i=0;i<NSLOT;i++){ $('ch-r-'+i).value=''; $('ch-q-'+i).value='maj7'; }
   edMsg(''); renderEditor();
 }
