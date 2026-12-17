@@ -1822,7 +1822,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 396</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 397</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1874,7 +1874,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           <div class="chips" id="ed-opts">
             <button class="toggle" id="ed-rest" aria-pressed="false">Silence</button>
             <button class="toggle" id="ed-chord" aria-pressed="false" hidden>Accord</button><!-- v342 : bouton Accord retiré (accords = touches MIDI ensemble) -->
-            <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison." aria-label="Liaison"><svg viewBox="0 0 32 22" aria-hidden="true"><ellipse cx="7" cy="15" rx="4.6" ry="3.4" transform="rotate(-20 7 15)" fill="currentColor"/><ellipse cx="25" cy="15" rx="4.6" ry="3.4" transform="rotate(-20 25 15)" fill="currentColor"/><path d="M8 9.5C12 4.5 20 4.5 24 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+            <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison." aria-label="Liaison"><svg viewBox="0 0 32 22" aria-hidden="true"><!-- v397 : seulement la liaison (sans les notes) --><path d="M4 14C10 5 22 5 28 14C22 9 10 9 4 14Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
             <div class="seg" id="ed-hands" role="group" aria-label="Main" hidden><button id="hand-r" aria-pressed="true" title="Main droite (clé de sol)" aria-label="Main droite"></button><button id="hand-l" aria-pressed="false" title="Main gauche (clé de fa)" aria-label="Main gauche"></button></div>
             <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true" title="Touches noires en bémols">♭</button><button id="acc-s" aria-pressed="false" title="Touches noires en dièses">♯</button><button id="acc-n" aria-pressed="false" title="Bécarre devant les touches blanches (sur la note choisie, s'il y en a une)">♮</button></div>
           </div>
@@ -4936,7 +4936,9 @@ function kSweep(el, on){
 function segPill(seg){
   if(!seg || !seg.classList) return;
   let p=seg.querySelector(':scope>.seg-pill');
-  if(!p){ p=document.createElement('i'); p.className='seg-pill'; p.setAttribute('aria-hidden','true'); seg.prepend(p); seg.classList.add('has-pill'); }
+  if(!p){ p=document.createElement('i'); p.className='seg-pill'; p.setAttribute('aria-hidden','true'); seg.prepend(p); seg.classList.add('has-pill');
+    // v397 : l'éditeur peut être encore caché au 1er calcul (taille 0) → on recalcule dès que le sélecteur prend sa taille
+    if(window.ResizeObserver) new ResizeObserver(()=>{ if(seg.offsetWidth){ const q=seg.querySelector(':scope>.seg-pill'); if(q && q.style.opacity==='0') delete q.dataset.on; segPill(seg); } }).observe(seg); }
   const b=seg.querySelector(':scope>button[aria-pressed="true"]');
   if(!b || !b.offsetWidth){ p.style.opacity='0'; return; }
   const first=!p.dataset.on; p.dataset.on='1';
