@@ -1713,7 +1713,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 370</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 371</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3893,7 +3893,7 @@ function selActions(f, acts){
   const sel=selLicks(f.id);
   if(!sel.length){ pendingSelDel=false; return acts; }
   if(sel.length===1){ const l=sel[0];
-    acts.appendChild(iconBtn(ICO_NAME,'Renommer « '+l.name+' »',()=>{ renamingLick=l.id; pendingSelDel=false; renderList(); })); }
+    const rb=iconBtn(ICO_NAME,'Renommer « '+l.name+' »',()=>{ renamingLick=l.id; pendingSelDel=false; renderList(); }); rb.dataset.sa='ren'; acts.appendChild(rb); }
   const txt=sel.length===1? 'Supprimer ce lick ?' : 'Supprimer '+sel.length+' licks ?';
   const del=iconBtn(ICO_TRASH, pendingSelDel? txt : (sel.length===1?'Supprimer le lick coché':'Supprimer les '+sel.length+' licks cochés'), null, 'danger');
   if(pendingSelDel){ del.classList.add('confirm'); del.insertAdjacentText('beforeend', txt); }
@@ -3905,12 +3905,25 @@ function selActions(f, acts){
       toast(ids.length===1?'Lick supprimé':ids.length+' licks supprimés'); }
     catch(e){ writeErr(e); }
     renderList(); };
-  acts.appendChild(del);
+  del.dataset.sa='del'; acts.appendChild(del);
   return acts;
+}
+/* v371 (demande de l'utilisateur) : les boutons qui apparaissent quand on coche un lick (renommer, poubelle) arrivent
+   progressivement et vite (zoom + fondu) au lieu d'apparaître d'un coup. Seuls les NOUVEAUX boutons s'animent. */
+let selShown=new Set();
+const wiX=()=>{ const w=document.getElementById('write-in'); if(!w || !w.offsetParent) return null; return w.getBoundingClientRect().left; };
+function selAnim(tools, x0){
+  // le bouton « écrire un lick » se décale quand des boutons arrivent / partent : il glisse au lieu de sauter (FLIP)
+  const wi=document.getElementById('write-in');
+  if(wi && x0!=null && !zoomRM() && wi.animate){ const dx=x0-wi.getBoundingClientRect().left; if(Math.abs(dx)>1) wi.animate([{transform:'translateX('+dx+'px)'},{transform:'none'}],{duration:220, easing:'cubic-bezier(.2,.8,.3,1)'}); }
+  const bs=[...tools.querySelectorAll('[data-sa]')], now=new Set(bs.map(b=>b.dataset.sa));
+  if(!zoomRM()) bs.forEach((b,i)=>{ if(!selShown.has(b.dataset.sa) && b.animate)
+    b.animate([{transform:'scale(.3)', opacity:0},{transform:'scale(1.08)', opacity:1, offset:.7},{transform:'scale(1)', opacity:1}],{duration:220, delay:i*40, easing:'cubic-bezier(.2,.8,.3,1)', fill:'backwards'}); });
+  selShown=now;
 }
 /* boutons de la ligne du haut (dans un dossier) : refaits quand on coche / décoche un lick */
 function foldTools(){ const f=state.folder!=null && folderList().find(x=>x.id===state.folder); if(!f) return;
-  const tools=$('fold-tools'); tools.querySelectorAll('.acts').forEach(a=>a.remove()); tools.appendChild(folderActions(f,true));
+  const tools=$('fold-tools'), x0=wiX(); tools.querySelectorAll('.acts').forEach(a=>a.remove()); tools.appendChild(folderActions(f,true)); selAnim(tools, x0);
   tools.hidden=![...tools.children].some(c=>!c.hidden && (c.tagName==='BUTTON' || c.children.length)); }
 function lickNameInput(l){
   const inp=document.createElement('input'); inp.className='name-input lick-rename'; inp.value=l.name; inp.maxLength=40;
@@ -4171,7 +4184,7 @@ function renderList(){
     if(renaming===f.id) head.appendChild(nameInput(f));
     // v236 (demande de l'utilisateur) : plus de titre (icône dossier + nom) — le chemin en petit en haut suffit
     // renommer / supprimer le dossier : sur la même ligne que le crayon et ✓ (plus de ligne de titre)
-    { const tools=$('fold-tools'); tools.querySelectorAll('.acts').forEach(a=>a.remove()); tools.appendChild(folderActions(f,true));
+    { const tools=$('fold-tools'), x0=wiX(); tools.querySelectorAll('.acts').forEach(a=>a.remove()); tools.appendChild(folderActions(f,true)); selAnim(tools, x0);
       // ligne de boutons cachée si elle est vide (ex. dans Mélodies : ✓ est maintenant à côté du chemin)
       tools.hidden=![...tools.children].some(c=>!c.hidden && (c.tagName==='BUTTON' || c.children.length)); }
     const box=$('list'); box.innerHTML='';
