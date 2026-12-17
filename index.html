@@ -1713,7 +1713,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 372</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 373</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4351,7 +4351,8 @@ function renderCatPie(box){
   const fly=pieFly && !matchMedia('(prefers-reduced-motion: reduce)').matches; pieFly=false;
   if(fly) document.documentElement.classList.add('pie-fly');
   CATS.forEach((c,i)=>{
-    const a0=(-90+90*i)*Math.PI/180, a1=(-90+90*(i+1))*Math.PI/180, am=(a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
+    // v373 (demande de l'utilisateur) : Mélodies en haut à gauche, Accords en haut à droite, Intervalles en bas à droite, Gammes en bas à gauche
+    const a0=(-180+90*i)*Math.PI/180, a1=(-180+90*(i+1))*Math.PI/180, am=(a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
     const P=a=>(R*Math.cos(a)).toFixed(2)+' '+(R*Math.sin(a)).toFixed(2);
     const g=document.createElementNS(NS,'g'); g.setAttribute('class','pie-part'); g.setAttribute('role','listitem');
     g.style.setProperty('--ox', (ux*G)+'px'); g.style.setProperty('--oy', (uy*G)+'px');
