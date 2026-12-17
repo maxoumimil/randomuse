@@ -1878,7 +1878,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 406</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 407</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2195,7 +2195,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   const lastR=vis(eR), lastL=vis(eL);
   const endOf=(evs,n)=>n>=0? snap(evs[n].pos+evs[n].d) : 0, endC=Math.max(endOf(eR,lastR), endOf(eL,lastL));
   // v406 : mode accords (éditeur) : les temps sont affichés ; la portée couvre aussi les accords placés après les notes
-  const CHM=!!(pick && pick.chordMode), chEnd=CHM? Math.max(0,...(lick.chords||[]).map(c=>c.p+2)) : 0;
+  const CHM=!!(pick && pick.chordMode), chEnd=pick? Math.max(0,...(lick.chords||[]).map(c=>c.p+2)) : 0;   // v407 : aussi hors mode accords (accords placés après les notes)
   const B=Math.max(2, Math.ceil(endC/8-1e-6), Math.ceil(chEnd/8-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
   const X0=28, TW=ROLL? Math.round(110+(W-110)*B/2) : W;
   const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(TW,H);
@@ -2283,7 +2283,7 @@ function drawScore(box, lick, keyId, pick, opt){
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
   const endC=lastC>=0? snap(evs[lastC].pos+evs[lastC].d) : 0;
   // v406 : mode accords (éditeur) : les temps sont affichés ; la portée couvre aussi les accords placés après les notes
-  const CHM=!!(pick && pick.chordMode), chEnd=CHM? Math.max(0,...(lick.chords||[]).map(c=>c.p+2)) : 0;
+  const CHM=!!(pick && pick.chordMode), chEnd=pick? Math.max(0,...(lick.chords||[]).map(c=>c.p+2)) : 0;   // v407 : aussi hors mode accords (accords placés après les notes)
   const B=Math.max(2, Math.ceil(endC/8-1e-6), Math.ceil(chEnd/8-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
   const TW=ROLL? Math.round(90+(W-90)*B/2) : W;
   const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(TW,H);
@@ -2297,12 +2297,13 @@ function drawScore(box, lick, keyId, pick, opt){
   // v332 : dans l'éditeur la portée remonte (place gardée pour le fa 6 + nom d'accord)
   const s1=new VF.Stave(10,pick? 24 : 40,TW-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
   const labels={};
-  if(!CHM) (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
+  const late=[];   // v407 : accords sur des temps sans note (après la dernière) : écrits à part, à la place du temps
+  if(!CHM) (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); else if(pick) late.push(c); });
   [s1].forEach((stave,b)=>{
     // v309 : page Jouer : les silences en fin de lick (anciens compléments automatiques) ne sont pas dessinés
     let lastN=evs.length-1; if(!pick) while(lastN>=0 && evs[lastN].midi===null) lastN--;
     const idxs=evs.map((e,i)=>i).filter(i=>i<=lastN);
-    if(!idxs.length && !CHM) return;
+    if(!idxs.length && !CHM && !late.length) return;
     const notes=idxs.map(i=>{
       const e=evs[i], rest=e.midi===null;
       // accord : toutes ses notes sur la même hampe, de la plus grave à la plus aiguë
@@ -2324,6 +2325,9 @@ function drawScore(box, lick, keyId, pick, opt){
     if(CHM){ let gp=idxs.length? snap(evs[idxs[idxs.length-1]].pos+evs[idxs[idxs.length-1]].d) : 0;
       if(Math.abs(gp*2-Math.round(gp*2))<1e-6 && gp%1){ ghosts.push({p:gp, n:new VF.GhostNote({duration:'16'})}); gp=snap(gp+0.5); }
       gp=Math.ceil(gp-1e-6); for(;gp<B*8;gp++) ghosts.push({p:gp, n:new VF.GhostNote({duration:'8'})}); }
+    else if(late.length){ let gp=idxs.length? snap(evs[idxs[idxs.length-1]].pos+evs[idxs[idxs.length-1]].d) : 0;
+      if(Math.abs(gp*2-Math.round(gp*2))<1e-6 && gp%1){ ghosts.push({p:gp, n:new VF.GhostNote({duration:'16'})}); gp=snap(gp+0.5); }
+      gp=Math.ceil(gp-1e-6); for(;gp<chEnd;gp++) ghosts.push({p:gp, n:new VF.GhostNote({duration:'8'})}); }
     const voice=new VF.Voice({num_beats:4*B,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes.concat(ghosts.map(g=>g.n)));
     VF.Accidental.applyAccidentals([voice], KS);
     // v342 : bécarre demandé (♮) : ajouté devant la note principale si elle n'a pas déjà une altération
@@ -2349,6 +2353,12 @@ function drawScore(box, lick, keyId, pick, opt){
     idxs.forEach((i,j)=>{ if(!evs[i].tie || !notes[j+1]) return;
       const ix=[...Array(1+evs[i].xs.length).keys()];
       try{ new VF.StaveTie({first_note:notes[j], last_note:notes[j+1], first_indices:ix, last_indices:ix}).setContext(ctx).draw(); }catch(_){} });
+    // v407 : noms des accords placés après les notes (même police que les autres noms d'accords)
+    if(late.length){ const svg=box.querySelector('svg');
+      late.forEach(c=>{ const gh=ghosts.find(g=>Math.abs(g.p-c.p)<1e-6); if(!gh) return;
+        const tx=document.createElementNS('http://www.w3.org/2000/svg','text'); tx.setAttribute('x',gh.n.getAbsoluteX()); tx.setAttribute('y',stave.getYForTopText(1)-2);
+        tx.setAttribute('fill','#121212'); tx.setAttribute('font-family','IBM Plex Sans, Arial, sans-serif'); tx.setAttribute('font-size','14'); tx.setAttribute('font-weight','bold');
+        tx.textContent=chordName(k,c); svg.appendChild(tx); }); }
     if(CHM){
       // v406 : temps en surbrillance séparés par des pointillés ; toucher un temps = y placer un accord (pick.onBeat)
       const svg=box.querySelector('svg'), NS='http://www.w3.org/2000/svg', end=stave.getNoteEndX();
