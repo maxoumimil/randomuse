@@ -205,6 +205,8 @@ h3{font-family:var(--font-display); font-weight:700; font-size:20px; margin:0}
 /* v378 (demande de l'utilisateur : apparition FLUIDE) : le panneau reste dessiné hors de l'écran (pas de display:none),
    donc rien à construire ni à redessiner au moment où il monte : seule sa position change (carte graphique) */
 .kb-sheet.open{transform:translate3d(0,0,0); pointer-events:auto}
+/* ordinateur : l'éditeur n'est pas plein écran, on cache le panneau fermé (sinon visible sous l'éditeur pendant son zoom) */
+html:not(.touch) .kb-sheet:not(.open){visibility:hidden; transition:transform .28s cubic-bezier(.22,.75,.25,1), visibility 0s linear .28s}
 .kb-sheet .kb-close{display:flex; margin:0 auto 6px; width:46px; height:30px; padding:0; border-radius:999px; align-items:center; justify-content:center}
 .kb-sheet .kb-close svg{width:20px; height:20px}
 html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255,.45); box-shadow:0 -4px 12px rgba(0,0,0,.5)}
@@ -215,6 +217,18 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 .kb-sheet .kb-wrap{background:linear-gradient(180deg,#14131C,#08070D); border-radius:16px; padding:10px 6px 8px;
   box-shadow:inset 0 2px 0 rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.07)}
 .kb-sheet .kb{height:150px}
+/* v385 : bande de boutons au-dessus des touches (copies des boutons de l'éditeur), en petit */
+.kb-bar{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:5px 6px; padding:2px 2px 8px}
+.kb-bar .kbb-grp{display:flex; flex-wrap:nowrap; gap:3px; padding:3px; margin:0; border-radius:12px}
+.kb-bar .dur-chip, .kb-bar .chip{width:32px; height:32px; min-width:0; padding:0; border-radius:9px}
+.kb-bar .dur-chip svg, .kb-bar .chip svg{width:17px; height:17px}
+.kb-bar .toggle{height:32px; padding:0 10px}
+.kb-bar .seg button{height:28px; min-width:26px; padding:0 6px; font-size:13px}
+.kb-bar [hidden]{display:none !important}
+.kb-bar .kbb-grp[data-grp="ed-durs"]{border:1px solid rgba(92,242,255,.32); box-shadow:0 0 10px rgba(92,242,255,.18)}
+.kb-bar .kbb-grp[data-grp="tools"]{border:1px solid rgba(255,95,200,.32); box-shadow:0 0 10px rgba(255,95,200,.18)}
+.kb-bar .kbb-grp[data-grp="ed-opts"]{gap:5px}
+:root.th-arcade:not(#_):not(#__):not(#___) .kb-bar .kbb-grp{border-radius:0}
 .kb-sheet .wk{border:2px solid transparent; background-clip:padding-box; border-radius:8px; padding-bottom:10px;
   /* v380 : lumière intérieure faite de DÉGRADÉS (pas d'ombres floues : trop lourdes à dessiner, elles faisaient saccader l'arrivée du clavier) */
   background-image:radial-gradient(120% 60% at 50% 100%, rgba(255,255,255,.55), transparent 70%),
@@ -1539,8 +1553,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
 /* éditeur : touches du clavier allumées en néon */
 :root.th-neon:not(#_) #editor-sec .chip[aria-pressed="true"], :root.th-neon:not(#_) #editor-sec .toggle[aria-pressed="true"]{background:rgba(92,242,255,.12); border-color:rgba(92,242,255,.6); color:#5CF2FF; box-shadow:0 0 12px rgba(92,242,255,.3)}
 :root.th-neon:not(#_) #editor-sec .btn.primary{background:var(--neon); color:#0A0918; border:0; box-shadow:0 0 18px rgba(183,123,255,.5)}
-:root.th-neon:not(#_) #editor-sec .wk.hit{background:#5CF2FF; box-shadow:0 0 14px rgba(92,242,255,.8)}
-:root.th-neon:not(#_) #editor-sec .bk.hit{background:#FF5FC8; box-shadow:0 0 14px rgba(255,95,200,.8)}
+/* (v385 : anciennes couleurs de touche appuyée retirées — le clavier lumineux gère son propre éclairage) */
+
 :root.th-neon:not(#_) .toast{background:#EEEDFB; color:#0A0918}
 /* ===== FIN THÈME NÉON ===== */
 /* v273 — ÉCRAN D'OUVERTURE : le trait du logo s'écrit de gauche à droite (comme la courbe des mélodies), avec un point lumineux
@@ -1767,7 +1781,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 384</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 385</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1816,7 +1830,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
               <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
           </div>
-          <div class="chips">
+          <div class="chips" id="ed-opts">
             <button class="toggle" id="ed-rest" aria-pressed="false">Silence</button>
             <button class="toggle" id="ed-chord" aria-pressed="false" hidden>Accord</button><!-- v342 : bouton Accord retiré (accords = touches MIDI ensemble) -->
             <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison." aria-label="Liaison"><svg viewBox="0 0 32 22" aria-hidden="true"><ellipse cx="7" cy="15" rx="4.6" ry="3.4" transform="rotate(-20 7 15)" fill="currentColor"/><ellipse cx="25" cy="15" rx="4.6" ry="3.4" transform="rotate(-20 25 15)" fill="currentColor"/><path d="M8 9.5C12 4.5 20 4.5 24 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -1847,7 +1861,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         <span class="sync" id="mic-status">Chante une note à la fois. Pour répéter la même note, laisse un petit silence entre les deux.</span>
         <!-- v374 (demande de l'utilisateur) : piano virtuel ENLEVÉ de l'éditeur (le code buildKb reste, l'élément est caché) -->
         <!-- v375 (demande de l'utilisateur) : le clavier revient dans un panneau qui monte du bas (bouton clavier), flèche pour le cacher -->
-        <div class="kb-sheet" id="kb-sheet"><button class="disp-btn kb-close" id="kb-close" aria-label="Cacher le clavier" title="Cacher le clavier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="kb-wrap"><div class="kb" id="ed-kb"></div></div></div>
+        <div class="kb-sheet" id="kb-sheet"><button class="disp-btn kb-close" id="kb-close" aria-label="Cacher le clavier" title="Cacher le clavier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="kb-bar" id="kb-bar"></div><div class="kb-wrap"><div class="kb" id="ed-kb"></div></div></div>
         <p class="msg" id="ed-msg" role="status"></p>
         <div class="ed-actions">
           <div class="chips">
@@ -4783,7 +4797,8 @@ const kbLo=()=>$('ed-kb')._lo ?? -5;
 /* v375 (demande de l'utilisateur) : clavier de l'éditeur dans un panneau qui MONTE DU BAS (vite et en douceur) par-dessus les boutons,
    ouvert par le bouton clavier (#ed-kbtn), refermé par la flèche (ou en fermant l'éditeur) */
 const kbSheet=document.getElementById('kb-sheet');
-if(kbSheet) document.body.appendChild(kbSheet);   // hors de l'éditeur (qui défile / zoome) : toujours collé au bas de l'écran
+// v385 : DANS l'éditeur (dernier enfant) : la bande de boutons reprend exactement les styles des boutons de l'éditeur (#editor-sec …)
+if(kbSheet){ const es=document.getElementById('editor-sec'); (es||document.body).appendChild(kbSheet); }
 function kbShow(on){
   const sh=document.getElementById('kb-sheet'), b=document.getElementById('ed-kbtn'); if(!sh) return;
   if(b){ b.setAttribute('aria-expanded', on); b.classList.toggle('on', on); const t=on?'Cacher le clavier':'Afficher le clavier'; b.setAttribute('aria-label',t); b.title=t; }
@@ -4796,6 +4811,30 @@ function kbShow(on){
 }
 document.getElementById('ed-kbtn')?.addEventListener('click',()=>kbShow(!document.getElementById('ed-kbtn').classList.contains('on')));
 document.getElementById('kb-close')?.addEventListener('click',()=>kbShow(false));
+/* v385 (demande de l'utilisateur) : les boutons de l'éditeur (durées, outils, silence, liaison, altérations) sont AUSSI sur la bande
+   au-dessus des touches, pour ne pas devoir baisser le clavier. Ce sont des COPIES : toucher une copie = toucher le vrai bouton
+   (mêmes fonctions), et les copies sont refaites dès qu'un vrai bouton change (durée choisie, silence, enregistrement…). */
+const KB_SRC=()=>[document.getElementById('ed-durs'), document.querySelector('.dur-row>.dur-tools'), document.getElementById('ed-opts')].filter(Boolean);
+let kbBarRaf=0;
+function kbBarSync(){
+  kbBarRaf=0;
+  const bar=document.getElementById('kb-bar'), sh=document.getElementById('kb-sheet'); if(!bar || !sh) return;
+  bar.innerHTML='';
+  KB_SRC().forEach(src=>{
+    const c=src.cloneNode(true); c.removeAttribute('id'); c.classList.add('kbb-grp');
+    if(src.id) c.dataset.grp=src.id; else c.dataset.grp='tools';
+    // les copies GARDENT leurs id (mêmes styles que les vrais boutons) ; les vrais sont avant dans la page, donc getElementById / $() les trouve d'abord
+    c.querySelectorAll('[id]').forEach(el=>{ el.dataset.src=el.id; });
+    bar.appendChild(c);
+  });
+}
+function kbBarLater(){ if(!kbBarRaf) kbBarRaf=requestAnimationFrame(kbBarSync); }
+document.getElementById('kb-bar')?.addEventListener('click',e=>{
+  const b=e.target.closest && e.target.closest('[data-src]'); if(!b) return;
+  const o=document.getElementById(b.dataset.src); if(o && !o.disabled) o.click();
+});
+KB_SRC().forEach(src=>new MutationObserver(kbBarLater).observe(src,{attributes:true, childList:true, subtree:true, characterData:true}));
+kbBarSync();
 { const es=document.getElementById('editor-sec');
   if(es) new MutationObserver(()=>{ if(es.hidden) kbShow(false); }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
 function buildKb(){
