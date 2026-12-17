@@ -1685,7 +1685,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 360</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 361</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5245,7 +5245,7 @@ function chkReset(){
   clearTimeout(chk.timer);
   // mode courbe = déchiffrage relatif : 1re note libre, puis seuls les écarts entre les notes comptent
   chk.rel=state.display==='curve'; chk.ref=null;
-  chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false;
+  chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false; chk.fin=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
   chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
   chk.nt=null; chk.silT=null; chk.skipP=null; chk.off=null;
@@ -5469,6 +5469,7 @@ function chkError(wp, why){
 }
 /* clavier MIDI : chaque touche enfoncée est une note exacte, jugée aussitôt (pas de tolérance ni d'attente) */
 function chkNote(m){
+  chkRestartNow();   // v361 : lick fini, on rejoue tout de suite
   if(!chk.on || chk.done || !chk.exp.length) return;
   const t=chk.exp[chk.pos];
   if(t.xd.length>1){ chkChord(m,t); return; }
@@ -5746,6 +5747,7 @@ function pianoJudge(pre, post, sr){
   return pianoNote(best, pcs, bs, sc);
 }
 function pianoNote(best, pcs, bs, sc){
+  if(!playing) chkRestartNow();   // v361
   if(!chk.on || chk.done || !chk.exp.length || playing) return true;   // une note a bien été frappée (même si on ne juge pas)
   const t=chk.exp[chk.pos], ok=pc=>pcs[mod(pc,12)]>=0.5*bs;
   // la meilleure note (octave) d'une classe de hauteur ; en mode courbe, l'octave la plus proche de la hauteur visée
@@ -5765,8 +5767,15 @@ function pianoNote(best, pcs, bs, sc){
   if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
   return true;
 }
+/* v361 (demande de l'utilisateur) : lick fini → dès qu'on rejoue une note, le lick repart AU DÉBUT tout de suite
+   (sans attendre les 2,5 s ; le changement de lick automatique est annulé) et cette note compte comme la 1re de l'essai */
+function chkRestartNow(){
+  if(!(chk.on && chk.done && chk.fin)) return false;
+  const el=document.getElementById('thumb'); if(el){ el.getAnimations().forEach(a=>a.cancel()); el.hidden=true; }
+  chkReset(); return true;
+}
 function chkFinish(){
-  chk.done=true;
+  chk.done=true; chk.fin=true;
   chkMsg(chk.err? 'Lick fini avec '+chk.err+' erreur'+(chk.err>1?'s':'')+', rejoue-le !' : 'Bravo, sans faute !', chk.err?'bad':'win');
   if(!chk.err) showThumb();
   try{ arcPts(chk.err? 0 : 1000); }catch(_){}
