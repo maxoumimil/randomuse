@@ -263,7 +263,12 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 .kb-sheet .wk.hit .kcore, .kb-sheet .bk.hit .kcore{opacity:1; transition:opacity .16s cubic-bezier(.25,.6,.35,1)}
 .kb-sheet .wk.hit .kbloom, .kb-sheet .bk.hit .kbloom{opacity:1; transform:scale(1); transition:opacity .2s ease-out, transform .24s cubic-bezier(.2,.9,.3,1.25)}
 .kb-sheet .wk:not(.hit) .kbloom, .kb-sheet .bk:not(.hit) .kbloom{transform:scale(1.25)}
-.kb-sheet .wk>span, .kb-sheet .bk>span{position:relative; z-index:2}   /* rapide (demande de l'utilisateur) */
+.kb-sheet .wk>span, .kb-sheet .bk>span{position:relative; z-index:2}
+/* v390 : couche du balayage (voir kSweep) — l'effet lampe (.kcore / .kbloom) n'est plus utilisé */
+.kb-sheet .kcore, .kb-sheet .kbloom{display:none}
+.kb-sheet .ksweep{position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:1; transform:scaleY(0); transform-origin:50% 100%; will-change:transform}
+.kb-sheet .wk .ksweep{background:linear-gradient(180deg, rgba(16,12,30,.86), rgba(8,6,16,.92))}
+.kb-sheet .bk .ksweep{background:linear-gradient(0deg, var(--kc), color-mix(in srgb, var(--kc) 75%, #fff))}   /* rapide (demande de l'utilisateur) */
 .kb-sheet .wk.hit{filter:none}
 .kb-sheet .bk{height:58%; border:1px solid #000; border-radius:0 0 7px 7px; background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%);
   box-shadow:inset 0 -5px 0 rgba(255,255,255,.07), inset 1px 0 0 rgba(255,255,255,.06), 0 3px 0 rgba(0,0,0,.55); transition:background .12s, box-shadow .12s}
@@ -1798,7 +1803,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 389</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 390</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4865,17 +4870,31 @@ function buildKb(){
     else { const i=whites.indexOf(s-1); el.className='bk'; el.style.left=((i+1)*w-bw/2)+'%'; el.style.width=bw+'%'; }
     el.setAttribute('role','button'); el.setAttribute('aria-label','Ajouter la note '+ROOTS[pc]+(Math.floor(s/12)+4));
     // v381 : allumée tant que le doigt appuie (au moins 0,15 s), puis s'éteint en fondu (CSS)
-    el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.classList.add('hit'); el._hitT=performance.now(); clearTimeout(el._offT); el._offT=setTimeout(()=>el.classList.remove('hit'),2500);
+    el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.classList.add('hit'); el._hitT=performance.now(); clearTimeout(el._offT); kSweep(el,true); el._offT=setTimeout(()=>{ el.classList.remove('hit'); kSweep(el,false); },2500);
       if(rec){ ensureAudio(); lead(60+s, ac.currentTime+0.005, 0.5, master); recOn(60+s, e.timeStamp||performance.now()); return; }   // v325 : enregistrement en temps réel
       addNote(s); });
     ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,e=>{ if(rec) recOff(60+s, e.timeStamp||performance.now());
-      if(el.classList.contains('hit')){ clearTimeout(el._offT); el._offT=setTimeout(()=>el.classList.remove('hit'), Math.max(0, 150-(performance.now()-(el._hitT||0)))); } }));
-    el.insertAdjacentHTML('afterbegin','<i class="kbloom"></i><i class="kcore"></i>');   // v386 : couches de l'effet lampe
+      if(el.classList.contains('hit')){ clearTimeout(el._offT); el._offT=setTimeout(()=>{ el.classList.remove('hit'); kSweep(el,false); }, Math.max(0, 150-(performance.now()-(el._hitT||0)))); } }));
+    el.insertAdjacentHTML('afterbegin','<i class="ksweep"></i>');   // v390 : couche du balayage de bas en haut (l'effet lampe v386 est retiré)
     kb.appendChild(el);
     // v377 : couleur lumineuse de la touche, prise dans la palette du thème de gauche à droite (les noires : entre leurs 2 voisines)
     // toute la palette sur chaque octave (comme la photo) : do = début de la palette, si = fin
     const wi=isW? whites.indexOf(s) : whites.indexOf(s-1)+0.5, w0=whites.findIndex(x=>mod(x,12)===0), oi=((wi-w0)%7+7)%7;
     el.style.setProperty('--kc', kbCol(oi/6.5));
+  }
+}
+/* v390 (demande de l'utilisateur) : appui = BALAYAGE de bas en haut. Touche colorée : une ombre monte (bas → haut) puis la couleur
+   revient aussi de bas en haut ; touche noire : même chose en se COLORANT. Seule l'échelle verticale bouge (fluide, rapide). */
+function kSweep(el, on){
+  const k=el.querySelector('.ksweep'); if(!k || !k.animate) return;
+  if(on){
+    k.getAnimations().forEach(a=>a.cancel()); k.style.transformOrigin='50% 100%';
+    el._swIn=k.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:110, easing:'cubic-bezier(.3,.6,.35,1)', fill:'forwards'});
+  } else {
+    const out=()=>{ k.style.transformOrigin='50% 0%';
+      k.animate([{transform:'scaleY(1)'},{transform:'scaleY(0)'}],{duration:170, easing:'cubic-bezier(.45,0,.55,1)', fill:'forwards'}); };
+    const a=el._swIn; el._swIn=null;
+    if(a && a.playState==='running') a.onfinish=out; else out();
   }
 }
 const KB_ARC=[[0,'#FF3FC0'],[.2,'#FF8A3D'],[.4,'#FFC531'],[.6,'#7CF592'],[.8,'#35D4F2'],[1,'#B77BFF']];
