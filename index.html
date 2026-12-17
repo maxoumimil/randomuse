@@ -271,7 +271,8 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 /* v390 : couche du balayage (voir kSweep) — l'effet lampe (.kcore / .kbloom) n'est plus utilisé */
 .kb-sheet .kcore, .kb-sheet .kbloom{display:none}
 .kb-sheet .ksweep{position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:1; transform:scaleY(0); transform-origin:50% 100%; will-change:transform}
-.kb-sheet .wk .ksweep{background:linear-gradient(180deg, rgba(16,12,30,.86), rgba(8,6,16,.92))}
+.kb-sheet .wk .ksweep{background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 42%, #0A0814), color-mix(in srgb, var(--kc) 28%, #0A0814));
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--kc) 75%, #0A0814)}   /* v393 : assombrie dans SA couleur (pas noire) + contour : on voit sa forme à côté des touches noires */
 .kb-sheet .bk .ksweep{background:linear-gradient(0deg, var(--kc), color-mix(in srgb, var(--kc) 75%, #fff))}   /* rapide (demande de l'utilisateur) */
 .kb-sheet .wk.hit{filter:none}
 .kb-sheet .bk{height:58%; border:1px solid #000; border-radius:0 0 7px 7px; background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%);
@@ -1807,7 +1808,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 392</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 393</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
