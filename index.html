@@ -462,6 +462,22 @@ button.crumb:hover{background:var(--green-soft)}
 /* v229 : entrée de Mes licks = 2 gros dossiers côte à côte */
 .cards.root-cats{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-content:center; max-width:760px; margin:0 auto; width:100%}
 .fcard.cat{min-height:170px; border-radius:20px}
+/* v364 : camembert de l'entrée de Mes licks */
+.cat-pie{grid-column:1/-1; display:grid; place-items:center; padding:8px 0}
+.cat-pie svg{width:min(88vw, 430px, calc(var(--vh0,100vh) - 260px)); min-width:220px; height:auto; overflow:visible; display:block}
+.pie-part{transform-box:view-box; transform-origin:0 0}
+.pie-slice{fill:var(--c); fill-opacity:.2; stroke:var(--c); stroke-width:1.6; stroke-linejoin:round; cursor:pointer; outline:none;
+  transform:translate(var(--ox),var(--oy)); transition:transform .18s cubic-bezier(.2,.8,.3,1), fill-opacity .18s}
+.pie-part[data-st="on"] .pie-slice{fill-opacity:.5}
+.pie-part[data-st="some"] .pie-slice{fill-opacity:.32}
+.pie-slice:hover, .pie-slice:focus-visible{fill-opacity:.62; transform:translate(calc(var(--ox) * 3.5),calc(var(--oy) * 3.5))}
+.pie-lbl{font-family:var(--font-display); font-weight:800; font-size:12.5px; fill:var(--ink); pointer-events:auto; cursor:pointer; user-select:none;
+  transform:translate(var(--ox),var(--oy))}
+html.th-neon .pie-slice{filter:drop-shadow(0 0 5px color-mix(in srgb, var(--c) 60%, transparent))}
+html.th-neon .pie-lbl{fill:#fff}
+:root.th-arcade:not(#_):not(#__):not(#___) .pie-slice{fill-opacity:.85; stroke:#16051F; stroke-width:3; filter:none}
+:root.th-arcade:not(#_):not(#__):not(#___) .pie-lbl{font-family:"Silkscreen",monospace; font-size:8.5px; fill:#16051F; text-transform:uppercase}
+html.pie-fly, html.pie-fly body{overflow:hidden}
 .fcard.cat .card-open{flex-direction:column; gap:10px}
 .fcard.cat .card-name{font-family:var(--font-display); font-size:clamp(17px, 2.6vw, 24px); font-weight:800; line-height:1.15}
 .fcard.cat .cat-ico{display:grid; place-items:center; width:54px; height:54px; border-radius:16px; background:var(--green); color:#fff}
@@ -1686,7 +1702,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 363</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 364</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1856,10 +1872,29 @@ const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
 /* v229 (demande de l'utilisateur) : l'entrée de Mes licks = 2 GROS dossiers fixes (pas enregistrés, ni renommables ni supprimables).
    Un dossier sans parent est rangé dans « Mélodies » ; parent 'cat-acc' = dans « Accords et intervalles ».
    (pour revenir en arrière : enlever CATS ici et dans effParent, rien n'a été changé dans les données) */
-const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords et intervalles', cat:true}];
+/* v364 (demande de l'utilisateur) : l'entrée de Mes licks = un CAMEMBERT de 4 parts : Mélodies, Accords, Intervalles, Gammes.
+   Rien n'est changé dans les données : à l'affichage, le dossier « Gammes » de Mélodies est remplacé par la part Gammes
+   (ses sous-dossiers y vont directement), « Intervalles » de Mélodies devient « Mélodiques » et « Intervalles » de
+   l'ancien « Accords et intervalles » devient « Harmoniques », tous deux dans la part Intervalles. */
+const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Intervalles', cat:true}, {id:'cat-gam', name:'Gammes', cat:true}];
+const normN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function catView(fs){
+  const ids=new Set(fs.map(f=>f.id)), top=f=>!f.parent || !ids.has(f.parent) && !CATS.some(c=>c.id===f.parent);
+  const hub=fs.find(f=>top(f) && normN(f.name)==='gammes');
+  const hubKeep=hub && custom.some(l=>l.folder===hub.id);   // le dossier Gammes a ses propres licks : on le garde (dans la part Gammes)
+  const out=[];
+  fs.forEach(f=>{
+    if(hub && f.id===hub.id){ if(hubKeep) out.push({...f, parent:'cat-gam'}); return; }
+    if(hub && f.parent===hub.id){ out.push({...f, parent:'cat-gam'}); return; }
+    if(top(f) && ['intervalles','melodiques'].includes(normN(f.name))){ out.push({...f, parent:'cat-int', name:'Mélodiques', realName:f.name}); return; }
+    if(f.parent==='cat-acc' && ['intervalles','harmoniques'].includes(normN(f.name))){ out.push({...f, parent:'cat-int', name:'Harmoniques', realName:f.name}); return; }
+    out.push(f);
+  });
+  return out;
+}
 function folderList(){
   const out=CATS.slice(); if(!config.hideBuiltin && BUILTIN.length) out.push({id:'builtin', name:config.builtinName||'Licks de départ', builtin:true});
-  folders.slice().sort((a,b)=>a.createdAt-b.createdAt).forEach(f=>out.push(f));
+  catView(folders.slice().sort((a,b)=>a.createdAt-b.createdAt)).forEach(f=>out.push(f));
   const known=new Set(out.map(f=>f.id));
   if(custom.some(l=>!known.has(l.folder))) out.push({id:'_none', name:'Non classés', virtual:true});
   return out;
@@ -3430,6 +3465,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- navigation ---------- */
 function go(v){
+  if(v==='licks' && state.view!=='licks') pieFly=true;   // v364 : le camembert arrive en volant
   peekHide(); try{ edChoose(false); }catch(_){}
   if(mic && (mic.owner==='play'? v!=='play' : v!=='licks')) micStop();
   if(v!=='play'){ metroStop(); openMetro(false); }
@@ -3677,7 +3713,9 @@ async function createFolder(name, parent){
 }
 async function renameFolder(f,name){
   if(f.builtin){ config.builtinName=name; saveConfig(); return; }
-  if(db) await db.collection('folders').doc(f.id).set({name, createdAt:f.createdAt||Date.now(), parent:f.parent||null});
+  // v364 : on garde le VRAI parent du dossier (l'affichage du camembert en change certains)
+  const raw=folders.find(y=>y.id===f.id)||f;
+  if(db) await db.collection('folders').doc(f.id).set({name, createdAt:raw.createdAt||Date.now(), parent:raw.parent||null});
   else { const x=folders.find(y=>y.id===f.id); if(x) x.name=name; LS.set('gl-folders',folders); }
 }
 async function deleteFolder(f){   // supprime aussi les sous-dossiers et leurs licks
@@ -3992,7 +4030,7 @@ if(TOUCH){ const sec=$('editor-sec'); let g=null;
   };
   sec.addEventListener('touchend',end); sec.addEventListener('touchcancel',end);
 }
-function openFolder(id){ writeRoot=false; edClosed=true; state.folder=id; renaming=null; pendingFolderDel=null; resetEditor(); renderList(); window.scrollTo({top:0}); }
+function openFolder(id){ if(id==null && state.folder!=null) pieFly=true; writeRoot=false; edClosed=true; state.folder=id; renaming=null; pendingFolderDel=null; resetEditor(); renderList(); window.scrollTo({top:0}); }
 /* v258 (demande de l'utilisateur) : ouvrir un dossier en touchant sa carte = la nouvelle page « sort » de la carte en zoomant
    (elle part du rectangle de la carte et s'agrandit jusqu'à la partie visible de la page Mes licks) */
 function zoomOpen(card, id){
@@ -4136,8 +4174,7 @@ function renderList(){
   } else {
     $('fold-help').textContent='';   // racine : ni titre « Dossiers » ni phrase d'aide (demande de l'utilisateur)
     const box=$('list'); box.innerHTML='';
-    const top=childFolders(null,fl);
-    renderFolders(top, box);   // seulement « Mélodies » et « Accords et intervalles » (pas de carte « + » ici)
+    renderCatPie(box);   // v364 : camembert Mélodies / Accords / Intervalles / Gammes
   }
   if(!f) sortUI(null,0,0);
   pageList();
@@ -4267,7 +4304,44 @@ function cardConfirm(card, txt, onYes, onNo){
   bar.append(yes,no); card.classList.add('confirming'); card.appendChild(bar);
   requestAnimationFrame(()=>yes.focus({preventScroll:true}));
 }
-function renderFolders(fl, box){
+/* v364 (demande de l'utilisateur) : entrée de Mes licks = camembert de 4 parts. En arrivant sur la page, chaque part
+   arrive de l'extérieur de l'écran jusqu'à sa place (rapide et fluide, légèrement décalées). Toucher une part = l'ouvrir. */
+let pieFly=true;
+const CAT_COL={'cat-mel':'#5CF2FF','cat-acc':'#FF5FC8','cat-int':'#B77BFF','cat-gam':'#FFE15A'};
+function renderCatPie(box){
+  const NS='http://www.w3.org/2000/svg', R=100, G=2.2, act=activeIds();
+  const wrap=document.createElement('div'); wrap.className='cat-pie';
+  const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','-112 -112 224 224'); svg.setAttribute('role','list');
+  wrap.appendChild(svg); box.appendChild(wrap);
+  const fly=pieFly && !matchMedia('(prefers-reduced-motion: reduce)').matches; pieFly=false;
+  if(fly) document.documentElement.classList.add('pie-fly');
+  CATS.forEach((c,i)=>{
+    const a0=(-90+90*i)*Math.PI/180, a1=(-90+90*(i+1))*Math.PI/180, am=(a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
+    const P=a=>(R*Math.cos(a)).toFixed(2)+' '+(R*Math.sin(a)).toFixed(2);
+    const g=document.createElementNS(NS,'g'); g.setAttribute('class','pie-part'); g.setAttribute('role','listitem');
+    g.style.setProperty('--ox', (ux*G)+'px'); g.style.setProperty('--oy', (uy*G)+'px');
+    const ls=treeLicks(c.id), on=ls.filter(l=>act.includes(l.id)).length;
+    g.dataset.st=ls.length&&on===ls.length?'on':on?'some':'';
+    const p=document.createElementNS(NS,'path'); p.setAttribute('d','M0 0 L'+P(a0)+' A'+R+' '+R+' 0 0 1 '+P(a1)+' Z');
+    p.setAttribute('class','pie-slice'); p.style.setProperty('--c', CAT_COL[c.id]); p.setAttribute('tabindex','0');
+    p.setAttribute('aria-label','Ouvrir '+c.name);
+    const tt=document.createElementNS(NS,'title'); tt.textContent=c.name+' · '+ls.length+' lick'+(ls.length>1?'s':''); p.appendChild(tt);
+    const t=document.createElementNS(NS,'text'); t.setAttribute('x',(ux*R*0.56).toFixed(1)); t.setAttribute('y',(uy*R*0.56).toFixed(1));
+    t.setAttribute('class','pie-lbl'); t.setAttribute('text-anchor','middle'); t.setAttribute('dominant-baseline','central'); t.textContent=c.name;
+    g.appendChild(p); g.appendChild(t); svg.appendChild(g);
+    const open=e=>{ if(e) e.preventDefault(); zoomOpen(p, c.id); };
+    p.addEventListener('click',open); t.addEventListener('click',open);
+    p.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') open(e); });
+    if(fly && g.animate){
+      const D=260;   // assez loin pour partir hors de l'écran (le camembert est réduit à l'affichage)
+      g.animate([{transform:'translate('+(ux*D*1.6)+'px,'+(uy*D*1.6)+'px) rotate('+(i%2?40:-40)+'deg)', opacity:0},
+                 {opacity:1, offset:.25},
+                 {transform:'translate(0px,0px) rotate(0deg)', opacity:1}],
+                {duration:520, delay:i*55, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'});
+    }
+  });
+  if(fly){ clearTimeout(renderCatPie.t); renderCatPie.t=setTimeout(()=>document.documentElement.classList.remove('pie-fly'), 520+3*55+80); }
+}function renderFolders(fl, box){
   const act=activeIds();
   fl.forEach(f=>{
     const ls=treeLicks(f.id), on=ls.filter(l=>act.includes(l.id)).length, ns=f.virtual?0:childFolders(f.id).length;
