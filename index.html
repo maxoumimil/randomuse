@@ -211,7 +211,7 @@ html:not(.touch) .kb-sheet:not(.open){visibility:hidden; transition:transform .2
 .kb-sheet .kb-close svg{width:20px; height:20px}
 /* v391 (demande de l'utilisateur : on ne voyait plus la partition) : plus de flèche ni de bande de boutons au-dessus des touches ;
    le clavier se ferme avec le bouton clavier sous la portée */
-.kb-sheet .kb-close, .kb-sheet .kb-bar{display:none !important}
+.kb-sheet .kb-close{display:none !important}   /* v392 : seule la flèche est enlevée, la bande de boutons revient */
 .kb-sheet{padding-top:8px}
 html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255,.45); box-shadow:0 -4px 12px rgba(0,0,0,.5)}
 :root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet{border-radius:0; background:#120826; border-top:3px solid #35D4F2}
@@ -1807,7 +1807,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 391</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 392</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4843,7 +4843,7 @@ document.getElementById('kb-close')?.addEventListener('click',()=>kbShow(false))
 const KB_SRC=()=>[document.getElementById('ed-durs'), document.querySelector('.dur-row>.dur-tools'), document.getElementById('ed-opts')].filter(Boolean);
 let kbBarRaf=0;
 function kbBarSync(){
-  kbBarRaf=0; return;   // v391 : bande de boutons retirée (plus de copies à refaire)
+  kbBarRaf=0;
   const bar=document.getElementById('kb-bar'), sh=document.getElementById('kb-sheet'); if(!bar || !sh) return;
   bar.innerHTML='';
   KB_SRC().forEach(src=>{
