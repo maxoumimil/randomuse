@@ -1796,6 +1796,16 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           <datalist id="iv-ticks"></datalist>
         </div>
       </div>
+      <!-- v401 (demande de l'utilisateur) : recherche du clavier MIDI dans Réglages (avant dans l'éditeur) -->
+      <div class="panel">
+        <div class="group">
+          <span class="label">Clavier MIDI</span>
+          <div class="chips" style="align-items:center">
+            <button class="btn small" id="midi-btn">Connecter un clavier MIDI</button>
+            <span class="sync" id="midi-status">Branche ton clavier en USB : il est reconnu tout seul.</span>
+          </div>
+        </div>
+      </div>
       <!-- v322 : instrument écouté par le déchiffrage au micro -->
       <div class="panel">
         <div class="group">
@@ -1835,7 +1845,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 400</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 401</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1902,10 +1912,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           <div class="chord-slots" id="ed-chords"></div>
         </div>
         <p class="hint-ed" id="ed-hint" style="margin:0;font-size:13px;color:var(--teal);font-weight:500"></p>
-        <div class="chips" style="align-items:center">
-          <button class="btn small" id="midi-btn">Connecter un clavier MIDI</button>
-          <span class="sync" id="midi-status">Branche ton clavier en USB : il est reconnu tout seul.</span>
-        </div>
+        <!-- v401 : bouton clavier MIDI déplacé dans Réglages -->
         <div class="chips" style="align-items:center;display:none" hidden>
           <button class="btn small mic-btn" id="mic-btn" aria-pressed="false"></button>
           <div class="seg" role="group" aria-label="Octave de la voix">
