@@ -563,6 +563,19 @@ button.crumb:hover{background:var(--green-soft)}
 /* v229 : entrée de Mes licks = 2 gros dossiers côte à côte */
 .cards.root-cats{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-content:center; max-width:760px; margin:0 auto; width:100%}
 .fcard.cat{min-height:170px; border-radius:20px}
+/* v398 : cartes de dossiers colorées (dégradé comme les touches du clavier, contour légèrement lumineux) */
+:root:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol{
+  background:radial-gradient(120% 60% at 50% 100%, rgba(255,255,255,.35), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--fc) 80%, #fff) 0%, var(--fc) 32%, color-mix(in srgb, var(--fc) 82%, #fff) 78%, color-mix(in srgb, var(--fc) 58%, #fff) 100%);
+  border:1.5px solid color-mix(in srgb, var(--fc) 70%, #fff);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--fc) 35%, transparent), 0 0 14px color-mix(in srgb, var(--fc) 45%, transparent)}
+:root:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol .card-name{color:rgba(22,10,40,.9); text-shadow:0 1px 0 rgba(255,255,255,.35); overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto; padding:0 4px}
+:root:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol .card-acts .disp-btn{color:rgba(22,10,40,.85)}
+:root:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol::before{display:none}
+/* licks de ce dossier tous dans la rotation : contour blanc plus lumineux (avant : carte verte) */
+:root:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol.on{border:2px solid #fff; box-shadow:0 0 0 2px color-mix(in srgb, var(--fc) 60%, transparent), 0 0 20px var(--fc)}
+:root:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol.some{border:2px dashed #fff}
+:root.th-arcade:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol{border-radius:0}
 /* v364 : camembert de l'entrée de Mes licks */
 .cat-pie{grid-column:1/-1; display:grid; place-items:center; padding:8px 0; margin:0 -20px}
 /* v365 (demande de l'utilisateur) : camembert un peu plus grand */
@@ -1822,7 +1835,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 397</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 398</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4496,6 +4509,9 @@ function renderCatPie(box){
     // couleur de la carte = licks du dossier (sous-dossiers compris) en rotation : tous (on) / une partie (some)
     const st=ls.length&&on===ls.length?'on':on?'some':'';
     const card=document.createElement('div'); card.className='card fcard'+(f.cat?' cat':'')+(st?' '+st:''); card.id='fold-'+f.id; card.dataset.id=f.id;
+    // v398 (demande de l'utilisateur) : carte de DOSSIER = couleur « au hasard » de la palette du thème (comme les touches du clavier),
+    // fixe pour un même dossier (calculée à partir de son id), en dégradé avec un contour légèrement lumineux. Les cartes de licks ne changent pas.
+    if(!f.cat){ card.classList.add('fcol'); card.style.setProperty('--fc', kbCol(foldHue(f.id))); }
     // corps : un bouton qui couvre toute la carte et ouvre le dossier (sauf pendant le renommage)
     const body=document.createElement(renaming===f.id?'div':'button'); body.className='card-open';
     // la carte n'affiche que le nom du dossier
@@ -4947,6 +4963,7 @@ function segPill(seg){
   p.style.transform='translate('+b.offsetLeft+'px,'+b.offsetTop+'px)';
   if(first){ void p.offsetWidth; p.style.transition=''; }
 }
+const foldHue=id=>{ let h=2166136261; for(const ch of String(id)){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return ((h>>>0)%1000)/999; };
 const KB_ARC=[[0,'#FF3FC0'],[.2,'#FF8A3D'],[.4,'#FFC531'],[.6,'#7CF592'],[.8,'#35D4F2'],[1,'#B77BFF']];
 function kbCol(t){
   const P=curTheme()==='arcade'? KB_ARC : NEON_STOPS; t=Math.max(0, Math.min(1, t));
