@@ -576,6 +576,37 @@ button.crumb:hover{background:var(--green-soft)}
 :root:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol.on{border:2px solid #fff; box-shadow:0 0 0 2px color-mix(in srgb, var(--fc) 60%, transparent), 0 0 20px var(--fc)}
 :root:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol.some{border:2px dashed #fff}
 :root.th-arcade:not(#_):not(#__):not(#___):not(#____) #list .fcard.fcol{border-radius:0}
+/* v406 : mode accords de l'éditeur : temps allumés sur la portée + camemberts (notes puis types) sur un fond flouté */
+#ed-score .ch-beat{fill:rgba(92,242,255,.08); stroke:none; transition:fill .15s}
+#ed-score .ch-beat.b1{fill:rgba(92,242,255,.14)}
+#ed-score .ch-beat.has{fill:rgba(255,95,200,.2)}
+#ed-score .ch-beat.sel{fill:rgba(255,225,90,.32)}
+@media (hover:hover){ #ed-score .ch-beat:hover{fill:rgba(92,242,255,.26)} }
+#ed-score .ch-sep{stroke:rgba(255,255,255,.5); stroke-width:1.3; stroke-dasharray:3 4; pointer-events:none}
+#ed-score .ch-sep.bar{stroke:rgba(255,255,255,.8); stroke-dasharray:7 3}
+#ed-score .ch-name{fill:#FFE15A; font-family:var(--font-display),sans-serif; font-weight:800; font-size:15px; pointer-events:none}
+.ch-pop{position:fixed; inset:0; z-index:140; display:grid; place-items:center; background:rgba(8,6,20,.38);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); animation:chpIn .22s ease-out; transition:opacity .22s}
+.ch-pop.out{opacity:0; pointer-events:none}
+@keyframes chpIn{from{opacity:0}}
+.ch-pop-in{display:grid; justify-items:center; gap:8px; width:100%}
+.ch-pop-t{margin:0; font-family:var(--font-display),sans-serif; font-weight:800; font-size:15px; color:#fff; opacity:.85; pointer-events:none}
+.ch-pop svg{width:min(94vw, 440px, calc(var(--vh0,100vh) - 110px)); min-width:240px; height:auto; overflow:visible; display:block}
+.chp-part{transform-box:view-box; transform-origin:0 0}
+.chp-slice{fill:var(--c); fill-opacity:.24; stroke:var(--c); stroke-width:1.5; stroke-linejoin:round; cursor:pointer; outline:none;
+  transform:translate(var(--ox),var(--oy)); transition:transform .16s cubic-bezier(.2,.8,.3,1), fill-opacity .16s;
+  filter:drop-shadow(0 0 5px color-mix(in srgb, var(--c) 60%, transparent))}
+.chp-part.cur .chp-slice{fill-opacity:.6}
+@media (hover:hover){ .chp-slice:hover, .chp-slice:focus-visible{fill-opacity:.6; transform:translate(calc(var(--ox) * 3.5),calc(var(--oy) * 3.5))} }
+.chp-slice:active{fill-opacity:.75}
+.chp-lbl{fill:#fff; font-family:var(--font-display),sans-serif; font-weight:800; pointer-events:none; user-select:none; transform:translate(var(--ox),var(--oy))}
+.chp-midg{transform-box:view-box; transform-origin:0 0}
+.chp-mid{fill:rgba(18,14,38,.9); stroke:rgba(255,255,255,.4); stroke-width:1.3; cursor:pointer; outline:none}
+@media (hover:hover){ .chp-mid:hover{stroke:#fff} }
+.chp-mtxt{fill:#fff; font-family:var(--font-display),sans-serif; font-weight:800; font-size:12px; pointer-events:none; user-select:none}
+:root.th-arcade:not(#_):not(#__):not(#___) .chp-slice{fill-opacity:.85; stroke:#16051F; stroke-width:3; filter:none}
+:root.th-arcade:not(#_):not(#__):not(#___) .chp-part.cur .chp-slice{stroke:#fff}
+:root.th-arcade:not(#_):not(#__):not(#___) .chp-lbl{font-family:"Silkscreen",monospace; fill:#16051F}
 /* v364 : camembert de l'entrée de Mes licks */
 .cat-pie{grid-column:1/-1; display:grid; place-items:center; padding:8px 0; margin:0 -20px}
 /* v365 (demande de l'utilisateur) : camembert un peu plus grand */
@@ -1847,7 +1878,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 405</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 406</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1970,8 +2001,12 @@ const KEYS=[
   {id:'Eb',pc:3,letter:2,label:'E♭'},{id:'Ab',pc:8,letter:5,label:'A♭'},{id:'Db',pc:1,letter:1,label:'D♭'},
   {id:'F#',pc:6,letter:3,label:'F♯'},{id:'B',pc:11,letter:6,label:'B'},{id:'E',pc:4,letter:2,label:'E'},
   {id:'A',pc:9,letter:5,label:'A'},{id:'D',pc:2,letter:1,label:'D'},{id:'G',pc:7,letter:4,label:'G'}];
-const QUAL={maj7:[0,4,7,11], m7:[0,3,7,10], '7':[0,4,7,10], m7b5:[0,3,6,10], maj:[0,4,7], m:[0,3,7]};
-const SUF={maj7:'maj7', m7:'m7', '7':'7', m7b5:'m7♭5', maj:'', m:'m'};
+const QUAL={maj7:[0,4,7,11], m7:[0,3,7,10], '7':[0,4,7,10], m7b5:[0,3,6,10], maj:[0,4,7], m:[0,3,7],
+  // v406 : plus de types d'accords (camembert de l'éditeur)
+  dim7:[0,3,6,9], aug:[0,4,8], '6':[0,4,7,9], m6:[0,3,7,9], sus4:[0,5,7], '7sus4':[0,5,7,10], '9':[0,4,7,10,14], maj9:[0,4,7,11,14], m9:[0,3,7,10,14], '13':[0,4,10,14,21]};
+const SUF={maj7:'maj7', m7:'m7', '7':'7', m7b5:'m7♭5', maj:'', m:'m', dim7:'°7', aug:'+', '6':'6', m6:'m6', sus4:'sus4', '7sus4':'7sus4', '9':'9', maj9:'maj9', m9:'m9', '13':'13'};
+// ordre des types dans le 2e camembert
+const CH_ORDER=['maj','m','7','maj7','m7','m7b5','dim7','aug','6','m6','sus4','7sus4','9','maj9','m9','13'];
 const ROOTS=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 
 const n=(s,d,g)=>({s,d,g:g||null});
@@ -2159,7 +2194,9 @@ function drawGrand(box, lick, keyId, pick, opt){
   const vis=evs=>{ let n=evs.length-1; if(!pick) while(n>=0 && evs[n].midi===null) n--; return n; };
   const lastR=vis(eR), lastL=vis(eL);
   const endOf=(evs,n)=>n>=0? snap(evs[n].pos+evs[n].d) : 0, endC=Math.max(endOf(eR,lastR), endOf(eL,lastL));
-  const B=Math.max(2, Math.ceil(endC/8-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
+  // v406 : mode accords (éditeur) : les temps sont affichés ; la portée couvre aussi les accords placés après les notes
+  const CHM=!!(pick && pick.chordMode), chEnd=CHM? Math.max(0,...(lick.chords||[]).map(c=>c.p+2)) : 0;
+  const B=Math.max(2, Math.ceil(endC/8-1e-6), Math.ceil(chEnd/8-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
   const X0=28, TW=ROLL? Math.round(110+(W-110)*B/2) : W;
   const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(TW,H);
   const ctx=r.getContext(); ctx.setFillStyle('#121212'); ctx.setStrokeStyle('#121212');
@@ -2245,7 +2282,9 @@ function drawScore(box, lick, keyId, pick, opt){
   // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
   const endC=lastC>=0? snap(evs[lastC].pos+evs[lastC].d) : 0;
-  const B=Math.max(2, Math.ceil(endC/8-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
+  // v406 : mode accords (éditeur) : les temps sont affichés ; la portée couvre aussi les accords placés après les notes
+  const CHM=!!(pick && pick.chordMode), chEnd=CHM? Math.max(0,...(lick.chords||[]).map(c=>c.p+2)) : 0;
+  const B=Math.max(2, Math.ceil(endC/8-1e-6), Math.ceil(chEnd/8-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
   const TW=ROLL? Math.round(90+(W-90)*B/2) : W;
   const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(TW,H);
   const ctx=r.getContext(); ctx.setFillStyle('#121212'); ctx.setStrokeStyle('#121212');
@@ -2258,12 +2297,12 @@ function drawScore(box, lick, keyId, pick, opt){
   // v332 : dans l'éditeur la portée remonte (place gardée pour le fa 6 + nom d'accord)
   const s1=new VF.Stave(10,pick? 24 : 40,TW-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
   const labels={};
-  (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
+  if(!CHM) (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
   [s1].forEach((stave,b)=>{
     // v309 : page Jouer : les silences en fin de lick (anciens compléments automatiques) ne sont pas dessinés
     let lastN=evs.length-1; if(!pick) while(lastN>=0 && evs[lastN].midi===null) lastN--;
     const idxs=evs.map((e,i)=>i).filter(i=>i<=lastN);
-    if(!idxs.length) return;
+    if(!idxs.length && !CHM) return;
     const notes=idxs.map(i=>{
       const e=evs[i], rest=e.midi===null;
       // accord : toutes ses notes sur la même hampe, de la plus grave à la plus aiguë
@@ -2280,7 +2319,12 @@ function drawScore(box, lick, keyId, pick, opt){
       else if(grp.length){ groups.push(grp); grp=[]; sum=0; } });
     if(grp.length) groups.push(grp);
     const tuplets=groups.map(g=>new VF.Tuplet(g,{num_notes:3, notes_occupied:2}));
-    const voice=new VF.Voice({num_beats:4*B,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes);
+    // v406 : mode accords : notes fantômes (invisibles) jusqu'à la fin de la dernière mesure, pour que chaque temps ait sa place
+    const ghosts=[];
+    if(CHM){ let gp=idxs.length? snap(evs[idxs[idxs.length-1]].pos+evs[idxs[idxs.length-1]].d) : 0;
+      if(Math.abs(gp*2-Math.round(gp*2))<1e-6 && gp%1){ ghosts.push({p:gp, n:new VF.GhostNote({duration:'16'})}); gp=snap(gp+0.5); }
+      gp=Math.ceil(gp-1e-6); for(;gp<B*8;gp++) ghosts.push({p:gp, n:new VF.GhostNote({duration:'8'})}); }
+    const voice=new VF.Voice({num_beats:4*B,beat_value:4}); voice.setMode(VF.Voice.Mode.SOFT); voice.addTickables(notes.concat(ghosts.map(g=>g.n)));
     VF.Accidental.applyAccidentals([voice], KS);
     // v342 : bécarre demandé (♮) : ajouté devant la note principale si elle n'a pas déjà une altération
     idxs.forEach((i,j)=>{ const e=evs[i]; if(!e.nat || e.midi===null) return;
@@ -2305,7 +2349,27 @@ function drawScore(box, lick, keyId, pick, opt){
     idxs.forEach((i,j)=>{ if(!evs[i].tie || !notes[j+1]) return;
       const ix=[...Array(1+evs[i].xs.length).keys()];
       try{ new VF.StaveTie({first_note:notes[j], last_note:notes[j+1], first_indices:ix, last_indices:ix}).setContext(ctx).draw(); }catch(_){} });
-    if(pick){
+    if(CHM){
+      // v406 : temps en surbrillance séparés par des pointillés ; toucher un temps = y placer un accord (pick.onBeat)
+      const svg=box.querySelector('svg'), NS='http://www.w3.org/2000/svg', end=stave.getNoteEndX();
+      const an=idxs.map((i,j)=>[evs[i].pos, notes[j].getAbsoluteX()]).concat(ghosts.map(g=>[g.p, g.n.getAbsoluteX()]));
+      an.push([B*8, end+8]); an.sort((a,b)=>a[0]-b[0]);
+      const X=p=>{ for(let q=0;q<an.length-1;q++){ const [p0,x0]=an[q], [p1,x1]=an[q+1]; if(p>=p0-1e-6 && p<=p1+1e-6) return p1>p0? x0+(x1-x0)*(p-p0)/(p1-p0) : x0; } return an[an.length-1][1]; };
+      const g=document.createElementNS(NS,'g'); g.setAttribute('class','ch-grid');
+      const ch=lick.chords||[];
+      for(let bt=0;bt<B*4;bt++){ const p=bt*2, x0=Math.max(stave.getNoteStartX()-6, X(p)-8), x1=bt+1<B*4? X(p+2)-8 : end+2;
+        const c=ch.find(z=>z.p===p);
+        const rc=document.createElementNS(NS,'rect'); rc.setAttribute('x',x0+1); rc.setAttribute('y',3); rc.setAttribute('width',Math.max(6,x1-x0-2)); rc.setAttribute('height',H-6); rc.setAttribute('rx',5);
+        rc.setAttribute('class','ch-beat'+(bt%4===0?' b1':'')+(c?' has':'')+(pick.chSel===p?' sel':'')); rc.style.cursor='pointer'; rc.style.touchAction='manipulation';
+        const tt=document.createElementNS(NS,'title'); tt.textContent='Mesure '+(Math.floor(bt/4)+1)+', temps '+(bt%4+1); rc.appendChild(tt);
+        rc.addEventListener('click',e=>{ e.preventDefault(); pick.onBeat(p, rc); });
+        g.appendChild(rc);
+        if(bt>0){ const ln=document.createElementNS(NS,'line'); ln.setAttribute('x1',x0); ln.setAttribute('x2',x0); ln.setAttribute('y1',6); ln.setAttribute('y2',H-6); ln.setAttribute('class','ch-sep'+(bt%4===0?' bar':'')); g.appendChild(ln); }
+        if(c){ const tx=document.createElementNS(NS,'text'); tx.setAttribute('x',(x0+x1)/2); tx.setAttribute('y',19); tx.setAttribute('text-anchor','middle'); tx.setAttribute('class','ch-name'); tx.textContent=chordName(k,c); g.appendChild(tx); }
+      }
+      svg.appendChild(g);
+    }
+    else if(pick){
       const svg=box.querySelector('svg'), end=stave.getNoteEndX();
       idxs.forEach((i,j)=>{
         const x0=notes[j].getAbsoluteX()-8, x1=j+1<notes.length? notes[j+1].getAbsoluteX()-8 : end;
@@ -4801,6 +4865,67 @@ function restAdd(v){
 const SLOT_LABELS=[...Array(MAX_BARS*2)].map((_,i)=>'Mesure '+(Math.floor(i/2)+1)+', temps '+(i%2?3:1));
 const NSLOT=SLOT_LABELS.length;
 let ed_={id:null, notes:[], dur:1, rest:false, acc:'b'};
+/* v406 (demande de l'utilisateur) : ACCORDS dans l'éditeur. Bouton Accords → mode accords : les temps s'allument sur la portée
+   (pointillés entre eux). Toucher un temps → camembert des 12 notes (fond flouté) ; choisir une note → il s'en va et un 2e camembert
+   arrive avec les types (maj, m, 7, maj7, m7, m7♭5, °7, +, 6, m6, sus4, 7sus4, 9, maj9, m9, 13). Centre : Effacer / retour. */
+const chPop={p:null, el:null};
+const CH_FOURTHS=[0,5,10,3,8,1,6,11,4,9,2,7];   // même ordre que le cercle de la page Jouer
+function chClose(){ const el=chPop.el; chPop.p=null; chPop.el=null; if(el){ el.classList.add('out'); setTimeout(()=>el.remove(),240); } }
+function chOpen(p){
+  if(chPop.el){ chPop.el.remove(); chPop.el=null; }
+  chPop.p=p; renderEdScore();
+  const pop=document.createElement('div'); pop.className='ch-pop'; chPop.el=pop;
+  pop.innerHTML='<div class="ch-pop-in"><p class="ch-pop-t"></p><svg viewBox="-118 -118 236 236" role="list"></svg></div>';
+  pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('ch-pop-in')){ chClose(); renderEdScore(); } });
+  document.body.appendChild(pop);
+  const bt=p/2; pop.querySelector('.ch-pop-t').textContent='Mesure '+(Math.floor(bt/4)+1)+' · temps '+(bt%4+1);
+  chPie(pop.querySelector('svg'), 'root', p);
+}
+function chPie(svg, stage, p, root){
+  const NS='http://www.w3.org/2000/svg', R=104, RI=34, cur=(ed_.chords||[]).find(c=>c.p===p);
+  const items=stage==='root'? CH_FOURTHS.map(r=>({lab:ROOTS[r], v:r, on:cur&&cur.r===r}))
+                            : CH_ORDER.map(q=>({lab:ROOTS[root]+SUF[q], v:q, on:cur&&cur.r===root&&cur.q===q}));
+  const N=items.length, still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // l'ancien camembert s'en va (rétrécit et s'efface), le nouveau arrive en volant comme celui de Mes licks
+  [...svg.children].forEach(o=>{ if(still && o.animate){ const a=o.animate([{opacity:1,transform:'scale(1) rotate(0deg)'},{opacity:0,transform:'scale(.35) rotate(-25deg)'}],{duration:200,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'}); a.onfinish=()=>o.remove(); setTimeout(()=>o.remove(),300); } else o.remove(); });
+  const G=document.createElementNS(NS,'g'); G.setAttribute('class','chp');
+  const P=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
+  items.forEach((it,i)=>{
+    const a0=(-90-180/N+360*i/N)*Math.PI/180, a1=a0+2*Math.PI/N, am=(a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
+    const g=document.createElementNS(NS,'g'); g.setAttribute('class','chp-part'+(it.on?' cur':'')); g.setAttribute('role','listitem');
+    g.style.setProperty('--ox',(ux*1.8)+'px'); g.style.setProperty('--oy',(uy*1.8)+'px'); g.style.setProperty('--c', kbCol(N>1? i/(N-1) : 0));
+    const s=document.createElementNS(NS,'path'); s.setAttribute('class','chp-slice'); s.setAttribute('tabindex','0');
+    s.setAttribute('d','M'+P(RI,a0)+' L'+P(R,a0)+' A'+R+' '+R+' 0 0 1 '+P(R,a1)+' L'+P(RI,a1)+' A'+RI+' '+RI+' 0 0 0 '+P(RI,a0)+' Z');
+    s.setAttribute('aria-label',it.lab||'majeur');
+    const tx=document.createElementNS(NS,'text'); tx.setAttribute('class','chp-lbl'); tx.setAttribute('text-anchor','middle'); tx.setAttribute('dominant-baseline','central');
+    const rl=(R+RI)/2+4; tx.setAttribute('x',(ux*rl).toFixed(1)); tx.setAttribute('y',(uy*rl).toFixed(1));
+    tx.style.fontSize=(stage==='root'? 15 : it.lab.length>5? 9.5 : 11.5)+'px'; tx.textContent=it.lab;
+    g.append(s,tx); G.appendChild(g);
+    const pickIt=e=>{ e.preventDefault(); e.stopPropagation();
+      if(stage==='root'){ chPie(svg,'q',p,it.v); return; }
+      ed_.chords=(ed_.chords||[]).filter(c=>c.p!==p); ed_.chords.push({p, r:root, q:it.v});
+      chClose(); renderEditor(); };
+    s.addEventListener('click',pickIt); s.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') pickIt(e); });
+    if(still && g.animate){ const D=230;
+      g.animate([{transform:'translate('+(ux*D)+'px,'+(uy*D)+'px) rotate('+(i%2?40:-40)+'deg)', opacity:0},{opacity:1, offset:.3},{transform:'translate(0px,0px) rotate(0deg)', opacity:1}],
+                {duration:460, delay:120+i*(stage==='root'?24:18), easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); }
+  });
+  // centre : 1er camembert = Effacer (si un accord est déjà sur ce temps) ou fermer ; 2e = retour aux notes
+  const mid=document.createElementNS(NS,'g'); mid.setAttribute('class','chp-midg');
+  const c=document.createElementNS(NS,'circle'); c.setAttribute('r',RI-5); c.setAttribute('class','chp-mid'); c.setAttribute('tabindex','0');
+  const mt=document.createElementNS(NS,'text'); mt.setAttribute('class','chp-mtxt'); mt.setAttribute('text-anchor','middle'); mt.setAttribute('dominant-baseline','central');
+  mt.textContent=stage==='root'? (cur? 'Effacer' : '✕') : '← '+ROOTS[root]; if(stage==='root' && cur) mt.style.fontSize='9.5px';
+  c.setAttribute('aria-label', stage==='root'? (cur? 'Effacer l\'accord' : 'Fermer') : 'Revenir aux notes');
+  mid.append(c,mt); G.appendChild(mid);
+  const midGo=e=>{ e.preventDefault(); e.stopPropagation();
+    if(stage==='q'){ chPie(svg,'root',p); return; }
+    if(cur) ed_.chords=(ed_.chords||[]).filter(z=>z.p!==p);
+    chClose(); renderEditor(); };
+  c.addEventListener('click',midGo); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') midGo(e); });
+  if(still && mid.animate) mid.animate([{transform:'scale(0)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:260,delay:120,easing:'cubic-bezier(.2,1.4,.4,1)',fill:'backwards'});
+  svg.appendChild(G);
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && chPop.el){ chClose(); renderEdScore(); } });
 function edPos(){ return ed_.notes.reduce((a,x)=>snap(a+x.d),0); }
 function edMsg(t){ $('ed-msg').textContent=t||''; }
 function buildEditor(){
@@ -4863,9 +4988,8 @@ function buildEditor(){
   $('ed-listen').onclick=listenEditor;
   $('ed-save').onclick=saveEditor;
   // v405 : bouton Accords = affiche / cache les cases d'accords (sous les boutons)
-  $('ed-chbtn').onclick=()=>{ const g=document.getElementById('ed-chords-grp'); if(!g) return;
-    const on=g.hidden; g.hidden=!on; g.style.display=on?'':'none'; $('ed-chbtn').setAttribute('aria-pressed',String(on));
-    if(on) g.scrollIntoView({block:'nearest',behavior:'smooth'}); };
+  // v406 : bouton Accords = mode accords : les temps s'allument sur la portée, toucher un temps ouvre le camembert des notes
+  $('ed-chbtn').onclick=()=>{ ed_.chMode=!ed_.chMode; $('ed-chbtn').setAttribute('aria-pressed',String(ed_.chMode)); if(!ed_.chMode) chClose(); else ed_.sel=null; renderEdScore(); };
   $('ed-cancel').onclick=resetEditor;
 }
 const WHITE_PC=[0,2,4,5,7,9,11];
@@ -4919,7 +5043,7 @@ document.getElementById('kb-bar')?.addEventListener('click',e=>{
 KB_SRC().forEach(src=>new MutationObserver(kbBarLater).observe(src,{attributes:true, childList:true, subtree:true, characterData:true}));
 kbBarSync();
 { const es=document.getElementById('editor-sec');
-  if(es) new MutationObserver(()=>{ if(es.hidden) kbShow(false); }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
+  if(es) new MutationObserver(()=>{ if(es.hidden){ kbShow(false); chClose(); } }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
 function buildKb(){
   const kb=$('ed-kb'), lo=edLo(), hi=edHi(); kb.innerHTML=''; kb._lo=lo; kb._theme=curTheme();
   const whites=[]; for(let s=lo;s<=hi;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
@@ -6411,7 +6535,7 @@ function cleanImported(l){
   }
   notes.forEach((x,i)=>{ if(x.t && !tieOK(notes,i)) delete x.t; });
   if(checkBars(notes)) return null;
-  const chords=(Array.isArray(l.chords)?l.chords:[]).filter(c=>c&&Number.isInteger(c.p)&&c.p>=0&&c.p<MAX_E&&c.p%4===0&&Number.isInteger(c.r)&&c.r>=0&&c.r<12&&QUAL[c.q]).slice(0,NSLOT).map(c=>({p:c.p,r:c.r,q:c.q}));   // v343 : 8 mesures
+  const chords=(Array.isArray(l.chords)?l.chords:[]).filter(c=>c&&Number.isInteger(c.p)&&c.p>=0&&c.p<MAX_E&&c.p%2===0&&Number.isInteger(c.r)&&c.r>=0&&c.r<12&&QUAL[c.q]).slice(0,MAX_BARS*4).map(c=>({p:c.p,r:c.r,q:c.q}));   // v343 : 8 mesures
   const out={name:String(l.name||'Lick importé').slice(0,60), tip:String(l.tip||'').slice(0,300), notes /* v319 : pas de silences ajoutés (comme l'enregistrement depuis v309) */, chords, folder:l.folder, key:(l.key&&KEYS.some(k=>k.id===l.key))?l.key:null};
   if(Array.isArray(l.lh)){ const L=l.lh.length? cleanImported({notes:l.lh}) : {notes:[]}; if(L) out.lh=L.notes; }   // v343 : main gauche
   return out;
@@ -6455,16 +6579,9 @@ $('import-file').onchange=async e=>{
   renderList();
 };
 /* v326 : cases d'accord montrées = mesures utilisées par les notes (au moins 2), ou jusqu'au dernier accord déjà choisi */
-function edSlots(){
-  let b=Math.max(2, Math.ceil(edPos()/8-1e-6));
-  for(let i=NSLOT-1;i>=0;i--) if($('ch-r-'+i).value!==''){ b=Math.max(b, Math.floor(i/2)+1); break; }
-  return Math.min(NSLOT, 2*b);
-}
-function edChords(){
-  const out=[];
-  for(let i=0;i<edSlots();i++){ const r=$('ch-r-'+i).value; if(r!=='') out.push({p:i*4, r:+r, q:$('ch-q-'+i).value}); }
-  return out;
-}
+function edSlots(){ return 0; }   // v406 : anciennes cases d'accords (listes) remplacées par le mode accords sur la portée
+/* v406 : accords de l'éditeur = ed_.chords [{p (en croches, sur un temps), r, q}] */
+function edChords(){ return (ed_.chords||[]).filter(c=>c.p>=0 && c.p<MAX_E && QUAL[c.q]).map(c=>({p:c.p,r:c.r,q:c.q})).sort((a,b)=>a.p-b.p); }
 /* v343 : deux portées : ed_.notes = la main en cours d'écriture, ed_.other = l'autre main */
 const edRH=()=>ed_.two && ed_.hand==='l'? ed_.other : ed_.notes;
 const edLH=()=>!ed_.two? [] : ed_.hand==='l'? ed_.notes : ed_.other;
@@ -6479,7 +6596,8 @@ function edLick(){ const l={name:$('ed-name').value.trim()||'Nouveau lick', fold
 function renderEdScore(){
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
   const box=$('ed-score'), wrap=box.parentElement, sl=wrap.scrollLeft;
-  drawScore(box, edLick(), 'C', {sel:ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand});
+  { const cb=document.getElementById('ed-chbtn'); if(cb && cb.getAttribute('aria-pressed')!==String(!!ed_.chMode)) cb.setAttribute('aria-pressed',String(!!ed_.chMode)); }
+  drawScore(box, edLick(), 'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen});   // v406 : mode accords
   // v326 : portée longue : on voit la fin pendant qu'on écrit, la note choisie quand on en sélectionne une ; sinon on ne bouge pas
   const R=box._roll; if(!R){ wrap.scrollLeft=0; return; }
   const vw=wrap.clientWidth, x=ed_.sel!=null? (R.exA||R.ex)[ed_.sel] : null;
@@ -6605,13 +6723,13 @@ function loadEditor(l){
   ed_={id:l.id, folder:l.folder, notes:l.notes.map(x=>({...x})), dur:1, rest:false, acc:'b', two, hand:'r', other:two? l.lh.map(x=>({...x})) : []};
   edChoose(false); buildKb();
   $('ed-name').value=l.name; $('ed-tip').value=l.tip||'';
-  for(let i=0;i<NSLOT;i++){ const c=(l.chords||[]).find(x=>x.p===i*4); $('ch-r-'+i).value=c?String(c.r):''; $('ch-q-'+i).value=c?c.q:'maj7'; }
+  ed_.chords=(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q}));
   edMsg(''); renderEditor(); $('editor-sec').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function resetEditor(){
   ed_={id:null, notes:[], dur:1, rest:false, acc:'b', two:false, hand:'r', other:[]}; $('ed-name').value=''; $('ed-tip').value='';
   if($('ed-kb')._lo!==HAND_R[0]) buildKb();
-  for(let i=0;i<NSLOT;i++){ $('ch-r-'+i).value=''; $('ch-q-'+i).value='maj7'; }
+  ed_.chords=[];
   edMsg(''); renderEditor();
 }
 
@@ -6627,7 +6745,7 @@ function boot(data){
   for(let i=0;i<NSLOT;i++) $('ch-q-'+i).value='maj7';
   // exemple prérempli dans l'éditeur pour montrer le fonctionnement
   ed_.notes=[{s:7,d:1,g:null},{s:9,d:1,g:null},{s:11,d:1,g:null},{s:12,d:1,g:null}];
-  $('ch-r-0').value='0';
+  ed_.chords=[{p:0,r:0,q:'maj7'}];
   state.folder=null;
   go(location.hash==='#licks'?'licks':location.hash==='#reglages'?'settings':location.hash==='#communaute'?'community':'play');
   initStore();
