@@ -1845,7 +1845,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 402</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 403</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1915,7 +1915,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           <span class="label">Accords (facultatif, écrits en Do)</span>
           <div class="chord-slots" id="ed-chords"></div>
         </div>
-        <p class="hint-ed" id="ed-hint" style="margin:0;font-size:13px;color:var(--teal);font-weight:500"></p>
+        <p class="hint-ed" id="ed-hint" hidden style="display:none;margin:0;font-size:13px;color:var(--teal);font-weight:500"></p>
         <!-- v401 : bouton clavier MIDI déplacé dans Réglages -->
         <div class="chips" style="align-items:center;display:none" hidden>
           <button class="btn small mic-btn" id="mic-btn" aria-pressed="false"></button>
@@ -1938,7 +1938,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <button class="btn small" id="ed-cancel" hidden>Annuler la modification</button>
           </div>
         </div>
-        <p style="margin:0;font-size:13px;color:var(--muted)">Écris le lick en Do : la page Jouer le transpose dans la tonalité choisie. Joue les notes sur ton clavier MIDI pour les ajouter. Son de piano : banque FluidR3 GM (licence CC BY 3.0).</p>
+        <!-- v403 (demande de l'utilisateur) : texte « Écris le lick en Do… » et texte d'aide bleu (#ed-hint) retirés -->
+        <p hidden style="display:none">Son de piano : banque FluidR3 GM (licence CC BY 3.0).</p>
       </div>
     </section>
   </div>
