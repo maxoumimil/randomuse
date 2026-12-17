@@ -1686,7 +1686,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 362</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 363</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5455,7 +5455,7 @@ function chkError(wp, why){
   const what=why? why : chk.rel? (instr==='piano'?'tu as joué ':'tu as chanté ')+ivName(Math.round(siv))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
     : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name;
   const msg='Raté : '+what+' · on reprend au début';
-  chkMsg(msg,'bad'); shakeSheet();
+  chkMsg(msg,'bad'); shakeSheet(); sfx('fail');
   // v323 : on garde le son des dernières secondes (micro seulement) pour pouvoir l'envoyer depuis Réglages
   if(mic && mic.rec && !mic.midi){ const R=mic.rec, n=R.length, out=new Float32Array(n); for(let k=0;k<n;k++) out[k]=R[(mic.recI+k)%n];
     const l=curLick(); errRec={audio:out, sr:ac.sampleRate, info:{lick:l&&l.name, note:chk.pos+1, msg, instr, mode:chk.rel?'courbe':'portee', key:state.key, when:new Date().toISOString()}};
@@ -5776,10 +5776,40 @@ function chkRestartNow(){
   const el=document.getElementById('thumb'); if(el){ el.getAnimations().forEach(a=>a.cancel()); el.hidden=true; }
   chkReset(); return true;
 }
-function chkFinish(){
-  chk.done=true; chk.fin=true;
+/* v363 (demande de l'utilisateur) : un son quand le lick est RÉUSSI (sans faute) et un son quand c'est RATÉ.
+   Sons fabriqués par l'appli (pas de fichier). Néon : carillon qui monte / deux notes graves qui descendent.
+   Arcade : les mêmes idées en 8 bits (ondes carrées). */
+function sfx(kind){
+  try{
+    ensureAudio(); if(ac.state==='suspended') ac.resume();
+    const arc=curTheme()==='arcade', t0=ac.currentTime+0.02;
+    const out=ac.createGain(); out.gain.value=1; out.connect(master);
+    const tone=(f, t, dur, type, vol, f2)=>{
+      const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
+      if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+dur);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t+dur+0.05);
+    };
+    if(kind==='win'){
+      // v363b (demande de l'utilisateur) : sons TRÈS courts (~0,2 s)
+      if(arc){ [784,1047,1568].forEach((f,i)=>tone(f, t0+i*0.04, 0.05, 'square', 0.07)); tone(2093, t0+0.12, 0.09, 'square', 0.07); }
+      else [1319,2093].forEach((f,i)=>{ const t=t0+i*0.06; tone(f, t, i? 0.18 : 0.09, 'sine', 0.16); tone(f*2, t, 0.07, 'sine', 0.03); });
+    } else {
+      if(arc){ tone(311, t0, 0.07, 'square', 0.08); tone(220, t0+0.075, 0.13, 'square', 0.08, 110); }
+      else {
+        const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900; lp.connect(out);
+        const two=(f, t, dur, f2)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type='triangle'; o.frequency.setValueAtTime(f,t);
+          if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+dur);
+          g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.32,t+0.012); g.gain.setValueAtTime(0.32,t+dur*0.5); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+          o.connect(g); g.connect(lp); o.start(t); o.stop(t+dur+0.05); };
+        two(220, t0, 0.08); two(175, t0+0.085, 0.14, 160);
+      }
+    }
+  }catch(_){}
+}
+function chkFinish(){  chk.done=true; chk.fin=true;
   chkMsg(chk.err? 'Lick fini avec '+chk.err+' erreur'+(chk.err>1?'s':'')+', rejoue-le !' : 'Bravo, sans faute !', chk.err?'bad':'win');
-  if(!chk.err) showThumb();
+  if(!chk.err){ showThumb(); sfx('win'); }
   try{ arcPts(chk.err? 0 : 1000); }catch(_){}
   // lick fini : en mode automatique on passe au suivant, sinon (manuel ou pause) on peut le rejouer
   chk.timer=setTimeout(()=>{ if(chk.on && chk.done){ if(config.interval && !paused) nextLick(); else chkReset(); } }, 2500);
