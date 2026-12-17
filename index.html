@@ -246,12 +246,28 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
   background:linear-gradient(180deg, var(--kc) 0%, color-mix(in srgb, var(--kc) 88%, #fff) 70%, var(--kc) 100%) padding-box,
     radial-gradient(closest-side, color-mix(in srgb, var(--kc) 75%, transparent) 55%, transparent 100%) border-box}
 .kb-sheet .wk.hit{z-index:1} .kb-sheet .bk.hit{z-index:3}   /* une blanche allumée reste SOUS les touches noires */
-.kb-sheet .wk.hit::after, .kb-sheet .bk.hit::after{opacity:1; transition:opacity .14s cubic-bezier(.3,.6,.4,1)}   /* v384 : s'allume vite mais progressivement */   /* rapide (demande de l'utilisateur) */
+.kb-sheet .wk.hit::after, .kb-sheet .bk.hit::after{opacity:0}   /* v386 : remplacé par l'effet « lampe » ci-dessous */
+/* v386 (demande de l'utilisateur) : touche = LAMPE qui s'allume. Deux couches (seules l'opacité et la taille bougent : fluide) :
+   - .kcore : la touche se remplit de SA couleur, un peu plus claire au centre (comme un filament), jamais blanche
+   - .kbloom : halo de la même couleur qui grandit autour de la touche (léger dépassement puis se pose) ; à l'extinction il
+     continue de s'étendre en s'effaçant (rémanence) */
+.kb-sheet .kcore, .kb-sheet .kbloom{position:absolute; pointer-events:none; opacity:0}
+.kb-sheet .kcore{inset:0; border-radius:inherit; z-index:1;
+  background:radial-gradient(55% 38% at 50% 64%, color-mix(in srgb, var(--kc) 55%, #fff), transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--kc) 85%, #000) 0%, var(--kc) 28%, var(--kc) 100%);
+  transition:opacity .42s cubic-bezier(.4,0,.6,1)}
+.kb-sheet .kbloom{inset:-34px -26px; z-index:0; transform:scale(.55);
+  background:radial-gradient(closest-side, var(--kc) 0%, color-mix(in srgb, var(--kc) 75%, transparent) 45%, color-mix(in srgb, var(--kc) 30%, transparent) 72%, transparent 100%);
+  transition:opacity .5s cubic-bezier(.4,0,.6,1), transform .5s cubic-bezier(.2,.6,.3,1)}
+.kb-sheet .wk.hit .kcore, .kb-sheet .bk.hit .kcore{opacity:1; transition:opacity .16s cubic-bezier(.25,.6,.35,1)}
+.kb-sheet .wk.hit .kbloom, .kb-sheet .bk.hit .kbloom{opacity:1; transform:scale(1); transition:opacity .2s ease-out, transform .24s cubic-bezier(.2,.9,.3,1.25)}
+.kb-sheet .wk:not(.hit) .kbloom, .kb-sheet .bk:not(.hit) .kbloom{transform:scale(1.25)}
+.kb-sheet .wk>span, .kb-sheet .bk>span{position:relative; z-index:2}   /* rapide (demande de l'utilisateur) */
 .kb-sheet .wk.hit{filter:none}
 .kb-sheet .bk{height:58%; border:1px solid #000; border-radius:0 0 7px 7px; background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%);
   box-shadow:inset 0 -5px 0 rgba(255,255,255,.07), inset 1px 0 0 rgba(255,255,255,.06), 0 3px 0 rgba(0,0,0,.55); transition:background .12s, box-shadow .12s}
 @media (hover:hover){ .kb-sheet .bk:hover{background:linear-gradient(180deg,#3A3846,#1B1A23)} }
-.kb-sheet .bk.hit{background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%)}
+.kb-sheet .bk.hit{background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%); background-clip:padding-box}
 :root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet .kb-wrap{border-radius:0}
 :root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet .wk, :root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet .bk{border-radius:0}
 .wk,.bk{position:absolute; top:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding-bottom:8px; cursor:pointer}
@@ -260,7 +276,7 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 .wk.c{color:#14201D}
 /* v383 : survol seulement avec une souris (sur téléphone, la dernière touche touchée gardait ce « survol » et restait BLANCHE) */
 @media (hover:hover){ .wk:not(.kb-sheet .wk):hover{background:#EEF3F1} .bk:not(.kb-sheet .bk):hover{background:#33413D} }
-.wk.hit{background:#F2A93B} .bk.hit{background:#B86E00}
+.wk.hit:not(.kb-sheet .wk){background:#F2A93B} .bk.hit:not(.kb-sheet .bk){background:#B86E00}   /* v386 : pas sur le clavier lumineux (liseré orange) */
 .ed-actions{display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center}
 
 .toast{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 18px; border-radius:999px; font-weight:600; font-size:14px; z-index:20; max-width:calc(100% - 32px); text-align:center}
@@ -1781,7 +1797,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 385</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 386</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4844,7 +4860,7 @@ function buildKb(){
   for(let s=lo;s<=hi;s++){
     const el=document.createElement('div'); const pc=mod(s,12);
     const isW=[0,2,4,5,7,9,11].includes(pc);
-    if(isW){ const i=whites.indexOf(s); el.className='wk'+(pc===0?' c':''); el.style.left=(i*w)+'%'; el.style.width=w+'%'; el.textContent=pc===0?'Do'+(Math.floor(s/12)+4):''; }
+    if(isW){ const i=whites.indexOf(s); el.className='wk'+(pc===0?' c':''); el.style.left=(i*w)+'%'; el.style.width=w+'%'; if(pc===0){ const t=document.createElement('span'); t.textContent='Do'+(Math.floor(s/12)+4); el.appendChild(t); } }
     else { const i=whites.indexOf(s-1); el.className='bk'; el.style.left=((i+1)*w-bw/2)+'%'; el.style.width=bw+'%'; }
     el.setAttribute('role','button'); el.setAttribute('aria-label','Ajouter la note '+ROOTS[pc]+(Math.floor(s/12)+4));
     // v381 : allumée tant que le doigt appuie (au moins 0,15 s), puis s'éteint en fondu (CSS)
@@ -4853,6 +4869,7 @@ function buildKb(){
       addNote(s); });
     ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,e=>{ if(rec) recOff(60+s, e.timeStamp||performance.now());
       if(el.classList.contains('hit')){ clearTimeout(el._offT); el._offT=setTimeout(()=>el.classList.remove('hit'), Math.max(0, 150-(performance.now()-(el._hitT||0)))); } }));
+    el.insertAdjacentHTML('afterbegin','<i class="kbloom"></i><i class="kcore"></i>');   // v386 : couches de l'effet lampe
     kb.appendChild(el);
     // v377 : couleur lumineuse de la touche, prise dans la palette du thème de gauche à droite (les noires : entre leurs 2 voisines)
     // toute la palette sur chaque octave (comme la photo) : do = début de la palette, si = fin
