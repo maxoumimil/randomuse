@@ -1713,7 +1713,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 373</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 374</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1790,7 +1790,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           <span class="mic-note" id="mic-note" aria-live="polite"></span>
         </div>
         <span class="sync" id="mic-status">Chante une note à la fois. Pour répéter la même note, laisse un petit silence entre les deux.</span>
-        <div class="kb-wrap"><div class="kb" id="ed-kb"></div></div>
+        <!-- v374 (demande de l'utilisateur) : piano virtuel ENLEVÉ de l'éditeur (le code buildKb reste, l'élément est caché) -->
+        <div class="kb-wrap" hidden style="display:none"><div class="kb" id="ed-kb"></div></div>
         <p class="msg" id="ed-msg" role="status"></p>
         <div class="ed-actions">
           <div class="chips">
@@ -1802,7 +1803,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <button class="btn primary" id="ed-save">Enregistrer le lick</button>
           </div>
         </div>
-        <p style="margin:0;font-size:13px;color:var(--muted)">Écris le lick en Do : la page Jouer le transpose dans la tonalité choisie. Clique les touches pour ajouter les notes. Son de piano : banque FluidR3 GM (licence CC BY 3.0).</p>
+        <p style="margin:0;font-size:13px;color:var(--muted)">Écris le lick en Do : la page Jouer le transpose dans la tonalité choisie. Joue les notes sur ton clavier MIDI pour les ajouter. Son de piano : banque FluidR3 GM (licence CC BY 3.0).</p>
       </div>
     </section>
   </div>
@@ -6300,12 +6301,12 @@ function renderEditor(){
     v.classList.toggle('has',has); const t=has?'Voir ou refaire la vidéo du lick':'Filmer le lick'; v.setAttribute('aria-label',t); v.title=t; }
   { const r=$('ed-rest'), lab=sel?'Changer la note choisie en silence':'Ajouter un silence de la durée choisie'; if(!r.dataset.ic){ r.innerHTML=restIcon(2); r.dataset.ic='1'; } r.setAttribute('aria-label',lab); r.title=lab; }   // v353 : symbole du soupir (fonctionnement : ancien système, un appui = un silence)
   $('ed-hint').textContent=ed_.rest && !sel
-    ? 'Silences : touche une durée pour écrire le silence correspondant (croche = demi-soupir, noire = soupir…). Touche le symbole du silence, ou une touche du clavier, pour revenir aux notes.'
+    ? 'Silences : touche une durée pour écrire le silence correspondant (croche = demi-soupir, noire = soupir…). Touche le symbole du silence pour revenir aux notes.'
     : ed_.chord
     ? 'Accord activé : chaque touche s\'ajoute à '+(sel?'la note sélectionnée':'la dernière note')+' (une touche déjà dans l\'accord l\'en retire). Désactive « Accord » pour écrire la note suivante.'
     : sel
-    ? 'Note '+(ed_.sel+1)+' sélectionnée : fais-la glisser vers le haut ou le bas, ou clique une touche pour changer sa hauteur, une durée pour changer sa valeur. Flèches ↑ ↓ : un demi-ton, ← → : note voisine, Suppr : supprimer, Échap : désélectionner.'
-    : 'Clique les touches pour ajouter des notes. Pour un accord : appuie les touches ensemble sur un clavier MIDI. Clique une note sur la partition pour la sélectionner, ou garde le clic enfoncé pour la faire glisser.';
+    ? 'Note '+(ed_.sel+1)+' sélectionnée : fais-la glisser vers le haut ou le bas, ou joue une note au clavier MIDI pour changer sa hauteur, une durée pour changer sa valeur. Flèches ↑ ↓ : un demi-ton, ← → : note voisine, Suppr : supprimer, Échap : désélectionner.'
+    : 'Joue les notes sur ton clavier MIDI pour les ajouter (ou enregistre en temps réel avec ●). Pour un accord : appuie les touches ensemble. Clique une note sur la partition pour la sélectionner, ou garde le clic enfoncé pour la faire glisser.';
   renderEdScore();
 }
 function fillRests(notes){
