@@ -988,7 +988,10 @@ html.touch body.on-play:not(.show-top) .top-btn{display:flex; position:fixed; z-
 html.touch body.on-play .brand-fix{display:inline-flex; position:fixed; z-index:44; margin:0; pointer-events:none;
   left:calc(16px + env(safe-area-inset-left, 0px)); top:calc(12px + env(safe-area-inset-top, 0px));
   transition:opacity .25s ease .3s}
-html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s ease}
+/* v366 (demande de l'utilisateur) : le bandeau qui descend n'a PLUS de logo ni de nom (inutile : le logo fixe reste affiché par-dessus).
+   La place du titre est gardée (visibility) pour que les onglets ne passent pas sous le logo fixe. */
+html.touch body.on-play .top>h1{visibility:hidden}
+html.touch body.on-play.show-top .brand-fix{z-index:51}
 /* 7. cercle des quartes : parts en dégradé, la tonalité choisie ressort en relief */
 #pie .wedge path{fill:url(#pg-off)}
 #pie .wedge:hover path, #pie .wedge:focus-visible path{fill:url(#pg-hov)}
@@ -1703,7 +1706,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 365</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 366</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
