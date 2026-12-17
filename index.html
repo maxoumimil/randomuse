@@ -958,7 +958,7 @@ html:has(.vrec), html:has(.vrec) body{overflow:hidden}
 .dur-chip{width:46px; height:46px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:14px}
 .dur-chip svg{width:24px; height:35px; display:block}
 /* v260 : rangée des durées + 2 boutons-icônes (effacer la dernière note / tout effacer) juste à droite */
-.dur-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px}
+.dur-row{display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px 16px}
 .dur-tools{gap:6px}
 /* v376 (demande de l'utilisateur) : les valeurs rythmiques ensemble, et les 5 boutons d'outils ensemble, chacun dans un cadre à légère lumière */
 #ed-durs, .dur-row .dur-tools{padding:6px; border-radius:16px; border:1px solid rgba(255,255,255,.12);
@@ -1845,7 +1845,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 403</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 404</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1895,7 +1895,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
               <button class="chip dur-chip ed-ico" id="ed-undo" aria-label="Effacer la dernière note" title="Effacer la dernière note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9.2L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
-            <button class="btn primary" id="ed-save">Enregistrer le lick</button>
+            <!-- v404 : width 0 + min-width 100 % → le bouton prend la largeur des outils sans l'élargir (les 2 pavés restent côte à côte) -->
+            <button class="btn primary" id="ed-save" style="width:0;min-width:100%;white-space:normal;line-height:1.15;padding-left:6px;padding-right:6px">Enregistrer</button>
             </div>
           </div>
           <div class="chips" id="ed-opts">
@@ -6537,7 +6538,7 @@ function renderEditor(){
   const fo=folderList().find(x=>x.id===(ed_.folder||state.folder));
   $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+(fo?' dans « '+fo.name+' »':(state.folder==null&&!ed_.id?' dans « Non classés »':''));
   $('ed-cancel').hidden=!ed_.id;
-  $('ed-save').textContent=ed_.id?'Enregistrer les modifications':'Enregistrer le lick';
+  $('ed-save').textContent='Enregistrer';   // v404 (demande de l'utilisateur) : toujours « Enregistrer »
   const sel=ed_.sel!=null;
   { const u=$('ed-undo'), l=sel?'Supprimer la note sélectionnée':'Effacer la dernière note'; u.setAttribute('aria-label',l); u.title=l; }   // v260 : bouton-icône
   $('ed-desel').hidden=!sel;
