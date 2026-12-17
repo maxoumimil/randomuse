@@ -757,7 +757,7 @@ html.choose-open, html.choose-open body{overflow:hidden}
 /* chemin sur sa propre ligne (pleine largeur), puis UNE ligne de boutons : écrire/renommer/poubelle au centre, ranger et ✓ à droite */
 .crumb-row{flex-wrap:wrap; row-gap:6px}
 .crumb-row .crumbs{flex:1 0 100%; min-width:0}
-.crumb-row #fold-tools{flex:none; margin:0 auto; flex-wrap:nowrap}
+.crumb-row #fold-tools{flex:none; margin:0 0 0 auto; flex-wrap:nowrap}   /* v368 (demande de l'utilisateur) : collés à ranger et ✓, à droite */
 .crumb-row #fold-tools:not([hidden]) ~ #sort-btn, .crumb-row #fold-tools:not([hidden]) ~ #sel-toggle{margin-left:0}
 .crumb-row #fold-tools[hidden]{display:none}
 :root:not(#_):not(#__):not(#___) #sort-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:var(--green-ink)}
@@ -1713,7 +1713,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 367</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 368</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
