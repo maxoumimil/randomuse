@@ -308,6 +308,16 @@ h1 span{color:var(--green)}
 .thumb{position:absolute; left:50%; top:50%; width:110px; height:110px; margin:-55px 0 0 -55px; z-index:3; pointer-events:none; transform-origin:50% 50%}
 .thumb[hidden]{display:none}
 .thumb svg{width:100%; height:100%; display:block; filter:drop-shadow(0 8px 14px rgba(16,24,22,.22))}
+/* v360 (demande de l'utilisateur) : couleurs du pouce selon le thème */
+.thumb .tb-sq{display:none}
+html.th-neon .thumb .tb-disc{fill:url(#thumb-nd)}
+html.th-neon .thumb .tb-ring{stroke:url(#thumb-nr); stroke-opacity:1; stroke-width:3.5}
+html.th-neon .thumb .tb-hand{fill:url(#thumb-nh); stroke:#fff}
+html.th-neon .thumb svg{filter:drop-shadow(0 0 8px rgba(255,95,200,.6)) drop-shadow(0 0 20px rgba(92,242,255,.4))}
+:root.th-arcade:not(#_):not(#__):not(#___) .thumb .tb-disc, :root.th-arcade:not(#_):not(#__):not(#___) .thumb .tb-ring{display:none}
+:root.th-arcade:not(#_):not(#__):not(#___) .thumb .tb-sq{display:inline}
+:root.th-arcade:not(#_):not(#__):not(#___) .thumb .tb-hand{fill:#FFC531; stroke:#16051F}
+:root.th-arcade:not(#_):not(#__):not(#___) .thumb svg{filter:drop-shadow(4px 4px 0 #4B1A78)}
 .score .ok, .score .ok *{fill:#F2B600 !important; stroke:#D9A200} /* note juste = jaune */
 .score .bad, .score .bad *{fill:#C62828 !important; stroke:#C62828}
 /* courbe : segments des notes, invisibles sauf au déchiffrage */
@@ -1562,7 +1572,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
       <div class="check-msg" id="check-msg" role="status" aria-live="polite" hidden></div>
       <!-- v339 : HUD du thème Arcade (caché dans les autres thèmes) -->
       <div class="arc-hud" aria-hidden="true"><span id="arc-hi">HI 000000</span><span id="arc-lives"><i></i><i></i><i></i></span></div>
-      <div class="thumb" id="thumb" aria-hidden="true" hidden><svg viewBox="0 0 100 100"><defs><linearGradient id="thumb-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BA35E"/><stop offset="1" stop-color="#16703D"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="url(#thumb-g)"/><circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><g transform="translate(23 21) scale(2.3)"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" fill="#F2B600" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
+      <div class="thumb" id="thumb" aria-hidden="true" hidden><svg viewBox="0 0 100 100"><defs><linearGradient id="thumb-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BA35E"/><stop offset="1" stop-color="#16703D"/></linearGradient><linearGradient id="thumb-nd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B1038"/><stop offset="1" stop-color="#2E1256"/></linearGradient><linearGradient id="thumb-nr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".55" stop-color="#FF5FC8"/><stop offset="1" stop-color="#B77BFF"/></linearGradient><linearGradient id="thumb-nh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE15A"/><stop offset=".5" stop-color="#FF8A6B"/><stop offset="1" stop-color="#FF5FC8"/></linearGradient></defs><rect class="tb-sq" x="8" y="8" width="84" height="84" fill="#FF3FC0" stroke="#16051F" stroke-width="5" shape-rendering="crispEdges"/><rect class="tb-sq tb-sq2" x="13" y="13" width="74" height="74" fill="none" stroke="#FF9BE3" stroke-width="3" shape-rendering="crispEdges"/><circle class="tb-disc" cx="50" cy="50" r="46" fill="url(#thumb-g)"/><circle class="tb-ring" cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><g transform="translate(23 21) scale(2.3)"><path class="tb-hand" d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" fill="#F2B600" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
     </section>
     <div class="play-btns">
       <div class="btn-grp">
@@ -1675,7 +1685,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 359</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 360</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
