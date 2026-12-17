@@ -155,6 +155,14 @@ h1 span{color:#1E8A4C}
 .seg{display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:999px; padding:3px; background:var(--surface-2); align-self:flex-start}
 .seg button{border:0; background:transparent; padding:5px 12px; border-radius:999px; font-size:13px; color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+/* v396 : pastille glissante des sélecteurs */
+.seg.has-pill{position:relative}
+.seg.has-pill>button{position:relative; z-index:1; transition:color .22s ease}
+.seg.has-pill>button[aria-pressed="true"]{background:transparent !important; box-shadow:none !important}
+.seg-pill{position:absolute; left:0; top:0; z-index:0; border-radius:999px; background:var(--green); pointer-events:none;
+  transition:transform .28s cubic-bezier(.3,.75,.25,1), width .28s cubic-bezier(.3,.75,.25,1); will-change:transform}
+:root.th-arcade:not(#_):not(#__):not(#___) .seg-pill{border-radius:0}
+:root.th-gold:not(#_):not(#__) .seg-pill{background:var(--key-lit); box-shadow:0 0 10px rgba(80,240,110,.5)}
 .toggle{border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:5px 12px; font-size:13px; display:inline-flex; align-items:center; gap:6px}
 .toggle::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--line)}
 .toggle[aria-pressed="true"]::before{background:var(--teal)}
@@ -274,6 +282,8 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 /* v390 : couche du balayage (voir kSweep) — l'effet lampe (.kcore / .kbloom) n'est plus utilisé */
 .kb-sheet .kcore, .kb-sheet .kbloom{display:none}
 .kb-sheet .ksweep{position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:1; transform:scaleY(0); transform-origin:50% 100%; will-change:transform}
+/* v396 (demande de l'utilisateur : « ça n'a pas marché, annule-le ») : PLUS AUCUN effet visuel d'appui sur les touches (balayage désactivé) */
+.kb-sheet .kclip, .kb-sheet .ksweep{display:none !important}
 .kb-sheet .kclip{position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:inherit; overflow:hidden}
 .kb-sheet .kclip>.ksweep{z-index:auto}
 .kb-sheet .wk .ksweep{background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 42%, #0A0814), color-mix(in srgb, var(--kc) 28%, #0A0814))}   /* v394 : plus de contour (il débordait) ; forme exacte via .kclip */   /* v393 : assombrie dans SA couleur (pas noire) + contour : on voit sa forme à côté des touches noires */
@@ -1812,7 +1822,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 395</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 396</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4850,6 +4860,8 @@ let kbBarRaf=0;
 function kbBarSync(){
   kbBarRaf=0;
   const bar=document.getElementById('kb-bar'), sh=document.getElementById('kb-sheet'); if(!bar || !sh) return;
+  // v396 : position précédente des pastilles copiées, pour qu'elles glissent aussi sur la bande
+  const oldPill=[...bar.querySelectorAll('.seg-pill')].map(p=>p.style.transform);
   bar.innerHTML='';
   KB_SRC().forEach(src=>{
     const c=src.cloneNode(true); c.removeAttribute('id'); c.classList.add('kbb-grp');
@@ -4858,6 +4870,9 @@ function kbBarSync(){
     c.querySelectorAll('[id]').forEach(el=>{ el.dataset.src=el.id; });
     bar.appendChild(c);
   });
+  // (les boutons de la bande sont plus petits : la pastille est recalculée sur la copie, en partant de son ancienne place)
+  [...bar.querySelectorAll('.seg-pill')].forEach((p,i)=>{ const from=oldPill[i];
+    p.style.transition='none'; if(from) p.style.transform=from; void p.offsetWidth; p.style.transition=''; segPill(p.parentElement); });
 }
 function kbBarLater(){ if(!kbBarRaf) kbBarRaf=requestAnimationFrame(kbBarSync); }
 document.getElementById('kb-bar')?.addEventListener('click',e=>{
@@ -4914,6 +4929,21 @@ function kSweep(el, on){
     const a=el._swIn; el._swIn=null;
     if(a && a.playState==='running') a.onfinish=out; else out();
   }
+}
+/* v396 (demande de l'utilisateur) : dans les sélecteurs (♭ ♯ ♮, mains), la pastille du choix GLISSE en douceur d'un bouton
+   à l'autre au lieu de sauter. Une pastille .seg-pill (derrière les boutons) prend la place et la taille du bouton choisi ;
+   seuls transform et width changent (transition CSS). */
+function segPill(seg){
+  if(!seg || !seg.classList) return;
+  let p=seg.querySelector(':scope>.seg-pill');
+  if(!p){ p=document.createElement('i'); p.className='seg-pill'; p.setAttribute('aria-hidden','true'); seg.prepend(p); seg.classList.add('has-pill'); }
+  const b=seg.querySelector(':scope>button[aria-pressed="true"]');
+  if(!b || !b.offsetWidth){ p.style.opacity='0'; return; }
+  const first=!p.dataset.on; p.dataset.on='1';
+  if(first) p.style.transition='none';
+  p.style.opacity='1'; p.style.width=b.offsetWidth+'px'; p.style.height=b.offsetHeight+'px';
+  p.style.transform='translate('+b.offsetLeft+'px,'+b.offsetTop+'px)';
+  if(first){ void p.offsetWidth; p.style.transition=''; }
 }
 const KB_ARC=[[0,'#FF3FC0'],[.2,'#FF8A3D'],[.4,'#FFC531'],[.6,'#7CF592'],[.8,'#35D4F2'],[1,'#B77BFF']];
 function kbCol(t){
@@ -6467,7 +6497,7 @@ function renderEditor(){
   // v264 : une liaison qui ne relie plus deux notes de même hauteur (note effacée, hauteur changée) disparaît
   ed_.notes.forEach((x,i)=>{ if(x.t && !tieOK(ed_.notes,i)) delete x.t; });
   { const i=tieTarget(); $('ed-tie').setAttribute('aria-pressed', i>=0 && tieOK(ed_.notes,i)); }
-  $('acc-b').setAttribute('aria-pressed',ed_.acc==='b'); $('acc-s').setAttribute('aria-pressed',ed_.acc==='s'); $('acc-n').setAttribute('aria-pressed',ed_.acc==='n');
+  $('acc-b').setAttribute('aria-pressed',ed_.acc==='b'); $('acc-s').setAttribute('aria-pressed',ed_.acc==='s'); $('acc-n').setAttribute('aria-pressed',ed_.acc==='n'); segPill($('acc-b').parentElement); segPill($('hand-r').parentElement);   // v396 : pastille qui glisse
   $('ed-hands').hidden=!ed_.two; $('hand-r').setAttribute('aria-pressed', !ed_.two || ed_.hand==='r'); $('hand-l').setAttribute('aria-pressed', !!ed_.two && ed_.hand==='l');   // v343
   // v326 : jusqu'à 8 mesures : on montre la mesure en cours d'écriture et son remplissage
   const pos=edPos(), full=pos>=MAX_E-1e-6, cb=full? MAX_BARS-1 : Math.floor(pos/8+1e-6), inb=full? 8 : snap(pos-cb*8);
