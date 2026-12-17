@@ -1835,7 +1835,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 399</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 400</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1892,11 +1892,12 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true" title="Touches noires en bémols">♭</button><button id="acc-s" aria-pressed="false" title="Touches noires en dièses">♯</button><button id="acc-n" aria-pressed="false" title="Bécarre devant les touches blanches (sur la note choisie, s'il y en a une)">♮</button></div>
           </div>
         </div>
-        <div class="fields">
+        <!-- v400 (demande de l'utilisateur) : Nom, Conseil, Accords, micro (Chanter / Voix grave) et Écouter cachés -->
+        <div class="fields" hidden style="display:none">
           <label class="field"><span class="label">Nom</span><input id="ed-name" maxlength="60" placeholder="Ex. ii–V–I avec enclosure"></label>
           <label class="field"><span class="label">Conseil (facultatif)</span><textarea id="ed-tip" maxlength="300" placeholder="Ce qu'il faut viser, comment le travailler…"></textarea></label>
         </div>
-        <div class="group">
+        <div class="group" hidden style="display:none">
           <span class="label">Accords (facultatif, écrits en Do)</span>
           <div class="chord-slots" id="ed-chords"></div>
         </div>
@@ -1905,14 +1906,14 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           <button class="btn small" id="midi-btn">Connecter un clavier MIDI</button>
           <span class="sync" id="midi-status">Branche ton clavier en USB : il est reconnu tout seul.</span>
         </div>
-        <div class="chips" style="align-items:center">
+        <div class="chips" style="align-items:center;display:none" hidden>
           <button class="btn small mic-btn" id="mic-btn" aria-pressed="false"></button>
           <div class="seg" role="group" aria-label="Octave de la voix">
             <button id="oct-0" aria-pressed="true">Voix telle quelle</button><button id="oct-12" aria-pressed="false">Voix grave (+1 octave)</button>
           </div>
           <span class="mic-note" id="mic-note" aria-live="polite"></span>
         </div>
-        <span class="sync" id="mic-status">Chante une note à la fois. Pour répéter la même note, laisse un petit silence entre les deux.</span>
+        <span class="sync" id="mic-status" hidden style="display:none">Chante une note à la fois. Pour répéter la même note, laisse un petit silence entre les deux.</span>
         <!-- v374 (demande de l'utilisateur) : piano virtuel ENLEVÉ de l'éditeur (le code buildKb reste, l'élément est caché) -->
         <!-- v375 (demande de l'utilisateur) : le clavier revient dans un panneau qui monte du bas (bouton clavier), flèche pour le cacher -->
         <div class="kb-sheet" id="kb-sheet"><button class="disp-btn kb-close" id="kb-close" aria-label="Cacher le clavier" title="Cacher le clavier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="kb-bar" id="kb-bar"></div><div class="kb-wrap"><div class="kb" id="ed-kb"></div></div></div>
@@ -1920,7 +1921,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         <div class="ed-actions">
           <div class="chips">
             <button class="btn small" id="ed-desel" hidden>Désélectionner</button>
-            <button class="btn small" id="ed-listen">Écouter</button>
+            <button class="btn small" id="ed-listen" hidden style="display:none">Écouter</button>
           </div>
           <div class="chips">
             <button class="btn small" id="ed-cancel" hidden>Annuler la modification</button>
@@ -6564,7 +6565,8 @@ function listenEditor(){
 async function saveEditor(){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
   if(!edRH().concat(edLH()).some(x=>x.s!==null)){ edMsg('Ajoute au moins une note avant d\'enregistrer.'); return; }
-  if(!$('ed-name').value.trim()){ edMsg('Donne un nom à ton lick.'); $('ed-name').focus(); return; }
+  // v400 : champ Nom caché → un nouveau lick prend automatiquement « Lick N » (N = nombre de licks du dossier + 1)
+  if(!$('ed-name').value.trim()){ const fl=folderLicks(ed_.folder||state.folder), nm=new Set(fl.map(x=>x.name)); let n=fl.length+1; while(nm.has('Lick '+n)) n++; $('ed-name').value='Lick '+n; }
   const l=edLick();   // v309 (demande de l'utilisateur) : plus de silences ajoutés pour compléter la portée
   $('ed-save').disabled=true;
   try{
