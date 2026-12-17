@@ -1835,7 +1835,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 398</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 399</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4511,7 +4511,7 @@ function renderCatPie(box){
     const card=document.createElement('div'); card.className='card fcard'+(f.cat?' cat':'')+(st?' '+st:''); card.id='fold-'+f.id; card.dataset.id=f.id;
     // v398 (demande de l'utilisateur) : carte de DOSSIER = couleur « au hasard » de la palette du thème (comme les touches du clavier),
     // fixe pour un même dossier (calculée à partir de son id), en dégradé avec un contour légèrement lumineux. Les cartes de licks ne changent pas.
-    if(!f.cat){ card.classList.add('fcol'); card.style.setProperty('--fc', kbCol(foldHue(f.id))); }
+    // v399 : l'utilisateur a demandé de remettre la couleur d'avant → couleurs au hasard désactivées.
     // corps : un bouton qui couvre toute la carte et ouvre le dossier (sauf pendant le renommage)
     const body=document.createElement(renaming===f.id?'div':'button'); body.className='card-open';
     // la carte n'affiche que le nom du dossier
