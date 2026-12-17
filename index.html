@@ -195,6 +195,17 @@ h3{font-family:var(--font-display); font-weight:700; font-size:20px; margin:0}
 .msg{font-size:13px; color:var(--danger); min-height:1.2em; margin:0}
 .kb-wrap{overflow-x:auto; padding-bottom:4px}
 .kb{position:relative; height:140px; min-width:620px; user-select:none; touch-action:manipulation}
+/* v375 : panneau du clavier qui monte du bas */
+.kb-sheet{position:fixed; left:0; right:0; bottom:0; z-index:95; padding:6px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+  background:var(--surface, #fff); border-radius:18px 18px 0 0; box-shadow:0 -10px 30px rgba(0,0,0,.35);
+  transform:translate3d(0,105%,0); transition:transform .24s cubic-bezier(.2,.8,.2,1); will-change:transform}
+.kb-sheet.open{transform:none}
+.kb-sheet[hidden]{display:none}
+.kb-sheet .kb-close{display:flex; margin:0 auto 6px; width:46px; height:30px; padding:0; border-radius:999px; align-items:center; justify-content:center}
+.kb-sheet .kb-close svg{width:20px; height:20px}
+html.th-neon .kb-sheet{background:rgba(22,18,44,.97); border-top:1px solid rgba(255,255,255,.1); box-shadow:0 -10px 30px rgba(0,0,0,.55), 0 -1px 18px rgba(183,123,255,.25)}
+:root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet{border-radius:0; background:#120826; border-top:3px solid #35D4F2}
+#ed-kbtn.on{color:var(--green); border-color:var(--green)}
 .wk,.bk{position:absolute; top:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding-bottom:8px; cursor:pointer}
 .wk{height:100%; background:#FBFCFB; border:1px solid #C9D3CF; border-radius:0 0 6px 6px; color:#56665F; font-size:11px; font-weight:600}
 .bk{height:60%; background:#1D2724; border:1px solid #0A100E; border-radius:0 0 4px 4px; z-index:2}
@@ -1713,7 +1724,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 374</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 375</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1757,6 +1768,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <div class="chips dur-tools">
               <button class="chip dur-chip ed-ico" id="ed-rec" aria-label="Enregistrer en jouant" title="Enregistrer en jouant"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-video" aria-label="Filmer le lick" title="Filmer le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.6l5.5-3.1v9l-5.5-3.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="vid-dot"></span></button>
+              <button class="chip dur-chip ed-ico" id="ed-kbtn" aria-label="Afficher le clavier" title="Afficher le clavier" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.2 6v7.5M12 6v7.5M16.8 6v7.5M7.2 13.5v5M12 13.5v5M16.8 13.5v5" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 6h3.2v7.5H5.6zM10.4 6h3.2v7.5h-3.2zM15.2 6h3.2v7.5h-3.2z" fill="currentColor"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-undo" aria-label="Effacer la dernière note" title="Effacer la dernière note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9.2L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
@@ -1791,7 +1803,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
         <span class="sync" id="mic-status">Chante une note à la fois. Pour répéter la même note, laisse un petit silence entre les deux.</span>
         <!-- v374 (demande de l'utilisateur) : piano virtuel ENLEVÉ de l'éditeur (le code buildKb reste, l'élément est caché) -->
-        <div class="kb-wrap" hidden style="display:none"><div class="kb" id="ed-kb"></div></div>
+        <!-- v375 (demande de l'utilisateur) : le clavier revient dans un panneau qui monte du bas (bouton clavier), flèche pour le cacher -->
+        <div class="kb-sheet" id="kb-sheet" hidden><button class="disp-btn kb-close" id="kb-close" aria-label="Cacher le clavier" title="Cacher le clavier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="kb-wrap"><div class="kb" id="ed-kb"></div></div></div>
         <p class="msg" id="ed-msg" role="status"></p>
         <div class="ed-actions">
           <div class="chips">
@@ -4724,6 +4737,21 @@ const WHITE_PC=[0,2,4,5,7,9,11];
 const accBS=()=>ed_.acc==='n'? (ed_.accBS||'b') : ed_.acc;   // v342 : en mode ♮, les touches noires gardent le dernier choix ♭ / ♯
 /* v343 : clavier de l'écran : main droite sol3 → fa6, main gauche (2 portées) do2 → sol4 ; reconstruit quand on change de main */
 const kbLo=()=>$('ed-kb')._lo ?? -5;
+/* v375 (demande de l'utilisateur) : clavier de l'éditeur dans un panneau qui MONTE DU BAS (vite et en douceur) par-dessus les boutons,
+   ouvert par le bouton clavier (#ed-kbtn), refermé par la flèche (ou en fermant l'éditeur) */
+const kbSheet=document.getElementById('kb-sheet');
+if(kbSheet) document.body.appendChild(kbSheet);   // hors de l'éditeur (qui défile / zoome) : toujours collé au bas de l'écran
+function kbShow(on){
+  const sh=document.getElementById('kb-sheet'), b=document.getElementById('ed-kbtn'); if(!sh) return;
+  if(b){ b.setAttribute('aria-expanded', on); b.classList.toggle('on', on); const t=on?'Cacher le clavier':'Afficher le clavier'; b.setAttribute('aria-label',t); b.title=t; }
+  clearTimeout(kbShow.t);
+  if(on){ sh.hidden=false; void sh.offsetWidth; sh.classList.add('open'); }
+  else if(!sh.hidden){ sh.classList.remove('open'); kbShow.t=setTimeout(()=>{ if(!sh.classList.contains('open')) sh.hidden=true; },260); }
+}
+document.getElementById('ed-kbtn')?.addEventListener('click',()=>kbShow(!document.getElementById('kb-sheet').classList.contains('open')));
+document.getElementById('kb-close')?.addEventListener('click',()=>kbShow(false));
+{ const es=document.getElementById('editor-sec');
+  if(es) new MutationObserver(()=>{ if(es.hidden) kbShow(false); }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
 function buildKb(){
   const kb=$('ed-kb'), lo=edLo(), hi=edHi(); kb.innerHTML=''; kb._lo=lo;
   const whites=[]; for(let s=lo;s<=hi;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
@@ -6306,7 +6334,7 @@ function renderEditor(){
     ? 'Accord activé : chaque touche s\'ajoute à '+(sel?'la note sélectionnée':'la dernière note')+' (une touche déjà dans l\'accord l\'en retire). Désactive « Accord » pour écrire la note suivante.'
     : sel
     ? 'Note '+(ed_.sel+1)+' sélectionnée : fais-la glisser vers le haut ou le bas, ou joue une note au clavier MIDI pour changer sa hauteur, une durée pour changer sa valeur. Flèches ↑ ↓ : un demi-ton, ← → : note voisine, Suppr : supprimer, Échap : désélectionner.'
-    : 'Joue les notes sur ton clavier MIDI pour les ajouter (ou enregistre en temps réel avec ●). Pour un accord : appuie les touches ensemble. Clique une note sur la partition pour la sélectionner, ou garde le clic enfoncé pour la faire glisser.';
+    : 'Joue les notes sur ton clavier MIDI, ou touche le bouton clavier pour en afficher un à l\'écran (● = enregistrer en temps réel). Pour un accord : appuie les touches ensemble. Clique une note sur la partition pour la sélectionner, ou garde le clic enfoncé pour la faire glisser.';
   renderEdScore();
 }
 function fillRests(notes){
