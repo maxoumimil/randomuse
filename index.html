@@ -1878,7 +1878,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 407</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 408</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4894,7 +4894,7 @@ function chOpen(p){
 function chPie(svg, stage, p, root){
   const NS='http://www.w3.org/2000/svg', R=104, RI=34, cur=(ed_.chords||[]).find(c=>c.p===p);
   const items=stage==='root'? CH_FOURTHS.map(r=>({lab:ROOTS[r], v:r, on:cur&&cur.r===r}))
-                            : CH_ORDER.map(q=>({lab:ROOTS[root]+SUF[q], v:q, on:cur&&cur.r===root&&cur.q===q}));
+                            : CH_ORDER.map(q=>({lab:SUF[q]||'maj', v:q, on:cur&&cur.r===root&&cur.q===q}));   // v408 : seulement le type (la note est au centre)
   const N=items.length, still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   // l'ancien camembert s'en va (rétrécit et s'efface), le nouveau arrive en volant comme celui de Mes licks
   [...svg.children].forEach(o=>{ if(still && o.animate){ const a=o.animate([{opacity:1,transform:'scale(1) rotate(0deg)'},{opacity:0,transform:'scale(.35) rotate(-25deg)'}],{duration:200,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'}); a.onfinish=()=>o.remove(); setTimeout(()=>o.remove(),300); } else o.remove(); });
@@ -4909,7 +4909,7 @@ function chPie(svg, stage, p, root){
     s.setAttribute('aria-label',it.lab||'majeur');
     const tx=document.createElementNS(NS,'text'); tx.setAttribute('class','chp-lbl'); tx.setAttribute('text-anchor','middle'); tx.setAttribute('dominant-baseline','central');
     const rl=(R+RI)/2+4; tx.setAttribute('x',(ux*rl).toFixed(1)); tx.setAttribute('y',(uy*rl).toFixed(1));
-    tx.style.fontSize=(stage==='root'? 15 : it.lab.length>5? 9.5 : 11.5)+'px'; tx.textContent=it.lab;
+    tx.style.fontSize=(stage==='root'? 15 : it.lab.length>4? 11 : 14)+'px'; tx.textContent=it.lab;
     g.append(s,tx); G.appendChild(g);
     const pickIt=e=>{ e.preventDefault(); e.stopPropagation();
       if(stage==='root'){ chPie(svg,'q',p,it.v); return; }
