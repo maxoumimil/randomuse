@@ -231,11 +231,12 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 :root.th-arcade:not(#_):not(#__):not(#___) .kb-bar .kbb-grp{border-radius:0}
 .kb-sheet .wk{border:2px solid transparent; background-clip:padding-box; border-radius:8px; padding-bottom:10px;
   /* v380 : lumière intérieure faite de DÉGRADÉS (pas d'ombres floues : trop lourdes à dessiner, elles faisaient saccader l'arrivée du clavier) */
-  background-image:radial-gradient(120% 60% at 50% 100%, rgba(255,255,255,.55), transparent 70%),
-    linear-gradient(90deg, rgba(255,255,255,.28), transparent 18%, transparent 82%, rgba(255,255,255,.28)),
-    linear-gradient(180deg, color-mix(in srgb, var(--kc) 80%, #fff) 0%, var(--kc) 30%, color-mix(in srgb, var(--kc) 82%, #fff) 75%, color-mix(in srgb, var(--kc) 55%, #fff) 100%);
-  box-shadow:none;
-  color:rgba(25,12,45,.72); transition:filter .12s, box-shadow .12s}
+  /* v387 (demande de l'utilisateur) : intérieur SOMBRE, seul le CONTOUR garde la couleur de la touche (trait net, sans flou) ;
+     un léger reflet coloré en bas. Appuyée, la touche s'allume toujours entièrement (effet lampe .kcore / .kbloom) */
+  background-image:radial-gradient(90% 30% at 50% 100%, color-mix(in srgb, var(--kc) 22%, transparent), transparent 75%),
+    linear-gradient(180deg, #1B1928 0%, #121019 100%);
+  box-shadow:inset 0 0 0 1.6px var(--kc), inset 0 0 0 3px color-mix(in srgb, var(--kc) 22%, transparent);
+  color:var(--kc); transition:filter .12s, box-shadow .12s}
 @media (hover:hover){ .kb-sheet .wk:hover{filter:brightness(1.08)} }
 /* v381 (demande de l'utilisateur) : touche appuyée = elle s'ILLUMINE progressivement et en douceur de sa propre couleur
    (calque ::after dont seule l'opacité change : fluide), puis s'éteint doucement quand on la lâche */
@@ -1797,7 +1798,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 386</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 387</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
