@@ -271,8 +271,9 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 /* v390 : couche du balayage (voir kSweep) — l'effet lampe (.kcore / .kbloom) n'est plus utilisé */
 .kb-sheet .kcore, .kb-sheet .kbloom{display:none}
 .kb-sheet .ksweep{position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:1; transform:scaleY(0); transform-origin:50% 100%; will-change:transform}
-.kb-sheet .wk .ksweep{background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 42%, #0A0814), color-mix(in srgb, var(--kc) 28%, #0A0814));
-  box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--kc) 75%, #0A0814)}   /* v393 : assombrie dans SA couleur (pas noire) + contour : on voit sa forme à côté des touches noires */
+.kb-sheet .kclip{position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:inherit; overflow:hidden}
+.kb-sheet .kclip>.ksweep{z-index:auto}
+.kb-sheet .wk .ksweep{background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 42%, #0A0814), color-mix(in srgb, var(--kc) 28%, #0A0814))}   /* v394 : plus de contour (il débordait) ; forme exacte via .kclip */   /* v393 : assombrie dans SA couleur (pas noire) + contour : on voit sa forme à côté des touches noires */
 .kb-sheet .bk .ksweep{background:linear-gradient(0deg, var(--kc), color-mix(in srgb, var(--kc) 75%, #fff))}   /* rapide (demande de l'utilisateur) */
 .kb-sheet .wk.hit{filter:none}
 .kb-sheet .bk{height:58%; border:1px solid #000; border-radius:0 0 7px 7px; background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%);
@@ -1808,7 +1809,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 393</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 394</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4867,7 +4868,7 @@ kbBarSync();
 function buildKb(){
   const kb=$('ed-kb'), lo=edLo(), hi=edHi(); kb.innerHTML=''; kb._lo=lo; kb._theme=curTheme();
   const whites=[]; for(let s=lo;s<=hi;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
-  const w=100/whites.length, bw=w*0.62;
+  const w=100/whites.length, bw=w*0.62, WHITE_PC=[0,2,4,5,7,9,11];
   for(let s=lo;s<=hi;s++){
     const el=document.createElement('div'); const pc=mod(s,12);
     const isW=[0,2,4,5,7,9,11].includes(pc);
@@ -4880,7 +4881,16 @@ function buildKb(){
       addNote(s); });
     ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,e=>{ if(rec) recOff(60+s, e.timeStamp||performance.now());
       if(el.classList.contains('hit')){ clearTimeout(el._offT); el._offT=setTimeout(()=>{ el.classList.remove('hit'); kSweep(el,false); }, Math.max(0, 150-(performance.now()-(el._hitT||0)))); } }));
-    el.insertAdjacentHTML('afterbegin','<i class="ksweep"></i>');   // v390 : couche du balayage de bas en haut (l'effet lampe v386 est retiré)
+    // v390 : couche du balayage ; v394 : dans un cadre .kclip découpé EXACTEMENT à la forme visible de la touche colorée
+    // (encoches en haut à gauche / à droite là où passent les touches noires) — le cadre ne bouge pas, seul le balayage bouge
+    if(isW){ const nL=s-1>=lo && !WHITE_PC.includes(mod(s-1,12)), nR=s+1<=hi && !WHITE_PC.includes(mod(s+1,12));
+      const nx=((bw/2)/w*100).toFixed(2), ny='58%', pts=[];
+      pts.push(nL? nx+'% 0' : '0 0', nR? (100-nx)+'% 0' : '100% 0');
+      if(nR) pts.push((100-nx)+'% '+ny, '100% '+ny);
+      pts.push('100% 100%', '0 100%');
+      if(nL) pts.push('0 '+ny, nx+'% '+ny);
+      el.insertAdjacentHTML('afterbegin','<i class="kclip" style="clip-path:polygon('+pts.join(',')+')"><i class="ksweep"></i></i>'); }
+    else el.insertAdjacentHTML('afterbegin','<i class="ksweep"></i>');
     kb.appendChild(el);
     // v377 : couleur lumineuse de la touche, prise dans la palette du thème de gauche à droite (les noires : entre leurs 2 voisines)
     // toute la palette sur chaque octave (comme la photo) : do = début de la palette, si = fin
