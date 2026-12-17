@@ -225,10 +225,13 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 .kb-sheet .wk:hover{filter:brightness(1.08)}
 /* v381 (demande de l'utilisateur) : touche appuyée = elle s'ILLUMINE progressivement et en douceur de sa propre couleur
    (calque ::after dont seule l'opacité change : fluide), puis s'éteint doucement quand on la lâche */
-.kb-sheet .wk::after, .kb-sheet .bk::after{content:''; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none; z-index:1;
+/* v382 (demande de l'utilisateur : la touche ne doit PAS devenir blanche) : elle s'allume dans SA couleur, pure et intense,
+   avec un halo de lumière de la même couleur qui déborde autour (bord transparent de 10 px = zone du halo) */
+.kb-sheet .wk::after, .kb-sheet .bk::after{content:''; position:absolute; inset:-12px; border:10px solid transparent; border-radius:14px; pointer-events:none; z-index:1;
   opacity:0; transition:opacity .25s ease-out;
-  background:radial-gradient(90% 55% at 50% 62%, rgba(255,255,255,.85), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--kc) 55%, #fff), var(--kc) 55%, color-mix(in srgb, var(--kc) 75%, #fff))}
+  background:linear-gradient(180deg, var(--kc) 0%, color-mix(in srgb, var(--kc) 88%, #fff) 70%, var(--kc) 100%) padding-box,
+    radial-gradient(closest-side, color-mix(in srgb, var(--kc) 75%, transparent) 55%, transparent 100%) border-box}
+.kb-sheet .wk.hit{z-index:1} .kb-sheet .bk.hit{z-index:3}   /* une blanche allumée reste SOUS les touches noires */
 .kb-sheet .wk.hit::after, .kb-sheet .bk.hit::after{opacity:1; transition:opacity .07s ease-out}   /* rapide (demande de l'utilisateur) */
 .kb-sheet .wk.hit{filter:none}
 .kb-sheet .bk{height:58%; border:1px solid #000; border-radius:0 0 7px 7px; background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%);
@@ -1763,7 +1766,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 381</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 382</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
