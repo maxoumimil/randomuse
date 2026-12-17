@@ -222,7 +222,7 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
     linear-gradient(180deg, color-mix(in srgb, var(--kc) 80%, #fff) 0%, var(--kc) 30%, color-mix(in srgb, var(--kc) 82%, #fff) 75%, color-mix(in srgb, var(--kc) 55%, #fff) 100%);
   box-shadow:none;
   color:rgba(25,12,45,.72); transition:filter .12s, box-shadow .12s}
-.kb-sheet .wk:hover{filter:brightness(1.08)}
+@media (hover:hover){ .kb-sheet .wk:hover{filter:brightness(1.08)} }
 /* v381 (demande de l'utilisateur) : touche appuyée = elle s'ILLUMINE progressivement et en douceur de sa propre couleur
    (calque ::after dont seule l'opacité change : fluide), puis s'éteint doucement quand on la lâche */
 /* v382 (demande de l'utilisateur : la touche ne doit PAS devenir blanche) : elle s'allume dans SA couleur, pure et intense,
@@ -236,7 +236,7 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 .kb-sheet .wk.hit{filter:none}
 .kb-sheet .bk{height:58%; border:1px solid #000; border-radius:0 0 7px 7px; background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%);
   box-shadow:inset 0 -5px 0 rgba(255,255,255,.07), inset 1px 0 0 rgba(255,255,255,.06), 0 3px 0 rgba(0,0,0,.55); transition:background .12s, box-shadow .12s}
-.kb-sheet .bk:hover{background:linear-gradient(180deg,#3A3846,#1B1A23)}
+@media (hover:hover){ .kb-sheet .bk:hover{background:linear-gradient(180deg,#3A3846,#1B1A23)} }
 .kb-sheet .bk.hit{background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%)}
 :root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet .kb-wrap{border-radius:0}
 :root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet .wk, :root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet .bk{border-radius:0}
@@ -244,7 +244,8 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 .wk{height:100%; background:#FBFCFB; border:1px solid #C9D3CF; border-radius:0 0 6px 6px; color:#56665F; font-size:11px; font-weight:600}
 .bk{height:60%; background:#1D2724; border:1px solid #0A100E; border-radius:0 0 4px 4px; z-index:2}
 .wk.c{color:#14201D}
-.wk:hover{background:#EEF3F1} .bk:hover{background:#33413D}
+/* v383 : survol seulement avec une souris (sur téléphone, la dernière touche touchée gardait ce « survol » et restait BLANCHE) */
+@media (hover:hover){ .wk:not(.kb-sheet .wk):hover{background:#EEF3F1} .bk:not(.kb-sheet .bk):hover{background:#33413D} }
 .wk.hit{background:#F2A93B} .bk.hit{background:#B86E00}
 .ed-actions{display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center}
 
@@ -1766,7 +1767,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 382</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 383</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
