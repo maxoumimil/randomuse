@@ -753,6 +753,13 @@ html.choose-open, html.choose-open body{overflow:hidden}
 #sort-btn svg{width:22px; height:22px}
 #sort-btn[hidden]{display:none}
 .crumb-row #sort-btn:not([hidden]) ~ #sel-toggle{margin-left:0}
+/* v367 : boutons du dossier (écrire, renommer, poubelle) au milieu de la ligne du chemin */
+/* chemin sur sa propre ligne (pleine largeur), puis UNE ligne de boutons : écrire/renommer/poubelle au centre, ranger et ✓ à droite */
+.crumb-row{flex-wrap:wrap; row-gap:6px}
+.crumb-row .crumbs{flex:1 0 100%; min-width:0}
+.crumb-row #fold-tools{flex:none; margin:0 auto; flex-wrap:nowrap}
+.crumb-row #fold-tools:not([hidden]) ~ #sort-btn, .crumb-row #fold-tools:not([hidden]) ~ #sel-toggle{margin-left:0}
+.crumb-row #fold-tools[hidden]{display:none}
 :root:not(#_):not(#__):not(#___) #sort-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:var(--green-ink)}
 :root:not(#_):not(#__):not(#___) #sort-btn[aria-pressed="true"] svg{color:var(--green-ink)}
 #list.sorting .card{touch-action:none; cursor:grab; -webkit-user-select:none; user-select:none}
@@ -765,8 +772,8 @@ html.choose-open, html.choose-open body{overflow:hidden}
 :root:not(#_):not(#__):not(#___) .lcard{border-radius:5px}
 :root:not(#_):not(#__):not(#___) .lcard::before{border-radius:5px}
 .lcard{min-height:60px}
-#list.cat-grid .lcard{min-height:0; height:calc(var(--cat-rh, 82px) * .74); align-self:center}
-#list.cat-grid .lcard .card-name{padding:0 5px; font-size:clamp(11px, 3vw, 15px); line-height:1.2; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto}   /* v362 : 4 cartes par rangée */
+#list.cat-grid .lcard{min-height:0; height:var(--cat-rh, 82px); align-self:stretch}   /* v367 (demande de l'utilisateur) : cartes de licks aussi hautes que la rangée */
+#list.cat-grid .lcard .card-name{padding:0 5px; font-size:clamp(13px, 3.7vw, 17px); line-height:1.2; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto}   /* v362 : 4 cartes par rangée */
 :root:not(.th-neon) .lcard{filter:brightness(1.05)}
 .lcard .card-open{padding-top:4px}
 /* v331 (demande de l'utilisateur) : éditeur sans texte en haut : la portée tout en haut, petite croix ronde dans son coin */
@@ -1706,7 +1713,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 366</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 367</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4144,7 +4151,9 @@ function renderList(){
   if(!f) state.folder=null;
   const head=$('fold-head'); head.innerHTML='';
   // v237 : le bouton « tout cocher » (✓) est à côté du chemin, en haut
-  { const st=$('sel-toggle'), row=document.querySelector('.crumb-row'); if(row && st.parentElement!==row) row.appendChild(st); st.hidden=!f; }
+  { const st=$('sel-toggle'), row=document.querySelector('.crumb-row'); if(row && st.parentElement!==row) row.appendChild(st); st.hidden=!f;
+    // v367 (demande de l'utilisateur) : écrire / renommer / poubelle EN HAUT, sur la ligne du chemin, vers le centre
+    const ft=$('fold-tools'); if(row && ft.parentElement!==row) row.insertBefore(ft, $('sort-btn')); }
   $('crumbs').hidden=!f; $('fold-tools').hidden=!f; $('fold-help').hidden=true; $('fold-create').hidden=!!f;
   $('write-in').hidden=!f || !!f.virtual || !!f.cat;   // les 2 gros dossiers contiennent des dossiers, pas de licks
   $('list').classList.toggle('root-cats', !f);
