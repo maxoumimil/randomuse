@@ -749,6 +749,7 @@ html.choose-open, html.choose-open body{overflow:hidden}
 :root:not(#_):not(#__):not(#___) .lcard::before{border-radius:5px}
 .lcard{min-height:60px}
 #list.cat-grid .lcard{min-height:0; height:calc(var(--cat-rh, 82px) * .74); align-self:center}
+#list.cat-grid .lcard .card-name{padding:0 5px; font-size:clamp(11px, 3vw, 15px); line-height:1.2; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto}   /* v362 : 4 cartes par rangée */
 :root:not(.th-neon) .lcard{filter:brightness(1.05)}
 .lcard .card-open{padding-top:4px}
 /* v331 (demande de l'utilisateur) : éditeur sans texte en haut : la portée tout en haut, petite croix ronde dans son coin */
@@ -1685,7 +1686,7 @@ html.touch body.on-play.show-top .brand-fix{opacity:0; transition:opacity .15s e
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 361</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 362</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4155,7 +4156,8 @@ function pageList(){
   if(sortMode) return off();   // v338 : en rangement, toutes les cartes sur une seule page (la page défile)
   // v233 (demande de l'utilisateur) : dans « Mélodies » / « Accords et intervalles », 12 dossiers par page = 3 rangées de 4
   // (sur tous les appareils ; au doigt on glisse, à la souris on touche les numéros)
-  const fc=state.folder!=null && folderList().find(x=>x.id===state.folder), inCat=!!(fc && fc.cat);
+  // v362 (demande de l'utilisateur) : les pages de licks aussi en 3 rangées de 4 (sauf dossier mixte avec titres « Sous-dossiers » / « Licks »)
+  const fc=state.folder!=null && folderList().find(x=>x.id===state.folder), inCat=!!(fc && (fc.cat || !box.querySelector('.cards-label')));
   box.classList.toggle('cat-grid', inCat);
   // v235 : entrée de Mes licks — les 2 gros dossiers sont centrés dans l'écran (en hauteur et en largeur)
   box.style.minHeight='';
