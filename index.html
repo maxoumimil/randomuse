@@ -266,7 +266,8 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 .kb-sheet .wk>span, .kb-sheet .bk>span{position:relative; z-index:2}   /* rapide (demande de l'utilisateur) */
 .kb-sheet .wk.hit{filter:none}
 .kb-sheet .bk{height:58%; border:1px solid #000; border-radius:0 0 7px 7px; background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%);
-  box-shadow:inset 0 -5px 0 rgba(255,255,255,.07), inset 1px 0 0 rgba(255,255,255,.06), 0 3px 0 rgba(0,0,0,.55); transition:background .12s, box-shadow .12s}
+  /* v388 (demande de l'utilisateur) : la lumière des touches blanches dessine le CONTOUR des touches noires (trait net de leur couleur, sans flou) */
+  box-shadow:0 0 0 1.6px var(--kc), 0 0 0 3.2px color-mix(in srgb, var(--kc) 25%, transparent), inset 0 -5px 0 color-mix(in srgb, var(--kc) 18%, transparent), 0 4px 0 rgba(0,0,0,.6); transition:background .12s, box-shadow .12s}
 @media (hover:hover){ .kb-sheet .bk:hover{background:linear-gradient(180deg,#3A3846,#1B1A23)} }
 .kb-sheet .bk.hit{background:linear-gradient(180deg,#2C2A36 0%,#15141C 70%,#0C0B11 100%); background-clip:padding-box}
 :root.th-arcade:not(#_):not(#__):not(#___) .kb-sheet .kb-wrap{border-radius:0}
@@ -1798,7 +1799,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 387</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 388</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
