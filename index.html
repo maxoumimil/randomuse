@@ -591,7 +591,7 @@ button.crumb:hover{background:var(--green-soft)}
 @keyframes chpIn{from{opacity:0}}
 .ch-pop-in{display:grid; justify-items:center; gap:8px; width:100%}
 .ch-pop-t{margin:0; font-family:var(--font-display),sans-serif; font-weight:800; font-size:15px; color:#fff; opacity:.85; pointer-events:none}
-.ch-pop svg{width:min(94vw, 440px, calc(var(--vh0,100vh) - 110px)); min-width:240px; height:auto; overflow:visible; display:block}
+.ch-pop-in > svg{width:min(94vw, 440px, calc(var(--vh0,100vh) - 110px)); min-width:240px; height:auto; overflow:visible; display:block}
 .chp-part{transform-box:view-box; transform-origin:0 0}
 .chp-slice{fill:var(--c); fill-opacity:.24; stroke:var(--c); stroke-width:1.5; stroke-linejoin:round; cursor:pointer; outline:none;
   transform:translate(var(--ox),var(--oy)); transition:transform .16s cubic-bezier(.2,.8,.3,1), fill-opacity .16s;
@@ -609,7 +609,12 @@ button.crumb:hover{background:var(--green-soft)}
 :root.th-arcade:not(#_):not(#__):not(#___) .chp-lbl{font-family:"Silkscreen",monospace; fill:#16051F}
 /* v409 : clavier AZERTY pour nommer le lick (fond flou, bouton Terminer net à la place d'Enregistrer) */
 .nm-pop{display:block}
-.nm-done{position:fixed; z-index:2; margin:0; white-space:normal; line-height:1.15; padding-left:6px; padding-right:6px; box-shadow:0 0 18px rgba(92,242,255,.45)}
+.nm-top{position:fixed; z-index:2; top:calc(12px + env(safe-area-inset-top)); right:12px; display:flex; align-items:center; gap:10px}
+.nm-done{margin:0; padding:8px 16px; min-height:0; box-shadow:0 0 18px rgba(92,242,255,.45)}
+.nm-back{width:42px; height:42px; display:grid; place-items:center; padding:0; border-radius:50%; cursor:pointer; color:#fff;
+  background:rgba(20,16,44,.85); border:1.5px solid rgba(92,242,255,.7); box-shadow:0 0 12px rgba(92,242,255,.35)}
+.nm-back svg{width:22px; height:22px; display:block; color:#fff}
+:root.th-arcade:not(#_):not(#__):not(#___) .nm-back{border-radius:0}
 .nm-box{position:absolute; left:0; right:0; bottom:0; display:grid; justify-items:center; gap:12px; padding:0 6px calc(10px + env(safe-area-inset-bottom))}
 .nm-name{min-height:44px; max-width:min(96vw,640px); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; padding:8px 18px; border-radius:14px;
   background:rgba(14,11,32,.72); border:1px solid rgba(255,255,255,.18); color:#fff; font-family:var(--font-display),sans-serif; font-weight:800; font-size:22px; word-break:break-word; pointer-events:none}
@@ -1898,7 +1903,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 409</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 410</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4969,12 +4974,11 @@ function nmOpen(){
   const sb=document.getElementById('ed-save'), r=sb.getBoundingClientRect();
   nmPop.txt=$('ed-name').value||''; nmPop.shift=!nmPop.txt; nmPop.num=false;
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop'; nmPop.el=pop;
-  pop.innerHTML='<button class="btn primary nm-done" type="button">Terminer</button>'
+  pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="Retour à la partition" title="Retour à la partition"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn primary nm-done" type="button">Terminer</button></div>'
     +'<div class="nm-box"><div class="nm-name" aria-live="polite"></div><div class="nm-kb" role="group" aria-label="Clavier"></div></div>';
   const done=pop.querySelector('.nm-done');
-  // le bouton reste net, exactement à la place de « Enregistrer »
-  Object.assign(done.style,{left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
-  sb.style.visibility='hidden';
+  // v410 : Terminer en haut à droite (moins large) + bouton flèche « retour à la partition » à côté
+  pop.querySelector('.nm-back').addEventListener('click',e=>{ e.stopPropagation(); nmClose(false); });
   pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box')) nmClose(false); });
   done.addEventListener('click',e=>{ e.stopPropagation(); nmClose(true); });
   document.body.appendChild(pop);
@@ -5014,7 +5018,6 @@ function nmKeys(fly){
 }
 function nmClose(ok){
   const el=nmPop.el; if(!el) return; nmPop.el=null;
-  const sb=document.getElementById('ed-save'); if(sb) sb.style.visibility='';
   el.classList.add('out'); setTimeout(()=>el.remove(),240);
   if(ok){ $('ed-name').value=nmPop.txt.trim(); saveEditor(); }
 }
