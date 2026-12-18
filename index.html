@@ -1692,6 +1692,10 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
 /* v333 (demande de l'utilisateur) : cartes de LICKS différentes des dossiers : angles nets, moins hautes, teinte un peu plus claire */
 :root.th-neon:not(#_) .lcard{background:rgba(40,36,74,.92); border-color:rgba(255,255,255,.11)}
 :root.th-neon:not(#_) .lcard.on{background:linear-gradient(180deg,#2A2550,#221E44) padding-box, var(--neon) border-box}
+/* v430 (demande de l'utilisateur) : cartes de licks teintées pâles (couleurs du camembert) avec un liseré plus clair */
+:root.th-neon:not(#_) .lcard{background:color-mix(in srgb, var(--c, #7A6CFF) 18%, #1A1734); border:1.5px solid color-mix(in srgb, var(--c, #7A6CFF) 62%, #fff)}
+:root.th-neon:not(#_) .lcard:hover{border-color:color-mix(in srgb, var(--c, #7A6CFF) 40%, #fff)}
+:root.th-neon:not(#_) .lcard.on{border:1.5px solid color-mix(in srgb, var(--c, #7A6CFF) 45%, #fff); background:color-mix(in srgb, var(--c, #7A6CFF) 30%, #1A1734); box-shadow:0 0 12px -2px color-mix(in srgb, var(--c, #7A6CFF) 70%, transparent)}
 :root.th-neon:not(#_) .card-cb{background:transparent; border-color:rgba(255,255,255,.28)}
 :root.th-neon:not(#_) .card-cb:checked{background:var(--neon); border-color:transparent; box-shadow:0 0 10px rgba(183,123,255,.7)}
 :root.th-neon:not(#_) .card-cb:checked::after{border-color:#0A0918}
@@ -1943,7 +1947,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 429</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 430</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4885,6 +4889,7 @@ function renderFolderLicks(box, hasSubs){
   ls.forEach(l=>{
     const on=act.includes(l.id);
     const card=document.createElement('div'); card.className='card lcard'+(on?' on':'');
+    card.style.setProperty('--c', kbCol(ls.length>1? ls.indexOf(l)/(ls.length-1) : .5));   // v430 : couleur pâle comme les parts du camembert
     // toute la carte coche / décoche le lick (étiquette étirée sur la carte)
     const cb=document.createElement('input'); cb.type='checkbox'; cb.className='card-cb'; cb.id='rot-'+l.id.replace(':','-'); cb.checked=on;
     cb.setAttribute('aria-label','Mettre « '+l.name+' » en rotation');
