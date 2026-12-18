@@ -1943,7 +1943,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 426</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 427</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2286,7 +2286,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   sR.setContext(ctx).draw(); sL.setContext(ctx).draw();
   try{ new VF.StaveConnector(sR,sL).setType(VF.StaveConnector.type.BRACE).setContext(ctx).draw(); new VF.StaveConnector(sR,sL).setType(VF.StaveConnector.type.SINGLE_LEFT).setContext(ctx).draw(); }catch(_){}
   const labels={};
-  (lick.chords||[]).forEach(c=>{ const i=eR.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
+  if(!CHM) (lick.chords||[]).forEach(c=>{ const i=eR.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); });
   const iR=eR.map((e,i)=>i).filter(i=>i<=lastR), iL=eL.map((e,i)=>i).filter(i=>i<=lastL);
   const VR=vfVoice(VF,k,eR,iR,'treble',B,KS,labels,BLn,U), VL=vfVoice(VF,k,eL,iL,'bass',B,KS,null,BLn,U);
   const len=Math.max(VR.len, VL.len);
@@ -2303,7 +2303,11 @@ function drawGrand(box, lick, keyId, pick, opt){
   VR.idxs.forEach((i,j)=>{ out[i]={n:VR.notes[j], hand:'r', x:VR.notes[j].getAbsoluteX()}; });
   VL.idxs.forEach((i,j)=>{ out[nR+i]={n:VL.notes[j], hand:'l', x:VL.notes[j].getAbsoluteX()}; });
   const svg=box.querySelector('svg'), mid=Math.round((yR+80+yL+40)/2);
-  if(pick){
+  if(pick && CHM){   // v427 : mode accords aussi sur deux portées
+    const an=[]; [[VR,eR],[VL,eL]].forEach(([V,evs])=>V.idxs.forEach((i,j)=>an.push([evs[i].pos, V.notes[j].getAbsoluteX()])));
+    chGrid(svg, an, nx, sR.getNoteEndX(), B, BLn, U, H, lick, k, pick, sR.getYForTopText(1)-2);
+  }
+  else if(pick){
     const act=pick.hand==='l'? 'l' : 'r', V=act==='l'? VL : VR, base=act==='l'? nR : 0, NS='http://www.w3.org/2000/svg';
     // toucher l'autre portée = écrire dans l'autre main
     const other=document.createElementNS(NS,'rect'), oy=act==='l'? 0 : mid;
@@ -2445,24 +2449,9 @@ function drawScore(box, lick, keyId, pick, opt){
       chordRow(box.querySelector('svg'), stave, notes, items); }
     if(CHM){
       // v406 : temps en surbrillance séparés par des pointillés ; toucher un temps = y placer un accord (pick.onBeat)
-      const svg=box.querySelector('svg'), NS='http://www.w3.org/2000/svg', end=stave.getNoteEndX();
+      const end=stave.getNoteEndX();
       const an=idxs.map((i,j)=>[evs[i].pos, notes[j].getAbsoluteX()]).concat(ghosts.map(g=>[g.p, g.n.getAbsoluteX()]));
-      an.push([B*BLn, end+8]); an.sort((a,b)=>a[0]-b[0]);
-      const X=p=>{ for(let q=0;q<an.length-1;q++){ const [p0,x0]=an[q], [p1,x1]=an[q+1]; if(p>=p0-1e-6 && p<=p1+1e-6) return p1>p0? x0+(x1-x0)*(p-p0)/(p1-p0) : x0; } return an[an.length-1][1]; };
-      const g=document.createElementNS(NS,'g'); g.setAttribute('class','ch-grid');
-      const ch=lick.chords||[];
-      const NB=Math.floor(B*BLn/U+1e-6), PB=Math.round(BLn/U);   // temps en tout / par mesure (5/4 : 5 ; 6/8 : 2 temps pointés)
-      for(let bt=0;bt<NB;bt++){ const p=bt*U, x0=Math.max(stave.getNoteStartX()-6, X(p)-8), x1=bt+1<NB? X(p+U)-8 : end+2;
-        const c=ch.find(z=>z.p===p);
-        const rc=document.createElementNS(NS,'rect'); rc.setAttribute('x',x0+1); rc.setAttribute('y',3); rc.setAttribute('width',Math.max(6,x1-x0-2)); rc.setAttribute('height',H-6); rc.setAttribute('rx',5);
-        rc.setAttribute('class','ch-beat'+(p%BLn===0?' b1':'')+(c?' has':'')+(pick.chSel===p?' sel':'')); rc.style.cursor='pointer'; rc.style.touchAction='manipulation';
-        const tt=document.createElementNS(NS,'title'); tt.textContent='Mesure '+(Math.floor(p/BLn)+1)+', temps '+(Math.floor((p%BLn)/U)+1); rc.appendChild(tt);
-        rc.addEventListener('click',e=>{ e.preventDefault(); pick.onBeat(p, rc); });
-        g.appendChild(rc);
-        if(bt>0){ const ln=document.createElementNS(NS,'line'); ln.setAttribute('x1',x0); ln.setAttribute('x2',x0); ln.setAttribute('y1',6); ln.setAttribute('y2',H-6); ln.setAttribute('class','ch-sep'+(p%BLn===0?' bar':'')); g.appendChild(ln); }
-        if(c){ const tx=document.createElementNS(NS,'text'); tx.setAttribute('x',(x0+x1)/2); tx.setAttribute('y',19); tx.setAttribute('text-anchor','middle'); tx.setAttribute('class','ch-name'); tx.textContent=chordName(k,c); g.appendChild(tx); }
-      }
-      svg.appendChild(g);
+      chGrid(box.querySelector('svg'), an, stave.getNoteStartX(), end, B, BLn, U, H, lick, k, pick);
     }
     else if(pick){
       const svg=box.querySelector('svg'), end=stave.getNoteEndX();
@@ -3490,6 +3479,29 @@ function cropY(svg, H){
 function cropFix(top, bot, H){ const y0=Math.max(0, top-48), y1=Math.min(H, bot+36); return [y0, y1-y0]; }
 /* v426 (demande de l'utilisateur) : les noms d'accords restent sur UNE même ligne en haut de la portée.
    Ligne = au-dessus de la portée ; si une note (ou sa hampe) monte plus haut, toute la ligne remonte (jamais un nom plus haut que l'autre). */
+/* v427 : grille des temps du mode accords (1 ou 2 portées). an = [[position, x], …] ; un accord appartient au temps [p, p+U) */
+function chAt(ch, p, U){ return (ch||[]).filter(z=>z.p>=p-1e-6 && z.p<p+U-1e-6); }
+function chGrid(svg, an, startX, end, B, BLn, U, H, lick, k, pick, nameY){
+  if(!svg) return;
+  const NS='http://www.w3.org/2000/svg';
+  an=an.slice(); an.push([B*BLn, end+8]); an.sort((a,b)=>a[0]-b[0]);
+  if(!an.length || an[0][0]>1e-6) an.unshift([0, startX]);
+  const X=p=>{ for(let q=0;q<an.length-1;q++){ const [p0,x0]=an[q], [p1,x1]=an[q+1]; if(p>=p0-1e-6 && p<=p1+1e-6) return p1>p0? x0+(x1-x0)*(p-p0)/(p1-p0) : x0; } return an[an.length-1][1]; };
+  const g=document.createElementNS(NS,'g'); g.setAttribute('class','ch-grid');
+  const NB=Math.floor(B*BLn/U+1e-6);   // temps en tout (5/4 : 5 par mesure ; 6/8 : 2 temps pointés)
+  for(let bt=0;bt<NB;bt++){ const p=bt*U, x0=Math.max(startX-6, X(p)-8), x1=bt+1<NB? X(p+U)-8 : end+2;
+    const c=chAt(lick.chords, p, U)[0];
+    const rc=document.createElementNS(NS,'rect'); rc.setAttribute('x',x0+1); rc.setAttribute('y',3); rc.setAttribute('width',Math.max(6,x1-x0-2)); rc.setAttribute('height',H-6); rc.setAttribute('rx',5);
+    rc.setAttribute('class','ch-beat'+(Math.abs(p%BLn)<1e-6?' b1':'')+(c?' has':'')+(pick.chSel===p?' sel':'')); rc.style.cursor='pointer'; rc.style.touchAction='manipulation';
+    const tt=document.createElementNS(NS,'title'); tt.textContent='Mesure '+(Math.floor(p/BLn)+1)+', temps '+(Math.floor((p%BLn)/U)+1); rc.appendChild(tt);
+    rc.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); pick.onBeat(p, rc); });
+    rc.addEventListener('pointerdown',e=>e.stopPropagation());
+    g.appendChild(rc);
+    if(bt>0){ const ln=document.createElementNS(NS,'line'); ln.setAttribute('x1',x0); ln.setAttribute('x2',x0); ln.setAttribute('y1',6); ln.setAttribute('y2',H-6); ln.setAttribute('class','ch-sep'+(Math.abs(p%BLn)<1e-6?' bar':'')); g.appendChild(ln); }
+    if(c){ const tx=document.createElementNS(NS,'text'); tx.setAttribute('x',(x0+x1)/2); tx.setAttribute('y',nameY||19); tx.setAttribute('text-anchor','middle'); tx.setAttribute('class','ch-name'); tx.textContent=chordName(k,c); g.appendChild(tx); }
+  }
+  svg.appendChild(g);
+}
 function noteMidX(sn){ try{ return (sn.getNoteHeadBeginX()+sn.getNoteHeadEndX())/2; }catch(_){ return sn.getAbsoluteX()+5; } }
 function chordRow(svg, stave, notes, items){
   if(!svg || !items.length) return;
@@ -5107,7 +5119,7 @@ function chOpen(p){
   chPie(pop.querySelector('svg'), 'root', p);
 }
 function chPie(svg, stage, p, root){
-  const NS='http://www.w3.org/2000/svg', R=104, RI=34, cur=(ed_.chords||[]).find(c=>c.p===p);
+  const NS='http://www.w3.org/2000/svg', R=104, RI=34, cur=chAt(ed_.chords, p, edU())[0];   // v427 : l'accord de ce temps, même s'il n'est pas pile dessus
   const items=stage==='root'? CH_FOURTHS.map(r=>({lab:ROOTS[r], v:r, on:cur&&cur.r===r}))
                             : CH_ORDER.map(q=>({lab:SUF[q]||'maj', v:q, on:cur&&cur.r===root&&cur.q===q}));   // v408 : seulement le type (la note est au centre)
   const N=items.length, still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5128,7 +5140,7 @@ function chPie(svg, stage, p, root){
     g.append(s,tx); G.appendChild(g);
     const pickIt=e=>{ e.preventDefault(); e.stopPropagation();
       if(stage==='root'){ chPie(svg,'q',p,it.v); return; }
-      ed_.chords=(ed_.chords||[]).filter(c=>c.p!==p); ed_.chords.push({p, r:root, q:it.v});
+      ed_.chords=(ed_.chords||[]).filter(c=>!chAt([c], p, edU()).length); ed_.chords.push({p, r:root, q:it.v});   // v427 : remplace l'accord du temps
       chClose(); renderEditor(); };
     s.addEventListener('click',pickIt); s.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') pickIt(e); });
     if(still && g.animate){ const D=230;
@@ -5144,7 +5156,7 @@ function chPie(svg, stage, p, root){
   mid.append(c,mt); G.appendChild(mid);
   const midGo=e=>{ e.preventDefault(); e.stopPropagation();
     if(stage==='q'){ chPie(svg,'root',p); return; }
-    if(cur) ed_.chords=(ed_.chords||[]).filter(z=>z.p!==p);
+    if(cur) ed_.chords=(ed_.chords||[]).filter(z=>!chAt([z], p, edU()).length);
     chClose(); renderEditor(); };
   c.addEventListener('click',midGo); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') midGo(e); });
   if(still && mid.animate) mid.animate([{transform:'scale(0)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:260,delay:120,easing:'cubic-bezier(.2,1.4,.4,1)',fill:'backwards'});
