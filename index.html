@@ -1936,7 +1936,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 417</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 418</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2322,7 +2322,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   out.forEach(o=>{ if(!o) return; try{ o.el=(o.n.getSVGElement&&o.n.getSVGElement())||o.n.getAttribute('el'); }catch(_){} });
   if(pick&&pick.sel!=null){ const o=out[(pick.hand==='l'? nR : 0)+pick.sel]; if(o&&o.el) o.el.classList.add('on'); }
   // taille : comme une portée simple (largeur du cadre) ; sur téléphone (cadre de hauteur fixe) on réduit aussi pour tenir en hauteur
-  let s=FH? Math.max(avail/W, Math.min(FH/H, 1.8*avail/W)) : (avail<W? avail/W : 1);   // v416 : hauteur du cadre (au plus 1,8 × la largeur)
+  let s=FH? Math.max(avail/W, Math.min(FH*0.97/H, 2.4*avail/W)) : (avail<W? avail/W : 1);   // v416 : hauteur du cadre (v418 : remplit la hauteur du cadre, au plus 2,4 × la largeur)
   const lockH=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
   if(lockH && H*s>lockH) s=lockH/H;
   const w=Math.round(TW*s), h=Math.round(H*s);
@@ -2477,7 +2477,7 @@ function drawScore(box, lick, keyId, pick, opt){
   if(pick&&pick.sel!=null&&out[pick.sel]&&out[pick.sel].el) out[pick.sel].el.classList.add('on');
   if(!ROLL){ fitSvg(box, W, H, avail, !!FH); box.parentElement.classList.remove('rolling'); return out; }
   // v326 : portée longue : même réduction qu'une portée de 2 mesures (largeur du cadre), posée dans un ruban .sc-roll qui glisse
-  const svg=box.querySelector('svg'), s=FH? Math.max(avail/W, Math.min(FH/H, 1.8*avail/W)) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(H*s);
+  const svg=box.querySelector('svg'), s=FH? Math.max(avail/W, Math.min(FH*0.97/H, 2.4*avail/W)) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(H*s);
   svg.setAttribute('viewBox','0 0 '+TW+' '+H); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
   const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
   box.insertBefore(rl, svg); rl.appendChild(svg);
