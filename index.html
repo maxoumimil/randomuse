@@ -1936,7 +1936,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 418</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 419</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4319,16 +4319,17 @@ function wzPie(items, mid, pick, opt){
   const G=document.createElementNS(NS,'g'); G.setAttribute('class','chp');
   const P=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
   items.forEach((it,i)=>{
-    const a0=(-90-180/N+360*i/N)*Math.PI/180+(N===2? Math.PI/2 : 0), a1=a0+2*Math.PI/N, am=(a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
+    const a0=(-90-180/N+360*i/N)*Math.PI/180+(N===2? 0 : 0), a1=a0+2*Math.PI/N, am=(a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
     const g=document.createElementNS(NS,'g'); g.setAttribute('class','chp-part'+(it.on?' cur':'')); g.setAttribute('role','listitem');
     g.dataset.ux=ux; g.dataset.uy=uy;
     g.style.setProperty('--ox',(ux*1.8)+'px'); g.style.setProperty('--oy',(uy*1.8)+'px'); g.style.setProperty('--c', kbCol(N>1? i/(N-1) : 0));
     const s=document.createElementNS(NS,'path'); s.setAttribute('class','chp-slice'); s.setAttribute('tabindex','0'); s.setAttribute('aria-label',it.aria||it.lab);
     s.setAttribute('d','M'+P(RI,a0)+' L'+P(R,a0)+' A'+R+' '+R+' 0 0 1 '+P(R,a1)+' L'+P(RI,a1)+' A'+RI+' '+RI+' 0 0 0 '+P(RI,a0)+' Z');
     g.appendChild(s);
-    const rl=(R+RI)/2+4, cx=ux*rl, cy=uy*rl;
-    if(it.icon){ const ic=document.createElementNS(NS,'g'); ic.setAttribute('class','wz-ico'); ic.innerHTML=it.icon.replace('<svg ','<svg x="'+(cx-30).toFixed(1)+'" y="'+(cy-30).toFixed(1)+'" width="60" height="'+(it.ih||38)+'" '); g.appendChild(ic); }
-    const lines=String(it.lab).split('\n');
+    const rl=it.icon? (it.ir||64) : (R+RI)/2+4, cx=ux*rl, cy=uy*rl;   // v419 : dessin un peu plus près du centre (place la plus large)
+    if(it.icon){ const ic=document.createElementNS(NS,'g'); ic.setAttribute('class','wz-ico'); const iw=it.iw||60, ih=it.ih||38;   // v419 : sans texte, le dessin est centré dans la part
+      ic.innerHTML=it.icon.replace('<svg ','<svg x="'+(cx-iw/2).toFixed(1)+'" y="'+(it.lab? cy-30 : cy-ih/2).toFixed(1)+'" width="'+iw+'" height="'+ih+'" '); g.appendChild(ic); }
+    const lines=it.lab? String(it.lab).split('\n') : [];
     lines.forEach((ln,j)=>{ const tx=document.createElementNS(NS,'text'); tx.setAttribute('class','chp-lbl'); tx.setAttribute('text-anchor','middle'); tx.setAttribute('dominant-baseline','central');
       const dy=it.icon? 18 : (j-(lines.length-1)/2)*(opt.fs||15)*0.95 - (it.sub? 5 : 0);
       tx.setAttribute('x',cx.toFixed(1)); tx.setAttribute('y',(cy+dy).toFixed(1)); tx.style.fontSize=(it.icon? 11 : opt.fs||15)+'px'; tx.textContent=ln; g.appendChild(tx); });
@@ -4354,7 +4355,7 @@ function wzPie(items, mid, pick, opt){
 function wzStaves(){
   wzTitle('Nouveau lick : combien de portées ?');
   const p1=$('choose-pic-1').innerHTML, p2=$('choose-pic-2').innerHTML;
-  wzPie([{lab:'1 portée', icon:p1, ih:34, v:false},{lab:'2 portées', icon:p2, ih:40, v:true}],
+  wzPie([{lab:'', aria:'1 portée', icon:p1, iw:108, ih:50, v:false},{lab:'', aria:'2 portées', icon:p2, iw:108, ih:54, v:true}],   // v419 : dessins seuls, plus grands
     {lab:'✕', aria:'Annuler', go:()=>wzClose()}, it=>{ wz.two=it.v; wzKeys(true); }, {wait:0});
 }
 function wzKeys(fly){
