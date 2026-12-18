@@ -1943,7 +1943,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 427</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 428</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2305,7 +2305,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   const svg=box.querySelector('svg'), mid=Math.round((yR+80+yL+40)/2);
   if(pick && CHM){   // v427 : mode accords aussi sur deux portées
     const an=[]; [[VR,eR],[VL,eL]].forEach(([V,evs])=>V.idxs.forEach((i,j)=>an.push([evs[i].pos, V.notes[j].getAbsoluteX()])));
-    chGrid(svg, an, nx, sR.getNoteEndX(), B, BLn, U, H, lick, k, pick, sR.getYForTopText(1)-2);
+    chGrid(svg, an, nx, sR.getNoteEndX(), B, BLn, U, H, lick, k, pick, Math.max(sR.getYForLine(0)-40, sR.getYForTopText(1)-2));
   }
   else if(pick){
     const act=pick.hand==='l'? 'l' : 'r', V=act==='l'? VL : VR, base=act==='l'? nR : 0, NS='http://www.w3.org/2000/svg';
@@ -2451,7 +2451,7 @@ function drawScore(box, lick, keyId, pick, opt){
       // v406 : temps en surbrillance séparés par des pointillés ; toucher un temps = y placer un accord (pick.onBeat)
       const end=stave.getNoteEndX();
       const an=idxs.map((i,j)=>[evs[i].pos, notes[j].getAbsoluteX()]).concat(ghosts.map(g=>[g.p, g.n.getAbsoluteX()]));
-      chGrid(box.querySelector('svg'), an, stave.getNoteStartX(), end, B, BLn, U, H, lick, k, pick);
+      chGrid(box.querySelector('svg'), an, stave.getNoteStartX(), end, B, BLn, U, H, lick, k, pick, Math.max(stave.getYForLine(0)-40, stave.getYForTopText(1)-2));   // v428 : noms dans le cadre visible
     }
     else if(pick){
       const svg=box.querySelector('svg'), end=stave.getNoteEndX();
