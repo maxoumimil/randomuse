@@ -1940,7 +1940,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 423</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 424</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2260,7 +2260,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   const yR=pick? 24 : 40, yL=yR+100, H=yL+122;
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : les 2 portées remplissent la hauteur libre
   // v423 : la hauteur décide (224 = hauteur cadrée des 2 portées)
-  const SFH=FH? Math.min(FH*0.97/224, 2) : 0; if(FH) W=Math.max(340, avail/SFH);
+  const SFH=FH? Math.min(FH*0.97/224, 2)*((opt&&opt.k)||1) : 0; if(FH) W=Math.max(340, avail/SFH);
   // v359 : téléphone (cadre de hauteur fixe) : si c'est la hauteur qui limite, on dessine plus large
   // pour que les deux portées remplissent quand même toute la largeur du cadre (avant : plus étroites que le cadre)
   const lockH0=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
@@ -2359,7 +2359,7 @@ function drawScore(box, lick, keyId, pick, opt){
   let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : la portée remplit la hauteur libre (dessinée moins large → plus grande)
   // v423 : la HAUTEUR décide de la taille (jamais plus haute que le cadre, téléphone en long OU en large) ; largeur dessinée = écran / échelle (min 320)
-  const SFH=FH? Math.min(FH*0.97/124, 2) : 0; if(FH) W=Math.max(320, avail/SFH);
+  const SFH=FH? Math.min(FH*0.97/124, 2)*((opt&&opt.k)||1) : 0;   /* v424 : opt.k = un peu plus petite sans le clavier */ if(FH) W=Math.max(320, avail/SFH);
   // v332 : éditeur = moins de vide au-dessus
   // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
@@ -5319,6 +5319,7 @@ function kbShow(on){
     // v380 : départ à l'image SUIVANTE (le travail du toucher est fini) pour ne pas perdre les premières images du mouvement
     sh.hidden=false; requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(document.getElementById('ed-kbtn').classList.contains('on')) sh.classList.add('open'); })); }
   else sh.classList.remove('open');
+  if(TOUCH && !document.getElementById('editor-sec').hidden) renderEdScore();   /* v424 : taille de la portée selon le clavier */
 }
 document.getElementById('ed-kbtn')?.addEventListener('click',()=>kbShow(!document.getElementById('ed-kbtn').classList.contains('on')));
 document.getElementById('kb-close')?.addEventListener('click',()=>kbShow(false));
@@ -6932,7 +6933,7 @@ function renderEdScore(){
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
   const box=$('ed-score'), wrap=box.parentElement, sl=wrap.scrollLeft;
   { const cb=document.getElementById('ed-chbtn'); if(cb && cb.getAttribute('aria-pressed')!==String(!!ed_.chMode)) cb.setAttribute('aria-pressed',String(!!ed_.chMode)); }
-  drawScore(box, edLick(), ed_.wk||'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen}, {ks:edKS(), fitH:edFitH()});   // v406 : mode accords ; v413 : armure de la tonalité d'écriture
+  drawScore(box, edLick(), ed_.wk||'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen}, {ks:edKS(), fitH:edFitH(), k:document.getElementById('ed-kbtn')?.classList.contains('on')? 1 : 0.88});   // v406 : mode accords ; v413 : armure de la tonalité d'écriture
   // v326 : portée longue : on voit la fin pendant qu'on écrit, la note choisie quand on en sélectionne une ; sinon on ne bouge pas
   const R=box._roll; if(!R){ wrap.scrollLeft=0; return; }
   const vw=wrap.clientWidth, x=ed_.sel!=null? (R.exA||R.ex)[ed_.sel] : null;
