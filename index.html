@@ -730,6 +730,16 @@ html.touch:root.th-neon:not(#_) #editor-sec:not([hidden]){background:var(--stars
    pour que tous les boutons tiennent dessous. Si ça ne tient vraiment pas, .ed-scroll rend le défilement. */
 html.touch #editor-sec:not([hidden]):not(.ed-scroll){overflow:hidden; overscroll-behavior:none; touch-action:none}
 html.touch #editor-sec .score-wrap{touch-action:pan-x}
+/* v415 (demande de l'utilisateur) : portée plus grande, boutons resserrés et placés en bas */
+html.touch #editor-sec:not([hidden]){display:flex; flex-direction:column}
+html.touch #editor-sec > .panel.editor{flex:1 1 0; min-height:0; display:flex; flex-direction:column; gap:6px; padding-bottom:0}
+html.touch #editor-sec .panel.editor > .sheet{flex:1 1 0; min-height:0; display:flex; flex-direction:column; justify-content:center; overflow:hidden}
+html.touch #editor-sec .panel.editor > .sheet > .score-wrap{width:100%}
+html.touch #editor-sec .panel.editor > .group{gap:6px}
+html.touch #editor-sec .dur-row{gap:6px 8px}
+html.touch #editor-sec #ed-durs, html.touch #editor-sec .dur-row .dur-tools{padding:4px; gap:4px}
+html.touch #editor-sec #ed-opts{gap:6px}
+html.touch #editor-sec .panel.editor > .msg:empty{display:none}
 .ed-actions:not(:has(button:not([hidden]))){display:none}
 .lcard .lick-rename{position:absolute; left:8px; right:8px; top:50%; transform:translateY(-50%); z-index:3; width:auto; min-width:0; margin:0}
 html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
@@ -1912,7 +1922,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 414</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 415</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2230,6 +2240,8 @@ function drawGrand(box, lick, keyId, pick, opt){
   const avail=box.parentElement.clientWidth||580;
   let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const yR=pick? 24 : 40, yL=yR+100, H=yL+122;
+  const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : les 2 portées remplissent la hauteur libre
+  if(FH) W=Math.max(Math.min(W, avail*H/FH), Math.min(W, 270));
   // v359 : téléphone (cadre de hauteur fixe) : si c'est la hauteur qui limite, on dessine plus large
   // pour que les deux portées remplissent quand même toute la largeur du cadre (avant : plus étroites que le cadre)
   const lockH0=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
@@ -2297,7 +2309,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   out.forEach(o=>{ if(!o) return; try{ o.el=(o.n.getSVGElement&&o.n.getSVGElement())||o.n.getAttribute('el'); }catch(_){} });
   if(pick&&pick.sel!=null){ const o=out[(pick.hand==='l'? nR : 0)+pick.sel]; if(o&&o.el) o.el.classList.add('on'); }
   // taille : comme une portée simple (largeur du cadre) ; sur téléphone (cadre de hauteur fixe) on réduit aussi pour tenir en hauteur
-  let s=avail<W? avail/W : 1;
+  let s=(avail<W || FH)? avail/W : 1;
   const lockH=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
   if(lockH && H*s>lockH) s=lockH/H;
   const w=Math.round(TW*s), h=Math.round(H*s);
@@ -2323,7 +2335,10 @@ function drawScore(box, lick, keyId, pick, opt){
   // page Jouer en clé de fa : le lick est écrit une octave plus bas pour tenir sur la portée
   const CLEF=(!pick && state.clef==='bass')?'bass':'treble';
   if(CLEF==='bass') evs.forEach(e=>{ if(e.midi!==null){ e.midi-=12; e.xs.forEach(y=>{ y.midi-=12; }); } });
-  const avail=box.parentElement.clientWidth||580, W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM), H=pick? 150 : 180;   // v332 : éditeur = moins de vide au-dessus
+  const avail=box.parentElement.clientWidth||580, H=pick? 150 : 180;
+  let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
+  const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : la portée remplit la hauteur libre (dessinée moins large → plus grande)
+  if(FH) W=Math.max(Math.min(W, avail*H/FH), Math.min(W, 270));   // v332 : éditeur = moins de vide au-dessus
   // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
   const endC=lastC>=0? snap(evs[lastC].pos+evs[lastC].d) : 0;
@@ -2446,9 +2461,9 @@ function drawScore(box, lick, keyId, pick, opt){
   });
   out.forEach(o=>{ if(!o) return; try{ o.el=(o.n.getSVGElement&&o.n.getSVGElement())||o.n.getAttribute('el'); }catch(_){} });
   if(pick&&pick.sel!=null&&out[pick.sel]&&out[pick.sel].el) out[pick.sel].el.classList.add('on');
-  if(!ROLL){ fitSvg(box, W, H, avail); box.parentElement.classList.remove('rolling'); return out; }
+  if(!ROLL){ fitSvg(box, W, H, avail, !!FH); box.parentElement.classList.remove('rolling'); return out; }
   // v326 : portée longue : même réduction qu'une portée de 2 mesures (largeur du cadre), posée dans un ruban .sc-roll qui glisse
-  const svg=box.querySelector('svg'), s=avail<W? avail/W : 1, w=Math.round(TW*s), h=Math.round(H*s);
+  const svg=box.querySelector('svg'), s=(avail<W || FH)? avail/W : 1, w=Math.round(TW*s), h=Math.round(H*s);
   svg.setAttribute('viewBox','0 0 '+TW+' '+H); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
   const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
   box.insertBefore(rl, svg); rl.appendChild(svg);
@@ -3434,8 +3449,8 @@ function rollFollow(){
   if(R.want!==want){ R.want=want; rollEase(R,want,420); }
 }
 /* si la place manque, on réduit le dessin à la largeur disponible au lieu d'afficher une barre de défilement */
-function fitSvg(box, W, H, avail){
-  const svg=box.querySelector('svg'); if(!svg||avail>=W) return;
+function fitSvg(box, W, H, avail, up){
+  const svg=box.querySelector('svg'); if(!svg||(avail>=W && !up)) return;   // v415 : up = peut aussi agrandir (éditeur sur téléphone)
   const h=Math.round(H*avail/W);
   svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('width',avail); svg.setAttribute('height',h);
   svg.style.width=avail+'px'; svg.style.height=h+'px';
@@ -6866,12 +6881,14 @@ function edFit(){
     if(sec.scrollHeight-sec.clientHeight>1) sec.classList.add('ed-scroll'); }
   sec.scrollTop=0;
 }
+/* v415 : hauteur libre pour la portée (téléphone) : le cadre de la portée occupe tout l'espace au-dessus des boutons */
+function edFitH(){ if(!TOUCH) return 0; const sh=document.querySelector('#editor-sec .panel.editor > .sheet'); const h=sh? sh.clientHeight : 0; return h>80? h-6 : 0; }
 function renderEdScore(){
   queueMicrotask(edFit);   // v414
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
   const box=$('ed-score'), wrap=box.parentElement, sl=wrap.scrollLeft;
   { const cb=document.getElementById('ed-chbtn'); if(cb && cb.getAttribute('aria-pressed')!==String(!!ed_.chMode)) cb.setAttribute('aria-pressed',String(!!ed_.chMode)); }
-  drawScore(box, edLick(), ed_.wk||'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen}, {ks:edKS()});   // v406 : mode accords ; v413 : armure de la tonalité d'écriture
+  drawScore(box, edLick(), ed_.wk||'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen}, {ks:edKS(), fitH:edFitH()});   // v406 : mode accords ; v413 : armure de la tonalité d'écriture
   // v326 : portée longue : on voit la fin pendant qu'on écrit, la note choisie quand on en sélectionne une ; sinon on ne bouge pas
   const R=box._roll; if(!R){ wrap.scrollLeft=0; return; }
   const vw=wrap.clientWidth, x=ed_.sel!=null? (R.exA||R.ex)[ed_.sel] : null;
@@ -7011,6 +7028,9 @@ function resetEditor(){
 
 // l'éditeur est dessiné alors qu'il est encore caché (largeur 0) : on le redessine dès qu'il prend sa vraie largeur
 try{ let edW=0; new ResizeObserver(es=>{ const w=Math.round(es[0].contentRect.width); if(w && w!==edW){ edW=w; if(!$('editor-sec').hidden) renderEdScore(); } }).observe($('ed-score').parentElement); }catch(_){}
+// v415 : téléphone : quand la place libre pour la portée change (boutons qui apparaissent, message…), on la redessine à la bonne taille
+if(TOUCH){ try{ let edH=0; const sh=document.querySelector('#editor-sec .panel.editor > .sheet');
+  if(sh) new ResizeObserver(es=>{ const h=Math.round(es[0].contentRect.height); if(h && Math.abs(h-edH)>4){ edH=h; if(!$('editor-sec').hidden) renderEdScore(); } }).observe(sh); }catch(_){} }
 let rz; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(state.view==='play') renderPlay(); else renderEdScore(); },150); });
 
 function boot(data){
