@@ -740,6 +740,12 @@ html.touch #editor-sec .dur-row{gap:6px 8px}
 html.touch #editor-sec #ed-durs, html.touch #editor-sec .dur-row .dur-tools{padding:4px; gap:4px}
 html.touch #editor-sec #ed-opts{gap:6px}
 html.touch #editor-sec .panel.editor > .msg:empty{display:none}
+/* v416 (demande de l'utilisateur) : l'éditeur prend TOUT l'écran (plus de cadre ni de marges autour), portée d'un bord à l'autre */
+html.touch #editor-sec:not([hidden]){padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) calc(6px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px) !important}
+html.touch #editor-sec > .panel.editor{margin:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; padding:0 8px !important; max-width:none !important; width:100% !important}
+html.touch #editor-sec .panel.editor > .sheet{margin:0 -8px !important; border:0 !important; border-radius:0 !important; box-shadow:none !important}
+html.touch #editor-sec .score-wrap{scrollbar-width:none}
+html.touch #editor-sec .score-wrap::-webkit-scrollbar{display:none}
 .ed-actions:not(:has(button:not([hidden]))){display:none}
 .lcard .lick-rename{position:absolute; left:8px; right:8px; top:50%; transform:translateY(-50%); z-index:3; width:auto; min-width:0; margin:0}
 html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
@@ -1922,7 +1928,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 415</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 416</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2241,7 +2247,6 @@ function drawGrand(box, lick, keyId, pick, opt){
   let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const yR=pick? 24 : 40, yL=yR+100, H=yL+122;
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : les 2 portées remplissent la hauteur libre
-  if(FH) W=Math.max(Math.min(W, avail*H/FH), Math.min(W, 270));
   // v359 : téléphone (cadre de hauteur fixe) : si c'est la hauteur qui limite, on dessine plus large
   // pour que les deux portées remplissent quand même toute la largeur du cadre (avant : plus étroites que le cadre)
   const lockH0=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
@@ -2252,7 +2257,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   // v406 : mode accords (éditeur) : les temps sont affichés ; la portée couvre aussi les accords placés après les notes
   const CHM=!!(pick && pick.chordMode), chEnd=pick? Math.max(0,...(lick.chords||[]).map(c=>c.p+2)) : 0;   // v407 : aussi hors mode accords (accords placés après les notes)
   const BLn=barLen(lick), U=beatLen(lick), TS=tsOf(lick);   // v413 : métrique
-  const B=Math.max(2, Math.ceil(endC/BLn-1e-6), Math.ceil(chEnd/BLn-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
+  const B=Math.max(2, Math.ceil(endC/BLn-1e-6), Math.ceil(chEnd/BLn-1e-6)), ROLL=(B>2 || !!FH) && !(opt&&opt.whole);   // v416
   const X0=28, TW=ROLL? Math.round(110+(W-110)*B/2) : W;
   const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(TW,H);
   const ctx=r.getContext(); ctx.setFillStyle('#121212'); ctx.setStrokeStyle('#121212');
@@ -2309,7 +2314,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   out.forEach(o=>{ if(!o) return; try{ o.el=(o.n.getSVGElement&&o.n.getSVGElement())||o.n.getAttribute('el'); }catch(_){} });
   if(pick&&pick.sel!=null){ const o=out[(pick.hand==='l'? nR : 0)+pick.sel]; if(o&&o.el) o.el.classList.add('on'); }
   // taille : comme une portée simple (largeur du cadre) ; sur téléphone (cadre de hauteur fixe) on réduit aussi pour tenir en hauteur
-  let s=(avail<W || FH)? avail/W : 1;
+  let s=FH? Math.max(avail/W, Math.min(FH/H, 1.8*avail/W)) : (avail<W? avail/W : 1);   // v416 : hauteur du cadre (au plus 1,8 × la largeur)
   const lockH=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
   if(lockH && H*s>lockH) s=lockH/H;
   const w=Math.round(TW*s), h=Math.round(H*s);
@@ -2338,14 +2343,15 @@ function drawScore(box, lick, keyId, pick, opt){
   const avail=box.parentElement.clientWidth||580, H=pick? 150 : 180;
   let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : la portée remplit la hauteur libre (dessinée moins large → plus grande)
-  if(FH) W=Math.max(Math.min(W, avail*H/FH), Math.min(W, 270));   // v332 : éditeur = moins de vide au-dessus
+  // v332 : éditeur = moins de vide au-dessus
   // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
   const endC=lastC>=0? snap(evs[lastC].pos+evs[lastC].d) : 0;
   // v406 : mode accords (éditeur) : les temps sont affichés ; la portée couvre aussi les accords placés après les notes
   const CHM=!!(pick && pick.chordMode), chEnd=pick? Math.max(0,...(lick.chords||[]).map(c=>c.p+2)) : 0;   // v407 : aussi hors mode accords (accords placés après les notes)
   const BLn=barLen(lick), U=beatLen(lick), TS=tsOf(lick);   // v413 : métrique du lick
-  const B=Math.max(2, Math.ceil(endC/BLn-1e-6), Math.ceil(chEnd/BLn-1e-6)), ROLL=B>2 && !(opt&&opt.whole);
+  // v416 : éditeur sur téléphone : portée à la hauteur du cadre → plus large que l'écran → elle défile de côté (comme un lick long)
+  const B=Math.max(2, Math.ceil(endC/BLn-1e-6), Math.ceil(chEnd/BLn-1e-6)), ROLL=(B>2 || !!FH) && !(opt&&opt.whole);
   const TW=ROLL? Math.round(90+(W-90)*B/2) : W;
   const r=new VF.Renderer(box, VF.Renderer.Backends.SVG); r.resize(TW,H);
   const ctx=r.getContext(); ctx.setFillStyle('#121212'); ctx.setStrokeStyle('#121212');
@@ -2463,7 +2469,7 @@ function drawScore(box, lick, keyId, pick, opt){
   if(pick&&pick.sel!=null&&out[pick.sel]&&out[pick.sel].el) out[pick.sel].el.classList.add('on');
   if(!ROLL){ fitSvg(box, W, H, avail, !!FH); box.parentElement.classList.remove('rolling'); return out; }
   // v326 : portée longue : même réduction qu'une portée de 2 mesures (largeur du cadre), posée dans un ruban .sc-roll qui glisse
-  const svg=box.querySelector('svg'), s=(avail<W || FH)? avail/W : 1, w=Math.round(TW*s), h=Math.round(H*s);
+  const svg=box.querySelector('svg'), s=FH? Math.max(avail/W, Math.min(FH/H, 1.8*avail/W)) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(H*s);
   svg.setAttribute('viewBox','0 0 '+TW+' '+H); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
   const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
   box.insertBefore(rl, svg); rl.appendChild(svg);
