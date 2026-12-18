@@ -1940,7 +1940,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 422</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 423</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2259,7 +2259,8 @@ function drawGrand(box, lick, keyId, pick, opt){
   let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const yR=pick? 24 : 40, yL=yR+100, H=yL+122;
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : les 2 portées remplissent la hauteur libre
-  if(FH) W=Math.min(W, 340);   // v420 : notes un peu plus serrées
+  // v423 : la hauteur décide (224 = hauteur cadrée des 2 portées)
+  const SFH=FH? Math.min(FH*0.97/224, 2) : 0; if(FH) W=Math.max(340, avail/SFH);
   // v359 : téléphone (cadre de hauteur fixe) : si c'est la hauteur qui limite, on dessine plus large
   // pour que les deux portées remplissent quand même toute la largeur du cadre (avant : plus étroites que le cadre)
   const lockH0=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
@@ -2328,7 +2329,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   if(pick&&pick.sel!=null){ const o=out[(pick.hand==='l'? nR : 0)+pick.sel]; if(o&&o.el) o.el.classList.add('on'); }
   // taille : comme une portée simple (largeur du cadre) ; sur téléphone (cadre de hauteur fixe) on réduit aussi pour tenir en hauteur
   const CY=FH? cropFix(sR.getYForLine(0), sL.getYForLine(4), H) : [0,H];   // v421 : cadrage fixe (plus de zoom en écrivant)
-  let s=FH? Math.max(avail/W, Math.min(FH*0.97/CY[1], 2)) : (avail<W? avail/W : 1);
+  let s=FH? Math.min(SFH, FH*0.97/CY[1]) : (avail<W? avail/W : 1);
   const lockH=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
   if(lockH && H*s>lockH) s=lockH/H;
   const w=Math.round(TW*s), h=Math.round(CY[1]*s);
@@ -2357,7 +2358,8 @@ function drawScore(box, lick, keyId, pick, opt){
   const avail=box.parentElement.clientWidth||580, H=pick? 150 : 180;
   let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : la portée remplit la hauteur libre (dessinée moins large → plus grande)
-  if(FH) W=Math.min(W, 320);   // v420 : notes un peu plus serrées → on voit plus de notes à la fois (la portée est très grande)
+  // v423 : la HAUTEUR décide de la taille (jamais plus haute que le cadre, téléphone en long OU en large) ; largeur dessinée = écran / échelle (min 320)
+  const SFH=FH? Math.min(FH*0.97/124, 2) : 0; if(FH) W=Math.max(320, avail/SFH);
   // v332 : éditeur = moins de vide au-dessus
   // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
@@ -2486,7 +2488,7 @@ function drawScore(box, lick, keyId, pick, opt){
   // v326 : portée longue : même réduction qu'une portée de 2 mesures (largeur du cadre), posée dans un ruban .sc-roll qui glisse
   // v421 : cadrage FIXE (lignes de la portée + marges constantes) → la portée ne zoome plus quand on écrit
   const svg=box.querySelector('svg'), CY=FH? cropFix(s1.getYForLine(0), s1.getYForLine(4), H) : [0,H];
-  const s=FH? Math.max(avail/W, Math.min(FH*0.97/CY[1], 2)) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(CY[1]*s);
+  const s=FH? Math.min(SFH, FH*0.97/CY[1]) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(CY[1]*s);
   svg.setAttribute('viewBox','0 '+CY[0]+' '+TW+' '+CY[1]); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
   const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
   box.insertBefore(rl, svg); rl.appendChild(svg);
