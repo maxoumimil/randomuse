@@ -1936,7 +1936,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 419</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 420</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2255,6 +2255,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const yR=pick? 24 : 40, yL=yR+100, H=yL+122;
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : les 2 portées remplissent la hauteur libre
+  if(FH) W=Math.min(W, 340);   // v420 : notes un peu plus serrées
   // v359 : téléphone (cadre de hauteur fixe) : si c'est la hauteur qui limite, on dessine plus large
   // pour que les deux portées remplissent quand même toute la largeur du cadre (avant : plus étroites que le cadre)
   const lockH0=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
@@ -2322,11 +2323,12 @@ function drawGrand(box, lick, keyId, pick, opt){
   out.forEach(o=>{ if(!o) return; try{ o.el=(o.n.getSVGElement&&o.n.getSVGElement())||o.n.getAttribute('el'); }catch(_){} });
   if(pick&&pick.sel!=null){ const o=out[(pick.hand==='l'? nR : 0)+pick.sel]; if(o&&o.el) o.el.classList.add('on'); }
   // taille : comme une portée simple (largeur du cadre) ; sur téléphone (cadre de hauteur fixe) on réduit aussi pour tenir en hauteur
-  let s=FH? Math.max(avail/W, Math.min(FH*0.97/H, 2.4*avail/W)) : (avail<W? avail/W : 1);   // v416 : hauteur du cadre (v418 : remplit la hauteur du cadre, au plus 2,4 × la largeur)
+  const CY=FH? cropY(svg,H) : [0,H];   // v420 : recadrée sur les 2 portées → centrées, remplissent le cadre
+  let s=FH? Math.max(avail/W, Math.min(FH*0.97/CY[1], 2.8)) : (avail<W? avail/W : 1);
   const lockH=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
   if(lockH && H*s>lockH) s=lockH/H;
-  const w=Math.round(TW*s), h=Math.round(H*s);
-  svg.setAttribute('viewBox','0 0 '+TW+' '+H); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
+  const w=Math.round(TW*s), h=Math.round(CY[1]*s);
+  svg.setAttribute('viewBox','0 '+CY[0]+' '+TW+' '+CY[1]); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
   if(!ROLL){ box.parentElement.classList.remove('rolling'); return out; }
   const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
   box.insertBefore(rl, svg); rl.appendChild(svg);
@@ -2351,6 +2353,7 @@ function drawScore(box, lick, keyId, pick, opt){
   const avail=box.parentElement.clientWidth||580, H=pick? 150 : 180;
   let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : la portée remplit la hauteur libre (dessinée moins large → plus grande)
+  if(FH) W=Math.min(W, 320);   // v420 : notes un peu plus serrées → on voit plus de notes à la fois (la portée est très grande)
   // v332 : éditeur = moins de vide au-dessus
   // v326 : lick de plus de 2 mesures = une seule longue portée, aussi aérée que 2 mesures dans le cadre ; elle DÉFILE (voir roll*)
   let lastC=evs.length-1; if(!pick) while(lastC>=0 && evs[lastC].midi===null) lastC--;
@@ -2477,8 +2480,9 @@ function drawScore(box, lick, keyId, pick, opt){
   if(pick&&pick.sel!=null&&out[pick.sel]&&out[pick.sel].el) out[pick.sel].el.classList.add('on');
   if(!ROLL){ fitSvg(box, W, H, avail, !!FH); box.parentElement.classList.remove('rolling'); return out; }
   // v326 : portée longue : même réduction qu'une portée de 2 mesures (largeur du cadre), posée dans un ruban .sc-roll qui glisse
-  const svg=box.querySelector('svg'), s=FH? Math.max(avail/W, Math.min(FH*0.97/H, 2.4*avail/W)) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(H*s);
-  svg.setAttribute('viewBox','0 0 '+TW+' '+H); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
+  const svg=box.querySelector('svg'), CY=FH? cropY(svg,H) : [0,H];   // v420 : recadrée sur la portée → centrée et plus grande
+  const s=FH? Math.max(avail/W, Math.min(FH*0.97/CY[1], 2.8)) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(CY[1]*s);
+  svg.setAttribute('viewBox','0 '+CY[0]+' '+TW+' '+CY[1]); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
   const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
   box.insertBefore(rl, svg); rl.appendChild(svg);
   box.parentElement.classList.add('rolling');
@@ -3463,6 +3467,18 @@ function rollFollow(){
   if(R.want!==want){ R.want=want; rollEase(R,want,420); }
 }
 /* si la place manque, on réduit le dessin à la largeur disponible au lieu d'afficher une barre de défilement */
+/* v420 : éditeur sur téléphone : hauteur utile du dessin = les portées (+ une marge stable pour 3 lignes supplémentaires) et tout ce qui dépasse
+   (notes très hautes / basses, noms d'accords) ; les zones à toucher et la grille des temps ne comptent pas. Renvoie [y0, h] en unités du dessin. */
+function cropY(svg, H){
+  try{
+    const hide=[...svg.querySelectorAll('.hit-r, .hand-r-hit, .hand-mark, .ch-beat, .ch-sep')]; hide.forEach(e=>e.style.display='none');
+    let t=1e9, b=-1e9; svg.querySelectorAll('.vf-stave').forEach(g=>{ const r=g.getBBox(); t=Math.min(t,r.y); b=Math.max(b,r.y+r.height); });
+    const bb=svg.getBBox(); hide.forEach(e=>e.style.display='');
+    if(!(b>t)) return [0,H];
+    const y0=Math.max(0, Math.min(t-32, bb.y-6)), y1=Math.min(H, Math.max(b+32, bb.y+bb.height+6));
+    return [y0, y1-y0];
+  }catch(_){ return [0,H]; }
+}
 function fitSvg(box, W, H, avail, up){
   const svg=box.querySelector('svg'); if(!svg||(avail>=W && !up)) return;   // v415 : up = peut aussi agrandir (éditeur sur téléphone)
   const h=Math.round(H*avail/W);
@@ -6908,7 +6924,9 @@ function renderEdScore(){
   const R=box._roll; if(!R){ wrap.scrollLeft=0; return; }
   const vw=wrap.clientWidth, x=ed_.sel!=null? (R.exA||R.ex)[ed_.sel] : null;
   if(drag && drag.pan) wrap.scrollLeft=sl;
-  else if(ed_.sel==null) wrap.scrollLeft=R.w;
+  // v420 : on garde le début (clé visible) tant que la note suivie y tient ; sinon la fin écrite reste aux 3/4 de l'écran
+  else if(ed_.sel==null){ const ex=(R.pts&&R.pts.length)? R.pts[R.pts.length-1][1] : R.w; wrap.scrollLeft=ex<vw*0.8? 0 : Math.max(0, ex-vw*0.75); }
+  else if(x!=null && x<vw*0.75) wrap.scrollLeft=0;
   else if(x!=null && (x<sl+30 || x>sl+vw-40)) wrap.scrollLeft=Math.max(0, x-vw*0.4);
   else wrap.scrollLeft=sl;
 }
