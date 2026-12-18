@@ -726,6 +726,11 @@ html.touch #editor-sec:not([hidden]){position:fixed; left:0; right:0; top:0; bot
   overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; background:var(--bg); box-shadow:0 -12px 40px rgba(0,0,0,.35);
   padding:calc(14px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px))}
 html.touch:root.th-neon:not(#_) #editor-sec:not([hidden]){background:var(--stars), var(--night); background-color:#0C0B1C}
+/* v414 (demande de l'utilisateur) : la page de l'éditeur reste FIXE (ne défile pas, ne suit pas le doigt) ; la portée rétrécit (edFit)
+   pour que tous les boutons tiennent dessous. Si ça ne tient vraiment pas, .ed-scroll rend le défilement. */
+html.touch #editor-sec:not([hidden]):not(.ed-scroll){overflow:hidden; overscroll-behavior:none; touch-action:none}
+html.touch #editor-sec .score-wrap{touch-action:pan-x}
+.ed-actions:not(:has(button:not([hidden]))){display:none}
 .lcard .lick-rename{position:absolute; left:8px; right:8px; top:50%; transform:translateY(-50%); z-index:3; width:auto; min-width:0; margin:0}
 html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .foot-acts{display:flex; gap:4px}
@@ -1907,7 +1912,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 413</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 414</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4380,8 +4385,10 @@ function edEnter(){ const sec=$('editor-sec'); if(TOUCH) sec.scrollTop=0;
 /* v303 (demande de l'utilisateur) : sur écran tactile l'éditeur est une PAGE PAR-DESSUS la liste (plein écran, elle défile à l'intérieur).
    Glisser le doigt vers le bas quand elle est tout en haut = la page suit le doigt puis s'en va vers le bas : même rôle que la croix.
    (Si on est descendu dans l'éditeur, glisser vers le bas le fait d'abord remonter, puis le geste suivant le ferme.) */
+const ED_SWIPE=false;   // v414 (demande de l'utilisateur) : page de l'éditeur fixe
 if(TOUCH){ const sec=$('editor-sec'); let g=null;
   sec.addEventListener('touchstart',e=>{ g=null;
+    if(!ED_SWIPE) return;   // v414 : la page ne suit plus le doigt (fermeture par la croix)
     if(e.touches.length!==1 || sec.hidden) return;
     const tg=e.target; if(tg.closest && tg.closest('input, textarea, select, .wk, .bk, .trip-pop')) return;
     if(sec.scrollTop>2) return;
@@ -6845,7 +6852,22 @@ const edSh=()=>ed_.wk? shiftFor(keyObj(ed_.wk)) : 0;   // notes écrites relativ
 const edKS=()=>!ed_.wk? 'C' : ed_.mi? ed_.wk+'m' : ed_.wk;   // armure VexFlow (ex. 'Eb', 'C#m')
 function edLick(){ const l={...edMeta(), name:$('ed-name').value.trim()||'Nouveau lick', folder:ed_.folder||state.folder, tip:$('ed-tip').value.trim(), notes:edRH().slice(), chords:edChords()};
   if(ed_.two) l.lh=edLH().slice(); return l; }
+/* v414 : sur téléphone, la portée (surtout à 2 portées) rétrécit pour que tous les boutons tiennent sous elle, sans défilement */
+function edFit(){
+  const sec=document.getElementById('editor-sec'); if(!TOUCH || !sec || sec.hidden) return;
+  const svg=document.querySelector('#ed-score svg'); if(!svg) return;
+  sec.classList.remove('ed-scroll'); svg.style.marginLeft='';
+  const w0=parseFloat(svg.getAttribute('width'))||svg.getBoundingClientRect().width, h0=parseFloat(svg.getAttribute('height'))||svg.getBoundingClientRect().height;
+  svg.style.width=w0+'px'; svg.style.height=h0+'px'; const rl=svg.parentElement.classList.contains('sc-roll')? svg.parentElement : null; if(rl) rl.style.width=w0+'px';
+  const over=sec.scrollHeight-sec.clientHeight;
+  if(over>0){ const h=Math.max(h0*0.5, h0-over-2), k=h/h0;
+    svg.style.width=(w0*k)+'px'; svg.style.height=h+'px'; if(rl) rl.style.width=(w0*k)+'px';
+    if(!rl) svg.style.marginLeft=((w0-w0*k)/2)+'px';   // reste centrée
+    if(sec.scrollHeight-sec.clientHeight>1) sec.classList.add('ed-scroll'); }
+  sec.scrollTop=0;
+}
 function renderEdScore(){
+  queueMicrotask(edFit);   // v414
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
   const box=$('ed-score'), wrap=box.parentElement, sl=wrap.scrollLeft;
   { const cb=document.getElementById('ed-chbtn'); if(cb && cb.getAttribute('aria-pressed')!==String(!!ed_.chMode)) cb.setAttribute('aria-pressed',String(!!ed_.chMode)); }
