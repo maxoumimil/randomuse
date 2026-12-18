@@ -754,6 +754,9 @@ html.touch #editor-sec .dur-row .dur-tools{display:grid !important; grid-templat
 html.touch #editor-sec .dur-row .dur-chip{width:auto !important; min-width:0 !important; height:42px !important}
 html.touch #editor-sec .dur-row .dur-chip svg{max-width:100%}
 html.touch #editor-sec #ed-save{flex:1 1 auto; min-height:40px}
+/* v425 : clavier ouvert : la portée remonte au-dessus du clavier */
+html.touch.kb-open #editor-sec:not([hidden]){padding-bottom:var(--kbh,0px) !important}
+html.touch.kb-open #editor-sec .panel.editor > .group{display:none !important}
 /* v421 : message et boutons ponctuels (Désélectionner, Annuler la modification) FLOTTENT en haut : ils ne changent plus la place de la portée (pas de zoom) */
 html.touch #editor-sec:not([hidden]) > .panel.editor{position:relative}
 html.touch #editor-sec .panel.editor > .msg{position:absolute; top:8px; left:10px; right:56px; z-index:6; margin:0; padding:6px 10px; border-radius:10px; background:rgba(12,10,28,.88); pointer-events:none}
@@ -1940,7 +1943,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 424</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 425</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5319,6 +5322,8 @@ function kbShow(on){
     // v380 : départ à l'image SUIVANTE (le travail du toucher est fini) pour ne pas perdre les premières images du mouvement
     sh.hidden=false; requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(document.getElementById('ed-kbtn').classList.contains('on')) sh.classList.add('open'); })); }
   else sh.classList.remove('open');
+  /* v425 : clavier ouvert → la portée occupe la place AU-DESSUS du clavier (boutons du dessous cachés : ils sont dans la bande du clavier) */
+  if(TOUCH){ document.documentElement.style.setProperty('--kbh', (sh.offsetHeight||0)+'px'); document.documentElement.classList.toggle('kb-open', !!on); }
   if(TOUCH && !document.getElementById('editor-sec').hidden) renderEdScore();   /* v424 : taille de la portée selon le clavier */
 }
 document.getElementById('ed-kbtn')?.addEventListener('click',()=>kbShow(!document.getElementById('ed-kbtn').classList.contains('on')));
