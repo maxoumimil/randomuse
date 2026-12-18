@@ -1940,7 +1940,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 421</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 422</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2328,7 +2328,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   if(pick&&pick.sel!=null){ const o=out[(pick.hand==='l'? nR : 0)+pick.sel]; if(o&&o.el) o.el.classList.add('on'); }
   // taille : comme une portée simple (largeur du cadre) ; sur téléphone (cadre de hauteur fixe) on réduit aussi pour tenir en hauteur
   const CY=FH? cropFix(sR.getYForLine(0), sL.getYForLine(4), H) : [0,H];   // v421 : cadrage fixe (plus de zoom en écrivant)
-  let s=FH? Math.max(avail/W, Math.min(FH*0.97/CY[1], 2.8)) : (avail<W? avail/W : 1);
+  let s=FH? Math.max(avail/W, Math.min(FH*0.97/CY[1], 2)) : (avail<W? avail/W : 1);
   const lockH=(!pick && document.documentElement.classList.contains('play-lock'))? box.clientHeight : 0;
   if(lockH && H*s>lockH) s=lockH/H;
   const w=Math.round(TW*s), h=Math.round(CY[1]*s);
@@ -2486,7 +2486,7 @@ function drawScore(box, lick, keyId, pick, opt){
   // v326 : portée longue : même réduction qu'une portée de 2 mesures (largeur du cadre), posée dans un ruban .sc-roll qui glisse
   // v421 : cadrage FIXE (lignes de la portée + marges constantes) → la portée ne zoome plus quand on écrit
   const svg=box.querySelector('svg'), CY=FH? cropFix(s1.getYForLine(0), s1.getYForLine(4), H) : [0,H];
-  const s=FH? Math.max(avail/W, Math.min(FH*0.97/CY[1], 2.8)) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(CY[1]*s);
+  const s=FH? Math.max(avail/W, Math.min(FH*0.97/CY[1], 2)) : (avail<W? avail/W : 1), w=Math.round(TW*s), h=Math.round(CY[1]*s);
   svg.setAttribute('viewBox','0 '+CY[0]+' '+TW+' '+CY[1]); svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
   const rl=document.createElement('div'); rl.className='sc-roll'; rl.style.width=w+'px';
   box.insertBefore(rl, svg); rl.appendChild(svg);
@@ -5350,7 +5350,8 @@ document.getElementById('kb-bar')?.addEventListener('click',e=>{
 KB_SRC().forEach(src=>new MutationObserver(kbBarLater).observe(src,{attributes:true, childList:true, subtree:true, characterData:true}));
 kbBarSync();
 { const es=document.getElementById('editor-sec');
-  if(es) new MutationObserver(()=>{ if(es.hidden){ kbShow(false); chClose(); nmClose(false); } }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
+  if(es) new MutationObserver(()=>{ if(es.hidden){ kbShow(false); chClose(); nmClose(false); }
+    else if(TOUCH){ requestAnimationFrame(()=>renderEdScore()); setTimeout(()=>{ if(!es.hidden) renderEdScore(); },420); } /* v422 : bonne taille dès l'ouverture */ }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
 function buildKb(){
   const kb=$('ed-kb'), lo=edLo(), hi=edHi(); kb.innerHTML=''; kb._lo=lo; kb._theme=curTheme();
   const whites=[]; for(let s=lo;s<=hi;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
@@ -6920,7 +6921,10 @@ function edFit(){
   sec.scrollTop=0;
 }
 /* v415 : hauteur libre pour la portée (téléphone) : le cadre de la portée occupe tout l'espace au-dessus des boutons */
-function edFitH(){ if(!TOUCH) return 0; const sh=document.querySelector('#editor-sec .panel.editor > .sheet'); const h=sh? sh.clientHeight : 0; return h>80? h-6 : 0; }
+function edFitH(){ if(!TOUCH) return 0; const sh=document.querySelector('#editor-sec .panel.editor > .sheet'); let h=sh? sh.clientHeight : 0;
+  // v422 : cadre pas encore mesurable (éditeur qui s'ouvre) → estimation depuis la hauteur de l'écran, pour avoir la bonne taille dès l'ouverture
+  if(h<=80){ const g=document.querySelector('#editor-sec .panel.editor > .group'); const gh=g && g.offsetHeight>0? g.offsetHeight : 230; h=(window.innerHeight||700)-gh-40; }
+  return Math.max(0, h-6); }
 function renderEdScore(){
   queueMicrotask(edFit);   // v414
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
@@ -6932,7 +6936,7 @@ function renderEdScore(){
   const vw=wrap.clientWidth, x=ed_.sel!=null? (R.exA||R.ex)[ed_.sel] : null;
   if(drag && drag.pan) wrap.scrollLeft=sl;
   // v420 : on garde le début (clé visible) tant que la note suivie y tient ; sinon la fin écrite reste aux 3/4 de l'écran
-  else if(ed_.sel==null){ const ex=(R.pts&&R.pts.length)? R.pts[R.pts.length-1][1] : R.w; wrap.scrollLeft=ex<vw*0.8? 0 : Math.max(0, ex-vw*0.75); }
+  else if(ed_.sel==null){ const xs=(R.exA||R.ex||[]).filter(v=>v!=null), ex=xs.length? xs[xs.length-1] : 0; wrap.scrollLeft=ex<vw*0.7? 0 : Math.max(0, ex-vw*0.6); }   /* v422 : suit la dernière note écrite (pas la fin de la portée) */
   else if(x!=null && x<vw*0.75) wrap.scrollLeft=0;
   else if(x!=null && (x<sl+30 || x>sl+vw-40)) wrap.scrollLeft=Math.max(0, x-vw*0.4);
   else wrap.scrollLeft=sl;
