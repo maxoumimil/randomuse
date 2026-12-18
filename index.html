@@ -1943,7 +1943,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 428</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 429</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5120,7 +5120,8 @@ function chOpen(p){
 }
 function chPie(svg, stage, p, root){
   const NS='http://www.w3.org/2000/svg', R=104, RI=34, cur=chAt(ed_.chords, p, edU())[0];   // v427 : l'accord de ce temps, même s'il n'est pas pile dessus
-  const items=stage==='root'? CH_FOURTHS.map(r=>({lab:ROOTS[r], v:r, on:cur&&cur.r===r}))
+  const sh=mod(shiftFor(keyObj(ed_.wk||'C')),12);   // v429 : l'accord est gardé par rapport à la tonalité d'écriture ; le camembert montre la note réelle
+  const items=stage==='root'? CH_FOURTHS.map(a=>({lab:ROOTS[a], v:mod(a-sh,12), on:cur&&cur.r===mod(a-sh,12)}))
                             : CH_ORDER.map(q=>({lab:SUF[q]||'maj', v:q, on:cur&&cur.r===root&&cur.q===q}));   // v408 : seulement le type (la note est au centre)
   const N=items.length, still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   // l'ancien camembert s'en va (rétrécit et s'efface), le nouveau arrive en volant comme celui de Mes licks
@@ -5151,7 +5152,7 @@ function chPie(svg, stage, p, root){
   const mid=document.createElementNS(NS,'g'); mid.setAttribute('class','chp-midg');
   const c=document.createElementNS(NS,'circle'); c.setAttribute('r',RI-5); c.setAttribute('class','chp-mid'); c.setAttribute('tabindex','0');
   const mt=document.createElementNS(NS,'text'); mt.setAttribute('class','chp-mtxt'); mt.setAttribute('text-anchor','middle'); mt.setAttribute('dominant-baseline','central');
-  mt.textContent=stage==='root'? (cur? 'Effacer' : '✕') : '← '+ROOTS[root]; if(stage==='root' && cur) mt.style.fontSize='9.5px';
+  mt.textContent=stage==='root'? (cur? 'Effacer' : '✕') : '← '+ROOTS[mod(root+sh,12)]; if(stage==='root' && cur) mt.style.fontSize='9.5px';
   c.setAttribute('aria-label', stage==='root'? (cur? 'Effacer l\'accord' : 'Fermer') : 'Revenir aux notes');
   mid.append(c,mt); G.appendChild(mid);
   const midGo=e=>{ e.preventDefault(); e.stopPropagation();
