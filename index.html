@@ -1016,6 +1016,17 @@ html:has(.vrec), html:has(.vrec) body{overflow:hidden}
 .vr-time{position:absolute; top:calc(12px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); background:#E5484D; padding:4px 12px; border-radius:99px; font-weight:700; font-size:14px; line-height:1.2}
 .vr-msg{position:absolute; left:16px; right:16px; bottom:14px; margin:0; text-align:center; font-size:14px; line-height:1.4; text-shadow:0 1px 3px #000}
 .vr-msg:empty{display:none}
+/* v431 : découpe de la vidéo (début / fin) — on garde le fichier, on retient seulement les deux moments */
+.vr-trim{position:absolute; left:14px; right:14px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:2; background:rgba(10,10,16,.72); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-radius:14px; padding:10px 14px 8px}
+.vr-tr-track{position:relative; height:34px; margin:0 11px; touch-action:none; cursor:pointer}
+.vr-tr-track::before{content:""; position:absolute; left:0; right:0; top:13px; height:8px; border-radius:4px; background:rgba(255,255,255,.18)}
+.vr-tr-sel{position:absolute; top:11px; height:12px; border-radius:6px; background:linear-gradient(90deg,#5CF2FF,#B77BFF,#FF5FC8); box-shadow:0 0 10px rgba(183,123,255,.6)}
+.vr-tr-pos{position:absolute; top:5px; width:2px; height:24px; margin-left:-1px; background:#fff; border-radius:1px; pointer-events:none}
+.vr-tr-h{position:absolute; top:3px; width:22px; height:28px; margin-left:-11px; border-radius:8px; border:2px solid #fff; background:#1A1734; padding:0; cursor:grab; touch-action:none}
+.vr-tr-h::after{content:""; position:absolute; left:50%; top:6px; bottom:6px; width:2px; margin-left:-1px; background:#fff; border-radius:1px}
+.vr-tr-h:focus-visible{outline:2px solid #5CF2FF; outline-offset:2px}
+.vr-tr-lab{display:flex; justify-content:space-between; font:600 13px/1.2 var(--font-body); color:rgba(255,255,255,.85); margin-top:4px; font-variant-numeric:tabular-nums}
+.vr-tr-lab b{color:#fff}
 .vr-bar{display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; padding:14px 16px calc(14px + env(safe-area-inset-bottom)); background:#0B0B10}
 .vr-b{height:46px; min-width:46px; padding:0 18px; border-radius:23px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.1); color:#fff; font:600 15px/1 var(--font-body); display:inline-flex; align-items:center; justify-content:center; cursor:pointer}
 .vr-b.ico{width:46px; padding:0}
@@ -1692,10 +1703,11 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
 /* v333 (demande de l'utilisateur) : cartes de LICKS différentes des dossiers : angles nets, moins hautes, teinte un peu plus claire */
 :root.th-neon:not(#_) .lcard{background:rgba(40,36,74,.92); border-color:rgba(255,255,255,.11)}
 :root.th-neon:not(#_) .lcard.on{background:linear-gradient(180deg,#2A2550,#221E44) padding-box, var(--neon) border-box}
-/* v430 (demande de l'utilisateur) : cartes de licks teintées pâles (couleurs du camembert) avec un liseré plus clair */
-:root.th-neon:not(#_) .lcard{background:color-mix(in srgb, var(--c, #7A6CFF) 18%, #1A1734); border:1.5px solid color-mix(in srgb, var(--c, #7A6CFF) 62%, #fff)}
-:root.th-neon:not(#_) .lcard:hover{border-color:color-mix(in srgb, var(--c, #7A6CFF) 40%, #fff)}
-:root.th-neon:not(#_) .lcard.on{border:1.5px solid color-mix(in srgb, var(--c, #7A6CFF) 45%, #fff); background:color-mix(in srgb, var(--c, #7A6CFF) 30%, #1A1734); box-shadow:0 0 12px -2px color-mix(in srgb, var(--c, #7A6CFF) 70%, transparent)}
+/* v431 (demande de l'utilisateur) : cartes de DOSSIERS teintées pâles (couleurs du camembert) avec un liseré plus clair ; les licks reprennent leur couleur d'avant */
+:root.th-neon:not(#_) .fcard{background:color-mix(in srgb, var(--c, #7A6CFF) 18%, #1A1734); border:1.5px solid color-mix(in srgb, var(--c, #7A6CFF) 62%, #fff)}
+:root.th-neon:not(#_) .fcard:hover{border-color:color-mix(in srgb, var(--c, #7A6CFF) 40%, #fff)}
+:root.th-neon:not(#_) .fcard.some{background:color-mix(in srgb, var(--c, #7A6CFF) 24%, #1A1734)}
+:root.th-neon:not(#_) .fcard.on{border:1.5px solid color-mix(in srgb, var(--c, #7A6CFF) 45%, #fff); background:color-mix(in srgb, var(--c, #7A6CFF) 30%, #1A1734); box-shadow:0 0 12px -2px color-mix(in srgb, var(--c, #7A6CFF) 70%, transparent)}
 :root.th-neon:not(#_) .card-cb{background:transparent; border-color:rgba(255,255,255,.28)}
 :root.th-neon:not(#_) .card-cb:checked{background:var(--neon); border-color:transparent; box-shadow:0 0 10px rgba(183,123,255,.7)}
 :root.th-neon:not(#_) .card-cb:checked::after{border-color:#0A0918}
@@ -1947,7 +1959,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 430</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 431</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4591,7 +4603,10 @@ function peekShow(card, l, force){
       vidUrl(l.id).then(u=>{
         if(!u || peekEl.dataset.lid!==l.id || !peekEl.classList.contains('vid')) return;
         if(pv.src!==u) pv.src=u;
-        try{ pv.currentTime=0; }catch(_){}
+        const A=(meta&&meta.a)||0, B=(meta&&meta.b)||0; pv.loop=!(A||B);   // v431 : seulement le morceau gardé, en boucle
+        pv.ontimeupdate=()=>{ if(B && pv.currentTime>=B){ pv.currentTime=A; } else if(A && pv.currentTime<A-0.3){ pv.currentTime=A; } };
+        pv.onended=()=>{ if(A||B){ pv.currentTime=A; pv.play().catch(()=>{}); } };
+        try{ pv.currentTime=A; }catch(_){}
         pv.muted=false; const p=pv.play(); if(p) p.catch(()=>{ pv.muted=true; pv.play().catch(()=>{}); });
       });
     } else pv.pause();
@@ -4826,11 +4841,12 @@ function renderCatPie(box){
   if(fly){ clearTimeout(renderCatPie.t); renderCatPie.t=setTimeout(()=>document.documentElement.classList.remove('pie-fly'), 520+3*55+80); }
 }function renderFolders(fl, box){
   const act=activeIds();
-  fl.forEach(f=>{
+  fl.forEach((f,fi)=>{
     const ls=treeLicks(f.id), on=ls.filter(l=>act.includes(l.id)).length, ns=f.virtual?0:childFolders(f.id).length;
     // couleur de la carte = licks du dossier (sous-dossiers compris) en rotation : tous (on) / une partie (some)
     const st=ls.length&&on===ls.length?'on':on?'some':'';
     const card=document.createElement('div'); card.className='card fcard'+(f.cat?' cat':'')+(st?' '+st:''); card.id='fold-'+f.id; card.dataset.id=f.id;
+    card.style.setProperty('--c', kbCol((fi+0.5)/Math.max(1,fl.length)));   // v431 : couleur pâle comme les parts du camembert (dossiers seulement)
     // v398 (demande de l'utilisateur) : carte de DOSSIER = couleur « au hasard » de la palette du thème (comme les touches du clavier),
     // fixe pour un même dossier (calculée à partir de son id), en dégradé avec un contour légèrement lumineux. Les cartes de licks ne changent pas.
     // v399 : l'utilisateur a demandé de remettre la couleur d'avant → couleurs au hasard désactivées.
@@ -4889,7 +4905,6 @@ function renderFolderLicks(box, hasSubs){
   ls.forEach(l=>{
     const on=act.includes(l.id);
     const card=document.createElement('div'); card.className='card lcard'+(on?' on':'');
-    card.style.setProperty('--c', kbCol(ls.length>1? ls.indexOf(l)/(ls.length-1) : .5));   // v430 : couleur pâle comme les parts du camembert
     // toute la carte coche / décoche le lick (étiquette étirée sur la carte)
     const cb=document.createElement('input'); cb.type='checkbox'; cb.className='card-cb'; cb.id='rot-'+l.id.replace(':','-'); cb.checked=on;
     cb.setAttribute('aria-label','Mettre « '+l.name+' » en rotation');
@@ -6672,7 +6687,7 @@ function vdbDo(mode, fn){
 function vidUrlDrop(id){ const u=vidUrls.get(id); if(u){ URL.revokeObjectURL(u); vidUrls.delete(id); } }
 function vidPut(id, rec){
   return vdbDo('readwrite', s=>s.put(rec, id)).then(()=>{
-    vidMeta.set(id,{w:rec.w,h:rec.h}); vidUrlDrop(id);
+    vidMeta.set(id,{w:rec.w,h:rec.h,a:rec.a||0,b:rec.b||null}); vidUrlDrop(id);
     try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(_){}   // le système ne l'efface pas pour faire de la place
   });
 }
@@ -6684,7 +6699,7 @@ function vidUrl(id){
 // au démarrage : quels licks ont une vidéo (les fichiers eux-mêmes ne sont lus qu'à l'aperçu)
 vdbOpen().then(db=>{
   const tx=db.transaction('v','readonly'), m=new Map(), c=tx.objectStore('v').openCursor();
-  c.onsuccess=()=>{ const k=c.result; if(k){ m.set(k.key,{w:k.value&&k.value.w, h:k.value&&k.value.h}); k.continue(); } };
+  c.onsuccess=()=>{ const k=c.result; if(k){ m.set(k.key,{w:k.value&&k.value.w, h:k.value&&k.value.h, a:(k.value&&k.value.a)||0, b:(k.value&&k.value.b)||null}); k.continue(); } };
   tx.oncomplete=()=>{ vidMeta=m; if(!$('editor-sec').hidden) renderEditor(); };
 }).catch(()=>{});
 
@@ -6705,7 +6720,8 @@ function vrOpen(){
   if(mic) micStop();   // le micro de l'éditeur (« Chanter les notes ») laisse la place à la caméra
   const el=document.createElement('div'); el.className='vrec'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Filmer le lick');
   el.innerHTML='<div class="vr-stage"><video class="vr-live" playsinline muted autoplay></video><video class="vr-play" playsinline controls hidden></video>'
-    +'<div class="vr-time" hidden>0:00</div><p class="vr-msg" aria-live="polite"></p></div>'
+    +'<div class="vr-time" hidden>0:00</div><p class="vr-msg" aria-live="polite"></p>'
+    +'<div class="vr-trim" hidden><div class="vr-tr-track"><div class="vr-tr-sel"></div><div class="vr-tr-pos"></div><button class="vr-tr-h a" aria-label="Début de la vidéo" title="Début"></button><button class="vr-tr-h b" aria-label="Fin de la vidéo" title="Fin"></button></div><div class="vr-tr-lab"><span class="ta"></span><b class="td"></b><span class="tb"></span></div></div></div>'
     +'<div class="vr-bar">'
     +'<button class="vr-b ico vr-close" aria-label="Fermer" title="Fermer">'+ICO_X+'</button>'
     +'<button class="vr-b ico vr-flip" aria-label="Changer de caméra" title="Changer de caméra">'+ICO_FLIP+'</button>'
@@ -6717,17 +6733,17 @@ function vrOpen(){
   document.body.appendChild(el);
   ['touchstart','touchmove','touchend'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
   const q=s=>el.querySelector(s);
-  vr={el, q, face:'user', stream:null, mr:null, chunks:[], blob:null, w:0, h:0, t0:0, tick:0, url:null, existing:false};
+  vr={el, q, face:'user', stream:null, mr:null, chunks:[], blob:null, w:0, h:0, t0:0, tick:0, url:null, existing:false, a:0, b:null, dur:0};
   q('.vr-close').onclick=vrClose;
   q('.vr-flip').onclick=()=>{ vr.face=vr.face==='user'?'environment':'user'; vrCam(); };
   q('.vr-rec').onclick=()=>{ vr.mr? vrStop() : vrStart(); };
-  q('.vr-redo').onclick=()=>{ vrReviewOff(); vr.blob=null; vr.existing=false; vrCam(); };
+  q('.vr-redo').onclick=()=>{ vrReviewOff(); vr.blob=null; vr.a=0; vr.b=null; vr.dur=0; vr.existing=false; vrCam(); };
   q('.vr-keep').onclick=vrKeep;
   q('.vr-del').onclick=vrDelete;
   // le lick a déjà une vidéo (gardée ou en attente) : on la montre d'abord
-  if(ed_.video instanceof Blob){ vr.blob=ed_.video; vr.w=ed_.videoW||0; vr.h=ed_.videoH||0; vr.existing=true; vrReview(); }
+  if(ed_.video instanceof Blob){ vr.blob=ed_.video; vr.w=ed_.videoW||0; vr.h=ed_.videoH||0; vr.a=ed_.videoA||0; vr.b=ed_.videoB||null; vr.dur=ed_.videoD||0; vr.existing=true; vrReview(); }
   else if(ed_.id && vidMeta.has(ed_.id)){
-    vdbDo('readonly', s=>s.get(ed_.id)).then(r=>{ if(!vr) return; if(r&&r.blob){ vr.blob=r.blob; vr.w=r.w; vr.h=r.h; vr.existing=true; vrReview(); } else vrCam(); }).catch(()=>{ if(vr) vrCam(); });
+    vdbDo('readonly', s=>s.get(ed_.id)).then(r=>{ if(!vr) return; if(r&&r.blob){ vr.blob=r.blob; vr.w=r.w; vr.h=r.h; vr.a=r.a||0; vr.b=r.b||null; vr.dur=r.d||0; vr.existing=true; vrReview(); } else vrCam(); }).catch(()=>{ if(vr) vrCam(); });
   } else vrCam();
 }
 function vrMsg(t){ if(vr) vr.q('.vr-msg').textContent=t||''; }
@@ -6768,7 +6784,7 @@ function vrStart(){
     if(!vr) return;
     const live=vr.q('.vr-live');
     vr.w=live.videoWidth||0; vr.h=live.videoHeight||0;
-    vr.blob=new Blob(vr.chunks, {type:mr.mimeType||mime||'video/webm'}); vr.chunks=[]; vr.mr=null;
+    vr.blob=new Blob(vr.chunks, {type:mr.mimeType||mime||'video/webm'}); vr.chunks=[]; vr.mr=null; vr.a=0; vr.b=null; vr.dur=(performance.now()-vr.t0)/1000;
     vrCamOff(); vrReview();
   };
   mr.start(500);
@@ -6789,29 +6805,63 @@ function vrStop(){
   vr.q('.vr-time').hidden=true; vr.q('.vr-close').hidden=false;
   try{ vr.mr.stop(); }catch(_){ vr.mr=null; }
 }
-function vrReviewOff(){ if(!vr) return; const p=vr.q('.vr-play'); p.pause(); p.removeAttribute('src'); try{ p.load(); }catch(_){} if(vr.url){ URL.revokeObjectURL(vr.url); vr.url=null; } }
+function vrReviewOff(){ if(!vr) return; vr.q('.vr-trim').hidden=true; const p=vr.q('.vr-play'); p.ontimeupdate=null; p.onended=null; p.pause(); p.removeAttribute('src'); try{ p.load(); }catch(_){} if(vr.url){ URL.revokeObjectURL(vr.url); vr.url=null; } }
 function vrReview(){
   if(!vr || !vr.blob) return;
   const q=vr.q, p=q('.vr-play');
   vrReviewOff();
   q('.vr-live').hidden=true; p.hidden=false;
-  vr.url=URL.createObjectURL(vr.blob); p.src=vr.url; p.play().catch(()=>{});
+  vr.url=URL.createObjectURL(vr.blob); p.src=vr.url; p.controls=false; vrTrim(p);
   q('.vr-rec').hidden=true; q('.vr-flip').hidden=true; q('.vr-close').hidden=false;
   q('.vr-redo').hidden=false;
-  q('.vr-keep').hidden=vr.existing;     // vidéo déjà gardée : on peut la refaire ou la supprimer
+  q('.vr-keep').hidden=vr.existing;     // vidéo déjà gardée : on peut la refaire ou la supprimer (Garder revient si on la coupe)
   q('.vr-del').hidden=!vr.existing;
   vrMsg('');
 }
+/* v431 (demande de l'utilisateur) : couper le début / la fin de la vidéo. Deux poignées sur une barre ;
+   la vidéo se lit en boucle entre les deux ; « Garder » retient {a, b} (secondes) avec le fichier, qui n'est pas recoupé. */
+function vrFmt(s){ s=Math.max(0,s||0); const m=Math.floor(s/60), r=s-m*60; return m+':'+(r<10?'0':'')+r.toFixed(1).replace('.',','); }
+function vrTrim(p){
+  const q=vr.q, box=q('.vr-trim'), tr=q('.vr-tr-track'), sel=q('.vr-tr-sel'), pos=q('.vr-tr-pos'), ha=q('.vr-tr-h.a'), hb=q('.vr-tr-h.b');
+  let D=0, drag=null;
+  const B=()=>Math.min(D, vr.b||D), pc=t=>(D? 100*t/D : 0)+'%';
+  const draw=()=>{ if(!D) return; ha.style.left=pc(vr.a); hb.style.left=pc(B()); sel.style.left=pc(vr.a); sel.style.width=(D? 100*(B()-vr.a)/D : 0)+'%';
+    q('.vr-tr-lab .ta').textContent=vrFmt(vr.a); q('.vr-tr-lab .tb').textContent=vrFmt(B()); q('.vr-tr-lab .td').textContent='Gardé : '+(B()-vr.a).toFixed(1).replace('.',',')+' s'; };
+  const changed=()=>{ if(vr.existing) q('.vr-keep').hidden=false; };
+  const ready=()=>{ if(!vr || D) return; D=isFinite(p.duration)&&p.duration>0? p.duration : (vr.dur||0); if(!D) return;
+    if(vr.b && vr.b>=D-0.05) vr.b=null; if(vr.a>=D) vr.a=0;
+    vr.dur=D; box.hidden=false; draw(); try{ p.currentTime=vr.a; }catch(_){} p.play().catch(()=>{}); };
+  // MediaRecorder (webm) donne souvent une durée « infinie » : on va au bout pour que le navigateur la calcule
+  const probe=()=>{ if(D) return; if(isFinite(p.duration)&&p.duration>0){ p.ondurationchange=p.onseeked=null; ready(); return; }
+    try{ const s=p.seekable; if(s&&s.length&&isFinite(s.end(s.length-1))&&s.end(s.length-1)>0 && !vr.dur) vr.dur=s.end(s.length-1); }catch(_){} };
+  p.onloadedmetadata=()=>{ if(vr.dur>0 && !isFinite(p.duration)){ ready(); return; } if(isFinite(p.duration)) ready(); else { p.ondurationchange=probe; p.onseeked=probe; try{ p.currentTime=1e7; }catch(_){} setTimeout(()=>{ probe(); if(!D){ if(!vr.dur && p.currentTime>0 && p.currentTime<3600) vr.dur=p.currentTime; ready(); } },1200); } };
+  p.ontimeupdate=()=>{ if(!D) return; pos.style.left=pc(p.currentTime); if(!drag && !p.paused && p.currentTime>=B()-0.03) p.currentTime=vr.a; };
+  p.onended=()=>{ if(!drag && D){ p.currentTime=vr.a; p.play().catch(()=>{}); } };
+  p.onclick=()=>{ if(p.paused){ if(p.currentTime<vr.a || p.currentTime>=B()-0.05) p.currentTime=vr.a; p.play().catch(()=>{}); } else p.pause(); };
+  const tAt=e=>{ const r=tr.getBoundingClientRect(); return Math.max(0, Math.min(D, D*(e.clientX-r.left)/r.width)); };
+  const set=(w,t)=>{ if(!D) return; const G=Math.min(0.5, D/4);
+    if(w==='a') vr.a=Math.max(0, Math.min(t, B()-G)); else { const v=Math.max(vr.a+G, Math.min(D, t)); vr.b=v>=D-0.05? null : v; }
+    draw(); try{ p.currentTime=w==='a'? vr.a : B(); }catch(_){} changed(); };
+  [[ha,'a'],[hb,'b']].forEach(([h,w])=>{
+    h.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); drag=w; p.pause(); try{ h.setPointerCapture(e.pointerId); }catch(_){} });
+    h.addEventListener('pointermove',e=>{ if(drag===w) set(w,tAt(e)); });
+    const up=()=>{ if(drag!==w) return; drag=null; try{ p.currentTime=vr.a; }catch(_){} p.play().catch(()=>{}); };
+    h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up);
+    h.addEventListener('keydown',e=>{ const d=e.key==='ArrowLeft'? -0.1 : e.key==='ArrowRight'? 0.1 : 0; if(d){ e.preventDefault(); set(w,(w==='a'? vr.a : B())+d); } });
+  });
+  // toucher la barre : la poignée la plus proche y va
+  tr.addEventListener('pointerdown',e=>{ if(e.target.closest('.vr-tr-h') || !D) return; const t=tAt(e), w=Math.abs(t-vr.a)<=Math.abs(t-B())? 'a' : 'b'; set(w,t); try{ p.currentTime=vr.a; }catch(_){} p.play().catch(()=>{}); });
+}
 function vrKeep(){
   if(!vr || !vr.blob) return;
-  const rec={blob:vr.blob, w:vr.w, h:vr.h};
+  const rec={blob:vr.blob, w:vr.w, h:vr.h, a:vr.a||0, b:vr.b||null, d:vr.dur||0};   // v431 : début / fin choisis
   if(ed_.id){
     // lick déjà enregistré : la vidéo est gardée tout de suite
     vidPut(ed_.id, rec).then(()=>{ toast('Vidéo enregistrée avec le lick'); renderEditor(); renderList(); })
       .catch(()=>toast('La vidéo n\'a pas pu être gardée (plus de place sur le téléphone ?)'));
     ed_.video=undefined;
   } else {
-    ed_.video=vr.blob; ed_.videoW=vr.w; ed_.videoH=vr.h;
+    ed_.video=vr.blob; ed_.videoW=vr.w; ed_.videoH=vr.h; ed_.videoA=rec.a; ed_.videoB=rec.b; ed_.videoD=rec.d;
     toast('La vidéo sera gardée quand tu enregistreras le lick');
   }
   vrClose(); renderEditor();
@@ -7078,7 +7128,7 @@ async function saveEditor(opt){
   const l=edLick();   // v309 (demande de l'utilisateur) : plus de silences ajoutés pour compléter la portée
   $('ed-save').disabled=true;
   try{
-    const wasNew=!ed_.id, vid=ed_.video instanceof Blob? {blob:ed_.video, w:ed_.videoW||0, h:ed_.videoH||0} : null;
+    const wasNew=!ed_.id, vid=ed_.video instanceof Blob? {blob:ed_.video, w:ed_.videoW||0, h:ed_.videoH||0, a:ed_.videoA||0, b:ed_.videoB||null, d:ed_.videoD||0} : null;
     const id=await saveLick(ed_.id,l);
     if(vid){ try{ await vidPut(id, vid); }catch(_){ toast('La vidéo n\'a pas pu être gardée (plus de place sur le téléphone ?)'); } }
     if(wasNew && config.active){ config.active=[...new Set(config.active.concat(id))]; saveConfig(); }
