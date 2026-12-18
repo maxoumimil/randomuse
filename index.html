@@ -1903,7 +1903,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 410</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 411</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5018,8 +5018,37 @@ function nmKeys(fly){
 }
 function nmClose(ok){
   const el=nmPop.el; if(!el) return; nmPop.el=null;
-  el.classList.add('out'); setTimeout(()=>el.remove(),240);
-  if(ok){ $('ed-name').value=nmPop.txt.trim(); saveEditor(); }
+  if(!ok){ el.classList.add('out'); setTimeout(()=>el.remove(),240); return; }
+  // v411 : Terminer → le clavier repart comme il est venu (les touches s'envolent), puis l'éditeur se ferme et la page du dossier montre le lick
+  el.style.pointerEvents='none';
+  const still=!matchMedia('(prefers-reduced-motion: reduce)').matches, keys=[...el.querySelectorAll('.nm-key')];
+  if(still){ keys.forEach((b,n)=>{ const rw=b.parentElement, ci=[...rw.children].indexOf(b), ri=[...rw.parentElement.children].indexOf(rw), N=rw.children.length;
+      const dx=(ci-(N-1)/2)*60, dy=(ri-1.5)*70+260;
+      if(b.animate) b.animate([{transform:'none',opacity:1},{opacity:1,offset:.6},{transform:'translate('+dx+'px,'+dy+'px) rotate('+(ci%2?18:-18)+'deg) scale(.5)', opacity:0}],
+        {duration:300, delay:(keys.length-1-n)*5, easing:'cubic-bezier(.5,0,.84,0)', fill:'forwards'}); });
+    el.querySelectorAll('.nm-name, .nm-top, .nm-kb').forEach(x=>x.animate&&x.animate([{opacity:1},{opacity:0}],{duration:260, delay:x.classList.contains('nm-kb')?180:0, fill:'forwards'})); }
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),240); }, still? 360 : 0);
+  $('ed-name').value=nmPop.txt.trim(); saveEditor({close:true});
+}
+/* v411 : l'éditeur se ferme en partant (vers le bas sur téléphone, en fondu sur ordinateur), puis cb */
+function edLeave(cb){
+  const sec=$('editor-sec'); let done=false; const go=()=>{ if(done) return; done=true; cb(); try{ sec.getAnimations().forEach(a=>a.cancel()); }catch(_){} };
+  if(!sec.animate || sec.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches){ go(); return; }
+  try{ sec.getAnimations().forEach(a=>a.cancel()); }catch(_){}
+  const a=sec.animate(TOUCH? [{transform:'translate3d(0,0,0)',opacity:1},{transform:'translate3d(0,100%,0)',opacity:.4}] : [{transform:'none',opacity:1},{transform:'translateY(48px)',opacity:0}],
+    {duration:TOUCH?320:300, easing:'cubic-bezier(.5,0,.75,0)', fill:'forwards'});
+  a.onfinish=go; setTimeout(go, 450);
+}
+/* v411 : la carte du lick enregistré s'allume brièvement (après le rendu ; refait si la liste est redessinée par la synchro en ligne) */
+function lickFlash(id){
+  let last=null;
+  const one=()=>{ const c=[...document.querySelectorAll('#list .lcard')].find(x=>x.dataset.id===id); if(!c || c===last) return; last=c;
+    // la carte peut être sur une autre page du dossier (pages de 12) : on va sur sa page
+    const lp=c.closest('.lpage'), pages=lp? [...document.querySelectorAll('#list .lpage')] : [], pi=pages.indexOf(lp);
+    if(pi>=0){ if(pi!==pg) pgSet(pi,true); } else { try{ c.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(_){} }
+    if(c.animate) c.animate([{transform:'scale(.7)',opacity:0, boxShadow:'0 0 0 0 rgba(92,242,255,0)'},{transform:'scale(1.08)',opacity:1, boxShadow:'0 0 26px 6px rgba(92,242,255,.75)', offset:.45},{transform:'scale(1)', boxShadow:'0 0 0 0 rgba(92,242,255,0)'}],
+      {duration:900, delay:pi>=0&&pi!==pg? 380 : 120, easing:'cubic-bezier(.2,.8,.3,1)', fill:'backwards'}); };
+  setTimeout(one,30); setTimeout(one,600); setTimeout(one,1400);
 }
 window.addEventListener('keydown',e=>{ if(!nmPop.el) return;
   e.stopImmediatePropagation();
@@ -6802,7 +6831,7 @@ function listenEditor(){
   if(mic) mic.muteUntil=performance.now()+(at(t0,lickBars(L0)*8)-t0+0.8)*1000; // le micro n'écoute pas le piano
   [L0.notes].concat(L0.lh? [L0.lh] : []).forEach(ns=>events({notes:ns},k).forEach(e=>{ if(e.midi!==null && !e.cont){ const t=at(t0,e.pos), d=(at(t0,e.end)-t)*0.95; lead(e.midi,t,d); e.xs.forEach(y=>lead(y.midi,t,d)); } }));   // v343 : les 2 mains
 }
-async function saveEditor(){
+async function saveEditor(opt){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
   if(!edRH().concat(edLH()).some(x=>x.s!==null)){ edMsg('Ajoute au moins une note avant d\'enregistrer.'); return; }
   // v400 : champ Nom caché → un nouveau lick prend automatiquement « Lick N » (N = nombre de licks du dossier + 1)
@@ -6815,7 +6844,8 @@ async function saveEditor(){
     if(vid){ try{ await vidPut(id, vid); }catch(_){ toast('La vidéo n\'a pas pu être gardée (plus de place sur le téléphone ?)'); } }
     if(wasNew && config.active){ config.active=[...new Set(config.active.concat(id))]; saveConfig(); }
     toast(wasNew?'Lick enregistré et ajouté à la rotation':'Modifications enregistrées');
-    resetEditor(); renderList();
+    if(opt && opt.close){ const fid=l.folder; edLeave(()=>{ if(fid!=null && state.folder!==fid) state.folder=fid; edCloseNow(); window.scrollTo({top:0}); lickFlash(id); }); }   // v411
+    else { resetEditor(); renderList(); }
   }catch(e){ writeErr(e); }
   $('ed-save').disabled=false;
 }
