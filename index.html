@@ -607,6 +607,26 @@ button.crumb:hover{background:var(--green-soft)}
 :root.th-arcade:not(#_):not(#__):not(#___) .chp-slice{fill-opacity:.85; stroke:#16051F; stroke-width:3; filter:none}
 :root.th-arcade:not(#_):not(#__):not(#___) .chp-part.cur .chp-slice{stroke:#fff}
 :root.th-arcade:not(#_):not(#__):not(#___) .chp-lbl{font-family:"Silkscreen",monospace; fill:#16051F}
+/* v409 : clavier AZERTY pour nommer le lick (fond flou, bouton Terminer net à la place d'Enregistrer) */
+.nm-pop{display:block}
+.nm-done{position:fixed; z-index:2; margin:0; white-space:normal; line-height:1.15; padding-left:6px; padding-right:6px; box-shadow:0 0 18px rgba(92,242,255,.45)}
+.nm-box{position:absolute; left:0; right:0; bottom:0; display:grid; justify-items:center; gap:12px; padding:0 6px calc(10px + env(safe-area-inset-bottom))}
+.nm-name{min-height:44px; max-width:min(96vw,640px); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; padding:8px 18px; border-radius:14px;
+  background:rgba(14,11,32,.72); border:1px solid rgba(255,255,255,.18); color:#fff; font-family:var(--font-display),sans-serif; font-weight:800; font-size:22px; word-break:break-word; pointer-events:none}
+.nm-ph{color:rgba(255,255,255,.38)}
+.nm-caret{display:inline-block; width:2px; height:1.1em; margin:0 2px; background:#5CF2FF; box-shadow:0 0 6px #5CF2FF; animation:nmBlink 1s steps(1) infinite}
+.nm-ph + .nm-caret, .nm-caret:has(+ .nm-ph){order:-1}
+@keyframes nmBlink{50%{opacity:0}}
+.nm-kb{width:min(100%,640px); display:grid; gap:7px; padding:9px 5px; border-radius:18px; background:rgba(10,8,24,.78); border:1px solid rgba(255,255,255,.1)}
+.nm-row{display:flex; justify-content:center; gap:5px}
+.nm-key{flex:1 1 0; max-width:58px; min-width:0; height:46px; padding:0; border-radius:9px; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none;
+  font:700 19px var(--font-display),sans-serif; color:#fff; background:color-mix(in srgb, var(--c) 22%, #121026); border:1.4px solid color-mix(in srgb, var(--c) 75%, transparent);
+  box-shadow:0 0 8px color-mix(in srgb, var(--c) 35%, transparent); transition:background .12s, transform .12s}
+.nm-key.wide{flex:1.5 1 0; max-width:86px; font-size:15px}
+.nm-key.space{flex:4 1 0; max-width:240px; font-size:14px; font-weight:600}
+.nm-key.on{background:color-mix(in srgb, var(--c) 60%, #121026)}
+.nm-key.hit{background:var(--c); color:#120F22; transform:scale(.94)}
+:root.th-arcade:not(#_):not(#__):not(#___) .nm-key{border-radius:0; font-family:"Silkscreen",monospace; font-size:14px}
 /* v364 : camembert de l'entrée de Mes licks */
 .cat-pie{grid-column:1/-1; display:grid; place-items:center; padding:8px 0; margin:0 -20px}
 /* v365 (demande de l'utilisateur) : camembert un peu plus grand */
@@ -1878,7 +1898,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 408</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 409</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4936,6 +4956,75 @@ function chPie(svg, stage, p, root){
   svg.appendChild(G);
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && chPop.el){ chClose(); renderEdScore(); } });
+/* v409 (demande de l'utilisateur) : appuyer sur Enregistrer → un clavier AZERTY arrive (touches qui volent en place, comme les camemberts),
+   le nom s'écrit au-dessus ; tout le fond est flou SAUF le bouton Enregistrer, devenu « Terminer » (une copie posée exactement à sa place).
+   Terminer = enregistre avec ce nom (vide → « Lick N ») ; toucher le fond / Échap = annuler. Le clavier physique marche aussi. */
+const nmPop={el:null, txt:'', shift:true, num:false};
+const NM_ROWS={a:[['a','z','e','r','t','y','u','i','o','p'],['q','s','d','f','g','h','j','k','l','m'],['⇧','w','x','c','v','b','n','\'','⌫'],['123','é','è','espace','-','à']],
+               n:[['1','2','3','4','5','6','7','8','9','0'],['-','/',':',';','(',')','&','@','"','.'],['#','+','=',',','?','!','\'','⌫'],['ABC','ç','ù','espace','_','ê']]};
+function nmOpen(){
+  if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
+  if(!edRH().concat(edLH()).some(x=>x.s!==null)){ edMsg('Ajoute au moins une note avant d\'enregistrer.'); return; }
+  if(nmPop.el) return;
+  const sb=document.getElementById('ed-save'), r=sb.getBoundingClientRect();
+  nmPop.txt=$('ed-name').value||''; nmPop.shift=!nmPop.txt; nmPop.num=false;
+  const pop=document.createElement('div'); pop.className='ch-pop nm-pop'; nmPop.el=pop;
+  pop.innerHTML='<button class="btn primary nm-done" type="button">Terminer</button>'
+    +'<div class="nm-box"><div class="nm-name" aria-live="polite"></div><div class="nm-kb" role="group" aria-label="Clavier"></div></div>';
+  const done=pop.querySelector('.nm-done');
+  // le bouton reste net, exactement à la place de « Enregistrer »
+  Object.assign(done.style,{left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+  sb.style.visibility='hidden';
+  pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box')) nmClose(false); });
+  done.addEventListener('click',e=>{ e.stopPropagation(); nmClose(true); });
+  document.body.appendChild(pop);
+  nmName(); nmKeys(true);
+  if(done.animate) done.animate([{transform:'scale(.92)'},{transform:'scale(1.06)',offset:.6},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});
+}
+function nmName(){ const el=nmPop.el&&nmPop.el.querySelector('.nm-name'); if(!el) return;
+  const fl=folderLicks(ed_.folder||state.folder), nm=new Set(fl.map(x=>x.name)); let n=fl.length+1; while(nm.has('Lick '+n)) n++;
+  el.innerHTML=''; const t=document.createElement('span'); t.textContent=nmPop.txt; el.appendChild(t);
+  const c=document.createElement('i'); c.className='nm-caret'; el.appendChild(c);
+  if(!nmPop.txt){ const ph=document.createElement('span'); ph.className='nm-ph'; ph.textContent=ed_.id? 'Nom du lick' : 'Lick '+n; el.appendChild(ph); } }
+function nmType(k){
+  if(k==='⌫'){ nmPop.txt=nmPop.txt.slice(0,-1); if(!nmPop.txt) nmPop.shift=true; }
+  else if(k==='⇧'){ nmPop.shift=!nmPop.shift; nmKeys(false); return; }
+  else if(k==='123'||k==='ABC'){ nmPop.num=k==='123'; nmKeys(false); return; }
+  else { if(nmPop.txt.length>=60) return; let ch=k==='espace'? ' ' : k;
+    if(nmPop.shift && !nmPop.num && ch.length===1){ ch=ch.toUpperCase(); nmPop.shift=false; nmKeys(false); }
+    nmPop.txt+=ch; }
+  nmName();
+}
+function nmKeys(fly){
+  const kb=nmPop.el&&nmPop.el.querySelector('.nm-kb'); if(!kb) return; kb.innerHTML='';
+  const rows=nmPop.num? NM_ROWS.n : NM_ROWS.a, still=fly && !matchMedia('(prefers-reduced-motion: reduce)').matches; let n=0;
+  rows.forEach((row,ri)=>{ const rw=document.createElement('div'); rw.className='nm-row';
+    row.forEach((k,ci)=>{ const b=document.createElement('button'); b.type='button'; b.className='nm-key'+(k.length>1&&k!=='⌫'&&k!=='⇧'? ' wide' : '')+(k==='espace'?' space':'')+(k==='⇧'&&nmPop.shift?' on':'');
+      b.style.setProperty('--c', kbCol(row.length>1? ci/(row.length-1) : .5));
+      b.textContent=(nmPop.shift && !nmPop.num && k.length===1)? k.toUpperCase() : k;
+      b.setAttribute('aria-label', k==='⌫'?'Effacer':k==='⇧'?'Majuscule':k);
+      b.addEventListener('pointerdown',e=>{ e.preventDefault(); b.classList.add('hit'); nmType(k); });
+      ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>setTimeout(()=>b.classList.remove('hit'),90)));
+      rw.appendChild(b);
+      if(still && b.animate){ const dx=(ci-(row.length-1)/2)*60, dy=(ri-1.5)*70+260;
+        b.animate([{transform:'translate('+dx+'px,'+dy+'px) rotate('+(ci%2?18:-18)+'deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],
+                  {duration:380, delay:n*7, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); }
+      n++; });
+    kb.appendChild(rw); });
+}
+function nmClose(ok){
+  const el=nmPop.el; if(!el) return; nmPop.el=null;
+  const sb=document.getElementById('ed-save'); if(sb) sb.style.visibility='';
+  el.classList.add('out'); setTimeout(()=>el.remove(),240);
+  if(ok){ $('ed-name').value=nmPop.txt.trim(); saveEditor(); }
+}
+window.addEventListener('keydown',e=>{ if(!nmPop.el) return;
+  e.stopImmediatePropagation();
+  if(e.key==='Escape'){ e.preventDefault(); nmClose(false); return; }
+  if(e.key==='Enter'){ e.preventDefault(); nmClose(true); return; }
+  if(e.key==='Backspace'){ e.preventDefault(); nmType('⌫'); return; }
+  if(e.key.length===1 && !e.ctrlKey && !e.metaKey){ e.preventDefault(); nmPop.shift=false; nmType(e.key===' '?'espace':e.key); nmKeys(false); }
+}, true);
 function edPos(){ return ed_.notes.reduce((a,x)=>snap(a+x.d),0); }
 function edMsg(t){ $('ed-msg').textContent=t||''; }
 function buildEditor(){
@@ -4996,7 +5085,7 @@ function buildEditor(){
       e.preventDefault(); const s=Math.max(edLo(),Math.min(edHi(),x.s+(e.key==='ArrowUp'?1:-1))); setPitch(s); }
   });
   $('ed-listen').onclick=listenEditor;
-  $('ed-save').onclick=saveEditor;
+  $('ed-save').onclick=nmOpen;   // v409 : d'abord le clavier pour le nom, puis « Terminer » enregistre
   // v405 : bouton Accords = affiche / cache les cases d'accords (sous les boutons)
   // v406 : bouton Accords = mode accords : les temps s'allument sur la portée, toucher un temps ouvre le camembert des notes
   $('ed-chbtn').onclick=()=>{ ed_.chMode=!ed_.chMode; $('ed-chbtn').setAttribute('aria-pressed',String(ed_.chMode)); if(!ed_.chMode) chClose(); else ed_.sel=null; renderEdScore(); };
@@ -5053,7 +5142,7 @@ document.getElementById('kb-bar')?.addEventListener('click',e=>{
 KB_SRC().forEach(src=>new MutationObserver(kbBarLater).observe(src,{attributes:true, childList:true, subtree:true, characterData:true}));
 kbBarSync();
 { const es=document.getElementById('editor-sec');
-  if(es) new MutationObserver(()=>{ if(es.hidden){ kbShow(false); chClose(); } }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
+  if(es) new MutationObserver(()=>{ if(es.hidden){ kbShow(false); chClose(); nmClose(false); } }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
 function buildKb(){
   const kb=$('ed-kb'), lo=edLo(), hi=edHi(); kb.innerHTML=''; kb._lo=lo; kb._theme=curTheme();
   const whites=[]; for(let s=lo;s<=hi;s++) if([0,2,4,5,7,9,11].includes(mod(s,12))) whites.push(s);
