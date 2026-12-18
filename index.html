@@ -1943,7 +1943,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 425</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 426</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2223,8 +2223,7 @@ function vfVoice(VF, k, evs, idxs, CLEF, B, KS, labels, BLn, U){
     const keys=rest? [CLEF==='bass'?'d/3':'b/4'] : [{midi:e.midi,s:e.s,g:e.g}].concat(e.xs).sort((a,b)=>a.midi-b.midi).map(p=>spell(k,p.midi,p.s,p.g).vf);
     const sn=new VF.StaveNote({keys, duration:(tripD(e.d)?(e.d<0.5?'16':e.d<1?'8':'q'):VFDUR[e.d]+(e.d===1.5||e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF, glyph_font_scale:NOTE_GLYPH});
     if(e.d===1.5||e.d===3||e.d===6){ try{ VF.Dot.buildAndAttach([sn],{all:true}); }catch(_){} }
-    if(labels && labels[i]) sn.addModifier(new VF.Annotation(labels[i]).setFont('IBM Plex Sans, Arial, sans-serif',14,'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0);
-    return sn;
+    return sn;   /* v426 : noms d'accords : chordRow */
   });
   const groups=[]; let grp=[], sum=0; const tgOf=new Map();
   idxs.forEach((i,j)=>{ const d=evs[i].d;
@@ -2300,6 +2299,7 @@ function drawGrand(box, lick, keyId, pick, opt){
       const ix=[...Array(1+evs[i].xs.length).keys()];
       try{ new VF.StaveTie({first_note:V.notes[j], last_note:V.notes[j+1], first_indices:ix, last_indices:ix}).setContext(ctx).draw(); }catch(_){} }));
   }
+  if(len>0) chordRow(box.querySelector('svg'), sR, VR.notes, VR.idxs.filter(i=>labels[i]).map(i=>[noteMidX(VR.notes[VR.idxs.indexOf(i)]), labels[i]]));   /* v426 */
   VR.idxs.forEach((i,j)=>{ out[i]={n:VR.notes[j], hand:'r', x:VR.notes[j].getAbsoluteX()}; });
   VL.idxs.forEach((i,j)=>{ out[nR+i]={n:VL.notes[j], hand:'l', x:VL.notes[j].getAbsoluteX()}; });
   const svg=box.querySelector('svg'), mid=Math.round((yR+80+yL+40)/2);
@@ -2397,8 +2397,7 @@ function drawScore(box, lick, keyId, pick, opt){
       const keys=rest? [CLEF==='bass'?'d/3':'b/4'] : [{midi:e.midi,s:e.s,g:e.g}].concat(e.xs).sort((a,b)=>a.midi-b.midi).map(p=>spell(k,p.midi,p.s,p.g).vf);
       const sn=new VF.StaveNote({keys, duration:(tripD(e.d)?(e.d<0.5?'16':e.d<1?'8':'q'):VFDUR[e.d]+(e.d===1.5||e.d===3||e.d===6?'d':''))+(rest?'r':''), clef:CLEF, glyph_font_scale:NOTE_GLYPH});
       if(e.d===1.5||e.d===3||e.d===6){ try{ VF.Dot.buildAndAttach([sn],{all:true}); }catch(_){} }
-      if(labels[i]) sn.addModifier(new VF.Annotation(labels[i]).setFont('IBM Plex Sans, Arial, sans-serif',14,'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0);
-      out[i]={n:sn}; return sn;
+      out[i]={n:sn}; return sn;   /* v426 : noms d'accords écrits à part, sur UNE ligne au-dessus de la portée (chordRow) */
     });
     // triolets : notes consécutives regroupées jusqu'à remplir un temps (ou deux pour des noires)
     const groups=[]; let grp=[], sum=0; const tgOf=new Map();   // tgOf : note → numéro de son groupe de triolet
@@ -2441,11 +2440,9 @@ function drawScore(box, lick, keyId, pick, opt){
       const ix=[...Array(1+evs[i].xs.length).keys()];
       try{ new VF.StaveTie({first_note:notes[j], last_note:notes[j+1], first_indices:ix, last_indices:ix}).setContext(ctx).draw(); }catch(_){} });
     // v407 : noms des accords placés après les notes (même police que les autres noms d'accords)
-    if(late.length){ const svg=box.querySelector('svg');
-      late.forEach(c=>{ const gh=ghosts.find(g=>Math.abs(g.p-c.p)<1e-6); if(!gh) return;
-        const tx=document.createElementNS('http://www.w3.org/2000/svg','text'); tx.setAttribute('x',gh.n.getAbsoluteX()); tx.setAttribute('y',stave.getYForTopText(1)-2);
-        tx.setAttribute('fill','#121212'); tx.setAttribute('font-family','IBM Plex Sans, Arial, sans-serif'); tx.setAttribute('font-size','14'); tx.setAttribute('font-weight','bold');
-        tx.textContent=chordName(k,c); svg.appendChild(tx); }); }
+    { const items=[]; idxs.forEach((i,j)=>{ if(labels[i]) items.push([noteMidX(notes[j]), labels[i]]); });
+      late.forEach(c=>{ const gh=ghosts.find(g=>Math.abs(g.p-c.p)<1e-6); if(gh) items.push([gh.n.getAbsoluteX()+5, chordName(k,c)]); });
+      chordRow(box.querySelector('svg'), stave, notes, items); }
     if(CHM){
       // v406 : temps en surbrillance séparés par des pointillés ; toucher un temps = y placer un accord (pick.onBeat)
       const svg=box.querySelector('svg'), NS='http://www.w3.org/2000/svg', end=stave.getNoteEndX();
@@ -3491,6 +3488,18 @@ function cropY(svg, H){
 }
 /* v421 : cadrage vertical fixe : de 48 unités au-dessus de la 1re ligne à 36 sous la dernière (place pour fa6 + nom d'accord / sol3) */
 function cropFix(top, bot, H){ const y0=Math.max(0, top-48), y1=Math.min(H, bot+36); return [y0, y1-y0]; }
+/* v426 (demande de l'utilisateur) : les noms d'accords restent sur UNE même ligne en haut de la portée.
+   Ligne = au-dessus de la portée ; si une note (ou sa hampe) monte plus haut, toute la ligne remonte (jamais un nom plus haut que l'autre). */
+function noteMidX(sn){ try{ return (sn.getNoteHeadBeginX()+sn.getNoteHeadEndX())/2; }catch(_){ return sn.getAbsoluteX()+5; } }
+function chordRow(svg, stave, notes, items){
+  if(!svg || !items.length) return;
+  let y=stave.getYForTopText(1)-2;
+  notes.forEach(n=>{ try{ const bb=n.getBoundingBox(); if(bb && bb.getY()-6<y) y=bb.getY()-6; }catch(_){} });
+  items.forEach(([x,lab])=>{ const tx=document.createElementNS('http://www.w3.org/2000/svg','text');
+    tx.setAttribute('x',x); tx.setAttribute('y',y); tx.setAttribute('text-anchor','middle'); tx.setAttribute('class','chord-lab');
+    tx.setAttribute('fill','#121212'); tx.setAttribute('font-family','IBM Plex Sans, Arial, sans-serif'); tx.setAttribute('font-size','14'); tx.setAttribute('font-weight','bold');
+    tx.textContent=lab; svg.appendChild(tx); });
+}
 function fitSvg(box, W, H, avail, up){
   const svg=box.querySelector('svg'); if(!svg||(avail>=W && !up)) return;   // v415 : up = peut aussi agrandir (éditeur sur téléphone)
   const h=Math.round(H*avail/W);
