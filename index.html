@@ -1903,7 +1903,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 411</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 412</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2228,6 +2228,7 @@ function drawGrand(box, lick, keyId, pick, opt){
   const NOBAR=VF.Barline.type.NONE, KS=state.keySig? k.id : 'C';
   const sR=new VF.Stave(X0,yR,TW-X0-10), sL=new VF.Stave(X0,yL,TW-X0-10);
   sR.addClef('treble'); sL.addClef('bass'); if(KS!=='C'){ sR.addKeySignature(KS); sL.addKeySignature(KS); }
+  sR.addTimeSignature('4/4'); sL.addTimeSignature('4/4');   // v412 (demande de l'utilisateur) : chiffrage 4/4 remis
   [sR,sL].forEach(s=>{ s.setBegBarType(NOBAR); s.setEndBarType(NOBAR); });
   const nx=Math.max(sR.getNoteStartX(), sL.getNoteStartX()); sR.setNoteStartX(nx); sL.setNoteStartX(nx);
   sR.setContext(ctx).draw(); sL.setContext(ctx).draw();
@@ -2320,7 +2321,7 @@ function drawScore(box, lick, keyId, pick, opt){
   // v310 (demande de l'utilisateur) : par défaut, PAS d'altérations à la clé : chaque dièse / bémol est écrit devant sa note
   const KS=state.keySig? k.id : 'C';
   // v332 : dans l'éditeur la portée remonte (place gardée pour le fa 6 + nom d'accord)
-  const s1=new VF.Stave(10,pick? 24 : 40,TW-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
+  const s1=new VF.Stave(10,pick? 24 : 40,TW-20); s1.addClef(CLEF); if(KS!=='C') s1.addKeySignature(KS); s1.addTimeSignature('4/4'); s1.setBegBarType(NOBAR); s1.setEndBarType(NOBAR); s1.setContext(ctx).draw();
   const labels={};
   const late=[];   // v407 : accords sur des temps sans note (après la dernière) : écrits à part, à la place du temps
   if(!CHM) (lick.chords||[]).forEach(c=>{ const i=evs.findIndex(e=>e.pos<=c.p && c.p<e.pos+e.d); if(i>=0) labels[i]=(labels[i]?labels[i]+'  ':'')+chordName(k,c); else if(pick) late.push(c); });
