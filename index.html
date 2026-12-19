@@ -304,6 +304,7 @@ html.th-neon .kb-sheet{background:#16122C; border-top:1px solid rgba(183,123,255
 .wk.hit:not(.kb-sheet .wk){background:#F2A93B} .bk.hit:not(.kb-sheet .bk){background:#B86E00}   /* v386 : pas sur le clavier lumineux (liseré orange) */
 .ed-actions{display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center}
 
+.toast-undo{margin-left:12px; border:0; background:none; color:inherit; font:inherit; font-weight:800; text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:4px 2px}
 .toast{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 18px; border-radius:999px; font-weight:600; font-size:14px; z-index:20; max-width:calc(100% - 32px); text-align:center}
 kbd{font-family:var(--font-mono); font-size:12px; border:1px solid var(--line); border-radius:4px; padding:0 5px; background:var(--surface-2)}
 footer{color:var(--muted); font-size:13px; text-align:center}
@@ -1999,7 +2000,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 444</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 445</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4692,7 +4693,7 @@ function renderList(){
       // ligne de boutons cachée si elle est vide (ex. dans Mélodies : ✓ est maintenant à côté du chemin)
       tools.hidden=![...tools.children].some(c=>!c.hidden && (c.tagName==='BUTTON' || c.children.length)); }
     const box=$('list'); box.innerHTML='';
-    const subs=f.virtual? [] : orderBy(childFolders(f.id,fl), 'f:'+f.id);
+    const subs=f.virtual? [] : orderBy(childFolders(f.id,fl), 'f:'+f.id).filter(s=>!delPend || s.id!==delPend.sf.id);   // v445 : dossier en cours de suppression (Annuler possible) caché
     // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
     const canAdd=!f.virtual && !folderLicks(f.id).length;
     // v432 : dossiers en camembert ; v438 : aussi en rangement (on range les parts dans le camembert)
@@ -4919,10 +4920,10 @@ function fpActs(sf, pt){
   } else {
     b.append(iconBtn(ICO_NAME,'Renommer « '+sf.name+' »',()=>{ renaming=sf.id; renameDraft=null; pendingFolderDel=null; fpActsHide(); renderList(); }),
       // v444 (demande de l'utilisateur) : la poubelle supprime TOUT DE SUITE (plus de question) ; la part se referme en douceur
-      iconBtn(ICO_TRASH,'Supprimer « '+sf.name+' »',async()=>{ pendingFolderDel=null; fpActsHide();
-        const gone=descIds(sf.id), up=effParent(sf); fp.tween=fpSnap();
-        try{ await deleteFolder(sf); toast('Dossier supprimé'); if(gone.includes(state.folder)) state.folder=up; }catch(e){ fp.tween=null; writeErr(e); }
-        renderList(); },'danger'));
+      // v445 (demande de l'utilisateur) : bouton « Annuler » pendant 5 s — le dossier disparaît tout de suite, la vraie suppression se fait après
+      iconBtn(ICO_TRASH,'Supprimer « '+sf.name+' »',()=>{ pendingFolderDel=null; fpActsHide(); if(delPend) delFlush();
+        fp.tween=fpSnap(); delPend={sf, gone:descIds(sf.id), up:effParent(sf), t:setTimeout(delFlush, 5000)};
+        delUndoToast(sf.name); renderList(); },'danger'));
   }
   inner.appendChild(b);
   if(b.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{opacity:0, scale:.6},{opacity:1, scale:1}],{duration:160, easing:'cubic-bezier(.2,1.3,.4,1)'});
@@ -4981,6 +4982,16 @@ function fpPages(f, subs){
 /* v443 (demande de l'utilisateur) : dossier supprimé → la transformation se fait progressivement (3 parts qui deviennent 2) :
    fpSnap() garde les angles de la page visible avant la suppression ; fpTweenPage() fait glisser les parts restantes de leurs anciens
    angles aux nouveaux, et une copie de la part supprimée se referme (largeur 0) en s'effaçant. */
+let delPend=null;
+function delFlush(){ const d=delPend; if(!d) return; delPend=null; clearTimeout(d.t);
+  const el=$('toast'); if(el.querySelector('.toast-undo')) el.hidden=true;
+  deleteFolder(d.sf).then(()=>{ if(d.gone.includes(state.folder)) state.folder=d.up; renderList(); }).catch(e=>{ writeErr(e); renderList(); }); }
+function delUndo(){ const d=delPend; if(!d) return; delPend=null; clearTimeout(d.t); $('toast').hidden=true; fp.tween=fpSnap(); renderList(); }
+function delUndoToast(name){ const el=$('toast'); el.innerHTML='';
+  const s=document.createElement('span'); s.textContent='« '+name+' » supprimé'; const b=document.createElement('button'); b.type='button'; b.className='toast-undo'; b.textContent='Annuler';
+  b.onclick=e=>{ e.stopPropagation(); delUndo(); }; el.append(s,b); el.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>{ el.hidden=true; },5000); }
+// l'appli se ferme / passe en arrière-plan pendant les 5 s : la suppression est faite tout de suite
+addEventListener('pagehide', delFlush); document.addEventListener('visibilitychange',()=>{ if(document.hidden) delFlush(); });
 function fpSnap(){
   const pg=document.querySelector('#fold-pie g.fp-g > .fp-page[data-p="'+fp.page+'"]'), m=new Map(); if(!pg) return m;
   pg.querySelectorAll(':scope > .pie-part').forEach(g=>{ if(g._a) m.set(g.dataset.id, {a0:g._a.a0, a1:g._a.a1, node:g}); });
