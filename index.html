@@ -1005,6 +1005,18 @@ html.choose-open, html.choose-open body{overflow:hidden}
 #sort-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center; flex:none; margin-left:auto}
 #sort-btn svg{width:22px; height:22px}
 #sort-btn[hidden]{display:none}
+/* v447 : bouton « images des dossiers » à côté de ⇅ */
+#img-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center; flex:none}
+#img-btn svg{width:22px; height:22px}
+#img-btn[hidden]{display:none}
+:root:not(#_):not(#__):not(#___) #img-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:var(--green-ink)}
+#fold-pie .fp-img{pointer-events:none; transform:translate(var(--ox),var(--oy)); transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+#fold-pie.sorting .fp-img, #fold-pie.imaging .fp-img, #fold-pie.imaging .pie-slice, #fold-pie.imaging .pie-lbl{transform:translate(calc(var(--ox) * 4.5),calc(var(--oy) * 4.5))}   /* v447 (demande) : en mode images, les parts s'écartent comme pour ranger */
+#fold-pie.imaging .fp-addg{opacity:0; pointer-events:none}
+#fold-pie .fp-img image{opacity:.82}
+#fold-pie .pie-part.has-img .pie-slice{fill-opacity:.1}
+#fold-pie .pie-part.has-img .pie-lbl{paint-order:stroke; stroke:rgba(0,0,0,.7); stroke-width:3px; stroke-linejoin:round}
+
 .crumb-row #sort-btn:not([hidden]) ~ #sel-toggle{margin-left:0}
 /* v367 : boutons du dossier (écrire, renommer, poubelle) au milieu de la ligne du chemin */
 /* chemin sur sa propre ligne (pleine largeur), puis UNE ligne de boutons : écrire/renommer/poubelle au centre, ranger et ✓ à droite */
@@ -2001,13 +2013,13 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 446</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 447</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
   <div id="view-licks" class="wrap" style="max-width:none" hidden>
     <section class="group">
-      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav><button class="disp-btn" id="sort-btn" aria-pressed="false" aria-label="Ranger : changer l'ordre des cartes" title="Ranger : changer l'ordre des cartes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav><button class="disp-btn" id="sort-btn" aria-pressed="false" aria-label="Ranger : changer l'ordre des cartes" title="Ranger : changer l'ordre des cartes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="disp-btn" id="img-btn" aria-pressed="false" aria-label="Images des dossiers" title="Images des dossiers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4.5 17.5l5-5 3.5 3.5 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="section-head">
         <div id="fold-head" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"></div>
         <span class="sync" id="sync">Chargement de tes licks…</span>
@@ -4699,14 +4711,14 @@ function renderList(){
     const canAdd=!f.virtual && !folderLicks(f.id).length;
     // v432 : dossiers en camembert ; v438 : aussi en rangement (on range les parts dans le camembert)
     fpRender(f, subs, canAdd); renderFolderLicks(box, subs.length>0||canAdd, true);
-    updSel(); sortUI(f, subs.length, folderLicks(f.id).length);
+    updSel(); sortUI(f, subs.length, folderLicks(f.id).length); imgUI(f, subs);
     $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+' dans « '+f.name+' »';
   } else {
     $('fold-help').textContent='';   // racine : ni titre « Dossiers » ni phrase d'aide (demande de l'utilisateur)
     const box=$('list'); box.innerHTML=''; fpHide();
     renderCatPie(box);   // v364 : camembert Mélodies / Accords / Intervalles / Gammes
   }
-  if(!f) sortUI(null,0,0);
+  if(!f){ sortUI(null,0,0); imgUI(null,[]); }
   crumbClear(f);
   pageList();
 }
@@ -4983,10 +4995,58 @@ function fpPages(f, subs){
 /* v443 (demande de l'utilisateur) : dossier supprimé → la transformation se fait progressivement (3 parts qui deviennent 2) :
    fpSnap() garde les angles de la page visible avant la suppression ; fpTweenPage() fait glisser les parts restantes de leurs anciens
    angles aux nouveaux, et une copie de la part supprimée se referme (largeur 0) en s'effaçant. */
+/* ---------- v447 (demande de l'utilisateur) : IMAGES DES DOSSIERS ----------
+   Bouton image à côté de ⇅ : mode « images » (les parts clignotent doucement) ; toucher une part = choisir une image
+   (galerie ou appareil photo) ; une part qui a déjà une image : Changer / Retirer. Images réduites (640 px, JPEG),
+   gardées sur l'appareil (IndexedDB 'randomuse-fimg'), comme les vidéos des licks. */
+let imgMode=false, imgFolder;
+const fimg={db:null, urls:new Map(), n:0};
+function fimgDB(){ return fimg.db || (fimg.db=new Promise((res,rej)=>{ const r=indexedDB.open('randomuse-fimg',1); r.onupgradeneeded=()=>r.result.createObjectStore('i'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
+async function fimgPut(id, blob){ const old=fimg.urls.get(id); if(old) URL.revokeObjectURL(old); fimg.urls.set(id, URL.createObjectURL(blob));   // affichée tout de suite, enregistrée ensuite
+  const db=await fimgDB(); await new Promise((res,rej)=>{ const tx=db.transaction('i','readwrite'); tx.objectStore('i').put(blob,id); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
+async function fimgDel(id){ if(!fimg.urls.has(id)) return; { const old=fimg.urls.get(id); if(old) URL.revokeObjectURL(old); fimg.urls.delete(id); } const db=await fimgDB(); await new Promise(res=>{ const tx=db.transaction('i','readwrite'); tx.objectStore('i').delete(id); tx.oncomplete=res; tx.onerror=res; });
+  const old=fimg.urls.get(id); if(old) URL.revokeObjectURL(old); fimg.urls.delete(id); }
+(async()=>{ try{ const db=await fimgDB(); await new Promise(res=>{ const rq=db.transaction('i').objectStore('i').openCursor();
+    rq.onsuccess=()=>{ const cu=rq.result; if(cu){ fimg.urls.set(String(cu.key), URL.createObjectURL(cu.value)); cu.continue(); } else res(); }; rq.onerror=res; });
+  if(fimg.urls.size && state.view==='licks') renderList(); }catch(_){} })();
+function imgUI(f, subs){
+  const b=$('img-btn'); if(imgFolder!==state.folder){ imgMode=false; imgFolder=state.folder; }
+  const can=!!f && !f.virtual && subs.some(s=>!s.virtual); if(!can) imgMode=false;
+  b.hidden=!can; b.setAttribute('aria-pressed', imgMode);
+  const tl=imgMode? 'Terminer (images)' : 'Images des dossiers'; b.setAttribute('aria-label',tl); b.title=tl;
+}
+$('img-btn').onclick=()=>{ imgMode=!imgMode; if(imgMode){ sortMode=false; toast('Touche un dossier pour lui choisir une image.'); } fpActsHide(); renderList(); };
+// réduit l'image (640 px max) en JPEG
+function fimgShrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{ const M=640, k=Math.min(1, M/Math.max(im.naturalWidth, im.naturalHeight)), w=Math.max(1,Math.round(im.naturalWidth*k)), h=Math.max(1,Math.round(im.naturalHeight*k));
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h); URL.revokeObjectURL(u);
+    cv.toBlob(b=>b? res(b) : rej(new Error('blob')), 'image/jpeg', .82); };
+  im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src=u; }); }
+function fpImgPick(sf){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.style.display='none'; document.body.appendChild(inp);
+  inp.onchange=async()=>{ const file=inp.files && inp.files[0]; inp.remove(); if(!file) return;
+    let blob; try{ blob=await fimgShrink(file); }catch(_){ toast("Cette image n'a pas pu être ouverte."); return; }
+    const sv=fimgPut(sf.id, blob); imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
+    sv.catch(()=>toast("L'image n'a pas pu être enregistrée sur l'appareil.")); };
+  inp.click(); setTimeout(()=>{ if(inp.isConnected && !inp.files.length) inp.remove(); }, 60000);
+}
+function fpImgTap(sf, pt){
+  if(!fimg.urls.has(sf.id)){ fpImgPick(sf); return; }
+  // déjà une image : petite bulle Changer / Retirer près de la part
+  const w=$('fold-pie'), inner=w.querySelector('.fp-in'), svg=inner && inner.querySelector('svg'); if(!svg) return;
+  fpActsHide(); fp.actsId=sf.id;
+  const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/216;
+  const b=document.createElement('div'); b.className='fp-acts';
+  b.style.left=(sr.left-ir.left+(pt.x+108)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+108)*k).toFixed(1)+'px';
+  const ch=document.createElement('button'); ch.className='btn small'; ch.textContent='Changer'; ch.onclick=()=>{ fpActsHide(); fpImgPick(sf); };
+  const rm=document.createElement('button'); rm.className='btn small card-yes'; rm.textContent='Retirer';
+  rm.onclick=()=>{ fpActsHide(); fimgDel(sf.id).catch(()=>{}); imgMode=false; toast('Image retirée'); renderList(); };
+  b.append(ch, rm); inner.appendChild(b);
+}
 let delPend=null;
 function delFlush(){ const d=delPend; if(!d) return; delPend=null; clearTimeout(d.t);
   const el=$('toast'); if(el.querySelector('.toast-undo')) el.hidden=true;
-  deleteFolder(d.sf).then(()=>{ if(d.gone.includes(state.folder)) state.folder=d.up; renderList(); }).catch(e=>{ writeErr(e); renderList(); }); }
+  deleteFolder(d.sf).then(()=>{ d.gone.forEach(id=>fimgDel(id).catch(()=>{})); if(d.gone.includes(state.folder)) state.folder=d.up; renderList(); }).catch(e=>{ writeErr(e); renderList(); }); }
 function delUndo(){ const d=delPend; if(!d) return; delPend=null; clearTimeout(d.t); $('toast').hidden=true; fp.tween=fpSnap(); renderList(); }
 function delUndoToast(name){ const el=$('toast'); el.innerHTML='';
   const s=document.createElement('span'); s.textContent='« '+name+' » supprimé'; const b=document.createElement('button'); b.type='button'; b.className='toast-undo'; b.textContent='Annuler';
@@ -5041,7 +5101,7 @@ function fpRender(f, subs, canAdd){
   if(wi>=0) fp.page=loc.get(want)[0];
   fp.page=Math.min(fp.page, pages-1);
   const hasLicks=folderLicks(f.id).length>0;
-  w.hidden=false; w.classList.toggle('multi', pages>1); w.classList.toggle('with-licks', hasLicks); w.classList.toggle('sorting', !!sortMode);
+  w.hidden=false; w.classList.toggle('multi', pages>1); w.classList.toggle('with-licks', hasLicks); w.classList.toggle('sorting', !!sortMode); w.classList.toggle('imaging', !!imgMode);
   const NS='http://www.w3.org/2000/svg';
   let inner=w.querySelector('.fp-in'), svg=inner && inner.querySelector('svg');
   if(!svg){ w.innerHTML='';
@@ -5054,7 +5114,7 @@ function fpRender(f, subs, canAdd){
   const R=100, RI=30, GAP=2.2, act=activeIds(), arc=document.documentElement.classList.contains('th-arcade');
   const items=subs, pts={};
   // v433 : rien n'a changé (simple synchro en ligne) → on garde le dessin (les animations en cours ne sont pas coupées)
-  const sig=JSON.stringify([f.id, canAdd, subs.length, arc, PGS.map(p=>p.length).join(), items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on]; })]);
+  const sig=JSON.stringify([f.id, canAdd, subs.length, arc, PGS.map(p=>p.length).join(), items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on, fimg.urls.get(s.id)||'']; })]);
   const cur=svg.querySelector('g.fp-g');
   if(!entering && !focusId && cur && cur.dataset.sig===sig && fp.pts){ fpTail(w, inner, f, subs, items, pages, hasLicks, fp.pts); return; }
   // ancienne page : s'envole (changement de page) ou disparaît tout de suite (simple mise à jour de la liste)
@@ -5077,6 +5137,17 @@ function fpRender(f, subs, canAdd){
       p.setAttribute('d','M0 '+(-R)+' A'+R+' '+R+' 0 1 1 0 '+R+' A'+R+' '+R+' 0 1 1 0 '+(-R)+' Z M0 '+(-RI)+' A'+RI+' '+RI+' 0 1 0 0 '+RI+' A'+RI+' '+RI+' 0 1 0 0 '+(-RI)+' Z'); }
     else p.setAttribute('d','M'+P(RI,a0)+' L'+P(R,a0)+' A'+R+' '+R+' 0 0 1 '+P(R,a1)+' L'+P(RI,a1)+' A'+RI+' '+RI+' 0 0 0 '+P(RI,a0)+' Z');
     const tt=document.createElementNS(NS,'title'); tt.textContent=sf.name+' · '+plural(ls.length,'lick'); p.appendChild(tt);
+    // v447 : image du dossier, découpée à la forme de la part (sous la part, qui la teinte légèrement)
+    const iu=fimg.urls.get(sf.id);
+    if(iu){ const cid='fpc'+(++fimg.n), cp=document.createElementNS(NS,'clipPath'); cp.setAttribute('id',cid);
+      const cpp=document.createElementNS(NS,'path'); cpp.setAttribute('d',p.getAttribute('d')); if(N===1) cpp.setAttribute('clip-rule','evenodd'); cp.appendChild(cpp);
+      let bx=[-R,-R,2*R,2*R];
+      if(N>1){ const xs=[], ys=[]; for(let k=0;k<=24;k++){ const a=a0+(a1-a0)*k/24; xs.push(R*Math.cos(a)); ys.push(R*Math.sin(a)); }
+        [a0,a1].forEach(a=>{ xs.push(RI*Math.cos(a)); ys.push(RI*Math.sin(a)); });
+        const x0=Math.min(...xs), y0=Math.min(...ys); bx=[x0, y0, Math.max(...xs)-x0, Math.max(...ys)-y0]; }
+      const im=document.createElementNS(NS,'image'); im.setAttribute('href',iu); im.setAttribute('x',bx[0].toFixed(1)); im.setAttribute('y',bx[1].toFixed(1));
+      im.setAttribute('width',bx[2].toFixed(1)); im.setAttribute('height',bx[3].toFixed(1)); im.setAttribute('preserveAspectRatio','xMidYMid slice'); im.setAttribute('clip-path','url(#'+cid+')');
+      const ig=document.createElementNS(NS,'g'); ig.setAttribute('class','fp-img'); ig.append(cp, im); g.appendChild(ig); g.classList.add('has-img'); }
     g.appendChild(p);
     // nom du dossier : sur 1 à 3 lignes, plus petit s'il est long
     const rl=N===1? (R+RI)/2 : (R+RI)/2+3, cx=ux*rl, cy=uy*rl, max=arc? (N<=2? 12 : 8) : (N<=2? 16 : 10), base=arc? (N<=2? 10 : 8.5) : (N<=2? 15 : 12);
@@ -5087,7 +5158,7 @@ function fpRender(f, subs, canAdd){
       tx._dy=(j-(shown.length-1)/2)*fs*1.08; tx.setAttribute('x',cx.toFixed(1)); tx.setAttribute('y',(cy+(j-(shown.length-1)/2)*fs*1.08).toFixed(1)); tx.style.fontSize=fs.toFixed(1)+'px'; tx.textContent=ln; g.appendChild(tx); });
     pts[sf.id]={x:cx, y:cy-(shown.length/2)*fs*1.08};
     // toucher = ouvrir (sauf juste après un glissement / un appui long)
-    const open=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } if(performance.now()-fp.noClick<350 || sortMode) return; fpActsHide(); pieEnter(p, sf.id); };
+    const open=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } if(performance.now()-fp.noClick<350 || sortMode) return; fpActsHide(); if(imgMode){ fpImgTap(sf, pts[sf.id]); return; } pieEnter(p, sf.id); };
     g.addEventListener('click',open); p.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') open(e); });
     g.addEventListener('contextmenu',e=>{ e.preventDefault(); if(!sf.virtual && !sortMode) fpActs(sf, pts[sf.id]); });
     g.addEventListener('pointerdown',e=>fpSortArm(sf, e));   // v438 : en rangement, doigt tenu = attraper la part
@@ -5490,7 +5561,7 @@ function sortUI(f, nSubs, nLicks){
   $('list').classList.toggle('sorting', sortMode);
 }
 $('sort-btn').onclick=()=>{
-  sortMode=!sortMode; peekHide();
+  sortMode=!sortMode; peekHide(); if(sortMode) imgMode=false;
   if(sortMode) toast('Fais glisser les cartes pour les ranger. Touche ⇅ quand c\'est fini.');
   renderList();
 };
