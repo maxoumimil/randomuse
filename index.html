@@ -654,8 +654,11 @@ html.th-neon .pie-lbl{fill:#fff}
 :root.th-arcade:not(#_):not(#__):not(#___) .pie-lbl{font-family:"Silkscreen",monospace; font-size:8.5px; fill:#16051F; text-transform:uppercase}
 html.pie-fly, html.pie-fly body{overflow:hidden}
 /* v432 : camembert des sous-dossiers */
-#fold-pie{overflow-x:clip; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 8px}
+#fold-pie{pointer-events:none; overflow-x:clip; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 8px}
 #fold-pie[hidden]{display:none}
+/* v437 : le bloc (plus large que le camembert) ne cache plus les boutons ⇅ ✓ : seuls les parts, le + et les points réagissent */
+#fold-pie svg{pointer-events:none}
+#fold-pie .pie-part, #fold-pie .fp-addg, #fold-pie .fp-dots, #fold-pie .fp-acts, #fold-pie .fp-name{pointer-events:auto}
 #fold-pie .fp-in{position:relative; width:var(--fp-s, min(100%, 400px)); max-width:100%}
 #fold-pie svg{width:100%; height:auto; overflow:visible; display:block}
 #fold-pie{touch-action:none}
@@ -1980,7 +1983,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 436</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 437</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
