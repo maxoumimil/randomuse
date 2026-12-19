@@ -1999,7 +1999,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 443</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 444</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4918,8 +4918,11 @@ function fpActs(sf, pt){
     b.append(yes,no); requestAnimationFrame(()=>yes.focus({preventScroll:true}));
   } else {
     b.append(iconBtn(ICO_NAME,'Renommer « '+sf.name+' »',()=>{ renaming=sf.id; renameDraft=null; pendingFolderDel=null; fpActsHide(); renderList(); }),
-      iconBtn(ICO_TRASH,'Supprimer « '+sf.name+' »',()=>{ pendingFolderDel=sf.id; pendingDelete=null; renderList();
-        setTimeout(()=>{ if(pendingFolderDel===sf.id){ pendingFolderDel=null; renderList(); } },6000); },'danger'));
+      // v444 (demande de l'utilisateur) : la poubelle supprime TOUT DE SUITE (plus de question) ; la part se referme en douceur
+      iconBtn(ICO_TRASH,'Supprimer « '+sf.name+' »',async()=>{ pendingFolderDel=null; fpActsHide();
+        const gone=descIds(sf.id), up=effParent(sf); fp.tween=fpSnap();
+        try{ await deleteFolder(sf); toast('Dossier supprimé'); if(gone.includes(state.folder)) state.folder=up; }catch(e){ fp.tween=null; writeErr(e); }
+        renderList(); },'danger'));
   }
   inner.appendChild(b);
   if(b.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{opacity:0, scale:.6},{opacity:1, scale:1}],{duration:160, easing:'cubic-bezier(.2,1.3,.4,1)'});
