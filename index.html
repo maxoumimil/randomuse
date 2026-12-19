@@ -1771,7 +1771,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
    sur le compositeur, donc à 60 im/s même pendant que l'appli se charge. Toucher l'écran = passer. */
 #splash{position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
   background:var(--bg); touch-action:none; -webkit-user-select:none; user-select:none}
-#splash .sp-box{position:relative; width:120px; height:120px; border-radius:30px; background:#1E8A4C; overflow:hidden; box-shadow:var(--shadow-2); will-change:transform}
+#splash .sp-box{position:relative; width:120px; height:120px; border-radius:30px; background:#1E8A4C; overflow:hidden; box-shadow:var(--shadow-2); will-change:transform,opacity; opacity:0}   /* v446 : caché pendant le chargement (plus d'image fixe avant l'animation) */
 #splash .sp-clip{position:absolute; inset:0; overflow:hidden; will-change:transform}
 #splash .sp-in{position:absolute; inset:0; will-change:transform}
 #splash svg{position:absolute; inset:0; width:100%; height:100%; display:block}
@@ -1839,6 +1839,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
     anims.forEach(function(a){ a.pause(); a.currentTime=0; });
     var started=false;
     var go=function(){ if(started||done) return; started=true;
+      bx.animate([{opacity:0, transform:'scale(.92)'},{opacity:1, transform:'none'}],{duration:reduce?1:220, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards'});   // v446 : le carré apparaît quand le trait commence
       anims.forEach(function(a){ a.play(); });
       // une fois le logo écrit et le nom affiché : il reste 1 seconde, puis on passe à l'appli
       var last=anims[anims.length-1];
@@ -2000,7 +2001,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 445</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 446</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
