@@ -1980,7 +1980,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 432</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 433</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4869,7 +4869,7 @@ function renderCatPie(box){
    Toucher une part = ouvrir le dossier ; appui long (doigt) / survol (souris) = renommer, supprimer. En mode rangement (⇅) : cartes comme avant. */
 const FP_N=6;
 let fp={fid:undefined, page:0, pages:1, anim:0, noClick:0, lp:null, lpT:0, hT:0, actsId:null, args:null};
-function fpHide(){ const w=$('fold-pie'); if(!w) return; w.hidden=true; w.innerHTML=''; w.style.minHeight=''; fp.actsId=null; }
+function fpHide(){ const w=$('fold-pie'); if(!w) return; w.hidden=true; w.innerHTML=''; w.style.minHeight=''; fp.actsId=null; fp.fid=undefined; fp.pts=null; }
 function fpLines(s, max){ const out=[]; let cur='';
   String(s).split(/\s+/).filter(Boolean).forEach(w=>{ if(!cur) cur=w; else if((cur+' '+w).length<=max) cur+=' '+w; else { out.push(cur); cur=w; } });
   if(cur) out.push(cur); return out.length? out : ['']; }
@@ -4877,9 +4877,9 @@ function fpActsHide(){ clearTimeout(fp.hT); document.querySelectorAll('#fold-pie
 function fpActs(sf, pt){
   const w=$('fold-pie'), inner=w && w.querySelector('.fp-in'), svg=inner && inner.querySelector('svg'); if(!svg) return;
   fpActsHide(); fp.actsId=sf.id;
-  const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/224;
+  const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/216;
   const b=document.createElement('div'); b.className='fp-acts';
-  b.style.left=(sr.left-ir.left+(pt.x+112)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+112)*k).toFixed(1)+'px';
+  b.style.left=(sr.left-ir.left+(pt.x+108)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+108)*k).toFixed(1)+'px';
   if(pendingFolderDel===sf.id){
     const nl=treeLicks(sf.id).length, nd=descIds(sf.id).length-1, what=[nd?plural(nd,'sous-dossier'):'', nl?plural(nl,'lick'):''].filter(Boolean).join(' et ');
     b.classList.add('confirm');
@@ -4901,10 +4901,13 @@ function fpActs(sf, pt){
 /* les parts s'envolent chacune dans sa direction (comme l'assistant de création), ou arrivent de l'extérieur */
 function fpFly(G, out, wait){
   if(!G.animate || matchMedia('(prefers-reduced-motion: reduce)').matches){ if(out) G.remove(); return; }
-  const parts=[...G.querySelectorAll('.pie-part')], D=230;
+  const parts=[...G.querySelectorAll('.pie-part')], D=out? 230 : 416;
+  // v433 (demande de l'utilisateur) : arrivée comme le camembert de l'entrée de Mes licks (de l'extérieur de l'écran, 520 ms, parts décalées)
+  if(!out){ document.documentElement.classList.add('pie-fly'); clearTimeout(fpFly.t); fpFly.t=setTimeout(()=>document.documentElement.classList.remove('pie-fly'), (wait||0)+520+parts.length*55+80); }
   parts.forEach((g,i)=>{ const ux=+g.dataset.ux||0, uy=+g.dataset.uy||0, far='translate('+(ux*D)+'px,'+(uy*D)+'px) rotate('+(i%2?40:-40)+'deg)';
     if(out) g.animate([{transform:'translate(0px,0px) rotate(0deg)', opacity:1},{opacity:1, offset:.6},{transform:far, opacity:0}],{duration:240, delay:i*12, easing:'cubic-bezier(.5,0,.84,0)', fill:'forwards'});
-    else g.animate([{transform:far, opacity:0},{opacity:1, offset:.3},{transform:'translate(0px,0px) rotate(0deg)', opacity:1}],{duration:460, delay:(wait||0)+i*45, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); });
+    else g.animate([{transform:far, opacity:0},{opacity:1, offset:.25},{transform:'translate(0px,0px) rotate(0deg)', opacity:1}],{duration:520, delay:(wait||0)+i*55, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); });
+  if(!out){ const m=G.querySelector('.fp-addg'); if(m) m.animate([{transform:'scale(0)', opacity:0},{transform:'scale(1)', opacity:1}],{duration:280, delay:(wait||0)+80, easing:'cubic-bezier(.2,1.4,.4,1)', fill:'backwards'}); }
   if(out) setTimeout(()=>G.remove(), 420);
 }
 function fpGo(p){
@@ -4916,9 +4919,11 @@ function fpRender(f, subs, canAdd){
   const w=$('fold-pie'); if(!w) return;
   if(!subs.length && !canAdd){ fpHide(); return; }
   fp.args=[f, subs, canAdd];
-  if(fp.fid!==f.id){ fp.fid=f.id; fp.page=0; fp.anim=0; }
+  const entering=fp.fid!==f.id;
+  if(entering){ fp.fid=f.id; fp.page=0; fp.anim=0; }
   const pages=Math.max(1, Math.ceil(subs.length/FP_N)); fp.pages=pages;
-  const want=renaming || pendingFolderDel, wi=want? subs.findIndex(s=>s.id===want) : -1;
+  const focusId=fp.focusId; fp.focusId=null;
+  const want=renaming || pendingFolderDel || focusId, wi=want? subs.findIndex(s=>s.id===want) : -1;
   if(wi>=0) fp.page=Math.floor(wi/FP_N);
   fp.page=Math.min(fp.page, pages-1);
   const hasLicks=folderLicks(f.id).length>0;
@@ -4927,16 +4932,20 @@ function fpRender(f, subs, canAdd){
   let inner=w.querySelector('.fp-in'), svg=inner && inner.querySelector('svg');
   if(!svg){ w.innerHTML='';
     inner=document.createElement('div'); inner.className='fp-in';
-    svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','-112 -112 224 224'); svg.setAttribute('role','list'); svg.setAttribute('aria-label','Dossiers');
+    svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','-108 -108 216 216'); svg.setAttribute('role','list'); svg.setAttribute('aria-label','Dossiers');
     inner.appendChild(svg); w.appendChild(inner);
     const dots=document.createElement('div'); dots.className='fp-dots'; w.appendChild(dots); }
   inner.querySelectorAll('.fp-acts, .fp-name').forEach(x=>x.remove()); fp.actsId=null;
   const anim=fp.anim; fp.anim=0;
-  // ancienne page : s'envole (changement de page) ou disparaît tout de suite (simple mise à jour de la liste)
-  svg.querySelectorAll('g.fp-g').forEach(old=>{ old.classList.remove('fp-g'); if(anim) fpFly(old, true); else old.remove(); });
-  const G=document.createElementNS(NS,'g'); G.setAttribute('class','fp-g');
   const R=100, RI=30, GAP=2.2, act=activeIds(), arc=document.documentElement.classList.contains('th-arcade');
   const items=subs.slice(fp.page*FP_N, fp.page*FP_N+FP_N), N=items.length, pts={};
+  // v433 : rien n'a changé (simple synchro en ligne) → on garde le dessin (les animations en cours ne sont pas coupées)
+  const sig=JSON.stringify([f.id, fp.page, canAdd, subs.length, arc, items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on]; })]);
+  const cur=svg.querySelector('g.fp-g');
+  if(!anim && !focusId && cur && cur.dataset.sig===sig && fp.pts){ fpTail(w, inner, f, subs, items, pages, hasLicks, fp.pts); return; }
+  // ancienne page : s'envole (changement de page) ou disparaît tout de suite (simple mise à jour de la liste)
+  svg.querySelectorAll('g.fp-g').forEach(old=>{ old.classList.remove('fp-g'); if(anim) fpFly(old, true); else old.remove(); });
+  const G=document.createElementNS(NS,'g'); G.setAttribute('class','fp-g'); G.dataset.sig=sig; fp.pts=pts;
   const P=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
   items.forEach((sf,i)=>{
     const gi=fp.page*FP_N+i;
@@ -4985,11 +4994,22 @@ function fpRender(f, subs, canAdd){
     mg.append(c,pl);
     const add=async e=>{ e.preventDefault(); e.stopPropagation(); if(performance.now()-fp.noClick<350) return;
       if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
-      try{ const id=await createFolder(lbl, f.id); renaming=id; renderList(); }catch(err){ writeErr(err); } };
+      // v433 (demande de l'utilisateur) : le nom s'écrit avec le même clavier que l'enregistrement d'un lick (touches qui volent en place)
+      fpActsHide();
+      nmOpen({ph:'Nouveau dossier', back:'Annuler', done:async txt=>{
+        try{ const id=await createFolder(txt||'Nouveau dossier', f.id); fp.focusId=id; renderList(); }catch(err){ writeErr(err); } }}); };
     c.addEventListener('click',add); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') add(e); });
     G.appendChild(mg); }
   svg.appendChild(G);
-  if(anim) fpFly(G, false, 140);
+  if(anim) fpFly(G, false, 140); else if(entering) fpFly(G, false, 0);
+  // nouveau dossier : sa part arrive de l'extérieur et s'allume
+  if(focusId && !anim){ const np=[...G.querySelectorAll('.pie-part')].find(x=>x.dataset.id===focusId);
+    if(np && np.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const ux=+np.dataset.ux, uy=+np.dataset.uy;
+      np.animate([{transform:'translate('+(ux*230)+'px,'+(uy*230)+'px) rotate(-40deg)', opacity:0},{opacity:1, offset:.3},{transform:'translate(0px,0px) rotate(0deg)', opacity:1}],{duration:520, delay:120, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'});
+      const sl=np.querySelector('.pie-slice'); if(sl) sl.animate([{fillOpacity:.2},{fillOpacity:.75, offset:.75},{fillOpacity:.2}],{duration:1100, delay:300}); } }
+  fpTail(w, inner, f, subs, items, pages, hasLicks, pts);
+}
+function fpTail(w, inner, f, subs, items, pages, hasLicks, pts){
   // points des pages
   const dots=w.querySelector('.fp-dots'); dots.innerHTML=''; dots.hidden=pages<2;
   for(let i=0;i<pages;i++){ const b=document.createElement('button'); b.setAttribute('aria-label','Page '+(i+1)+' des dossiers'); b.setAttribute('aria-current', i===fp.page?'true':'false'); b.onclick=()=>fpGo(i); dots.appendChild(b); }
@@ -4999,18 +5019,24 @@ function fpRender(f, subs, canAdd){
   const dl=pendingFolderDel && items.find(s=>s.id===pendingFolderDel);
   if(dl) requestAnimationFrame(()=>{ if(pendingFolderDel===dl.id) fpActs(dl, pts[dl.id]); });
   // dossier sans licks : le camembert est centré dans la hauteur libre de l'écran
-  // taille : la place libre (largeur de la page, hauteur sous le chemin) ; moitié de la hauteur s'il y a aussi des licks dessous
-  w.style.minHeight='';
-  { const top=w.getBoundingClientRect().top+scrollY, vh=TOUCH? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight) : innerHeight;
-    let avail=vh-top-(pages>1? 40 : 8)-20; if(hasLicks) avail=Math.min(avail*0.5, 280);
-    const s=Math.max(170, Math.min(w.clientWidth||innerWidth, 460, avail)); w.style.setProperty('--fp-s', Math.floor(s)+'px');
-    if(!hasLicks) w.style.minHeight=Math.max(0, Math.floor(vh-top-24))+'px'; }
+  // v433 (demande de l'utilisateur : centrés et plus grands) : le bloc prend TOUTE la largeur de l'écran (centré sur l'écran, pas sur la colonne),
+  // taille = la place libre ; à l'horizontale il remonte juste sous le chemin (les boutons ⇅ ✓ sont à droite) ; moitié de la hauteur s'il y a des licks dessous
+  w.style.minHeight=''; w.style.marginTop=''; w.style.marginLeft=''; w.style.marginRight='';
+  { const de=document.documentElement, dw=de.clientWidth||innerWidth, vh=TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight;
+    const pr=w.parentElement.getBoundingClientRect(); w.style.marginLeft=(-pr.left)+'px'; w.style.marginRight=(-(dw-pr.right))+'px';
+    let top=w.getBoundingClientRect().top+scrollY;
+    const land=dw>vh*1.25, cr=$('crumbs'), crb=(cr && !cr.hidden)? cr.getBoundingClientRect().bottom+scrollY : 0;
+    if(land && !hasLicks && crb && crb<top-8){ w.style.marginTop=(-(top-crb-4))+'px'; top=crb+4; }
+    const dotsH=pages>1? 40 : 6;
+    let avail=vh-top-dotsH-14; if(hasLicks) avail=Math.min(avail*0.5, 300);
+    const s=Math.max(180, Math.min(dw-20, 580, avail)); w.style.setProperty('--fp-s', Math.floor(s)+'px');
+    if(!hasLicks) w.style.minHeight=Math.max(0, Math.floor(vh-top-8))+'px'; }
 }
 (function fpInit(){
   const w=$('fold-pie'); if(!w) return;
   // glisser à gauche / droite = page suivante / précédente (le camembert suit le doigt, élastique au bout)
   let g=null;
-  const k=()=>{ const s=w.querySelector('svg'); return s? (s.getBoundingClientRect().width||224)/224 : 1; };
+  const k=()=>{ const s=w.querySelector('svg'); return s? (s.getBoundingClientRect().width||216)/216 : 1; };
   w.addEventListener('touchstart',e=>{ g=null;
     if(!w.classList.contains('multi') || e.touches.length!==1 || (e.target.closest && e.target.closest('.fp-acts, .fp-name'))) return;
     const t=e.touches[0]; g={x:t.clientX, y:t.clientY, dx:0, on:false, vx:0, lx:t.clientX, lt:performance.now()}; },{passive:true});
@@ -5387,14 +5413,16 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape' && chPop.el){ chClo
 const nmPop={el:null, txt:'', shift:true, num:false};
 const NM_ROWS={a:[['a','z','e','r','t','y','u','i','o','p'],['q','s','d','f','g','h','j','k','l','m'],['⇧','w','x','c','v','b','n','\'','⌫'],['123','é','è','espace','-','à']],
                n:[['1','2','3','4','5','6','7','8','9','0'],['-','/',':',';','(',')','&','@','"','.'],['#','+','=',',','?','!','\'','⌫'],['ABC','ç','ù','espace','_','ê']]};
-function nmOpen(){
+/* v433 : o = {text, ph, back, done(txt)} → même clavier pour autre chose qu'un lick (nom d'un nouveau dossier) */
+function nmOpen(o){
   if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
-  if(!edRH().concat(edLH()).some(x=>x.s!==null)){ edMsg('Ajoute au moins une note avant d\'enregistrer.'); return; }
+  if(!o && !edRH().concat(edLH()).some(x=>x.s!==null)){ edMsg('Ajoute au moins une note avant d\'enregistrer.'); return; }
   if(nmPop.el) return;
-  const sb=document.getElementById('ed-save'), r=sb.getBoundingClientRect();
-  nmPop.txt=$('ed-name').value||''; nmPop.shift=!nmPop.txt; nmPop.num=false;
+  nmPop.o=o||null;
+  nmPop.txt=o? (o.text||'') : ($('ed-name').value||''); nmPop.shift=!nmPop.txt; nmPop.num=false;
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop'; nmPop.el=pop;
-  pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="Retour à la partition" title="Retour à la partition"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn primary nm-done" type="button">Terminer</button></div>'
+  const backLbl=o? (o.back||'Annuler') : 'Retour à la partition';
+  pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="'+backLbl+'" title="'+backLbl+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn primary nm-done" type="button">Terminer</button></div>'
     +'<div class="nm-box"><div class="nm-name" aria-live="polite"></div><div class="nm-kb" role="group" aria-label="Clavier"></div></div>';
   const done=pop.querySelector('.nm-done');
   // v410 : Terminer en haut à droite (moins large) + bouton flèche « retour à la partition » à côté
@@ -5409,7 +5437,7 @@ function nmName(){ const el=nmPop.el&&nmPop.el.querySelector('.nm-name'); if(!el
   const fl=folderLicks(ed_.folder||state.folder), nm=new Set(fl.map(x=>x.name)); let n=fl.length+1; while(nm.has('Lick '+n)) n++;
   el.innerHTML=''; const t=document.createElement('span'); t.textContent=nmPop.txt; el.appendChild(t);
   const c=document.createElement('i'); c.className='nm-caret'; el.appendChild(c);
-  if(!nmPop.txt){ const ph=document.createElement('span'); ph.className='nm-ph'; ph.textContent=ed_.id? 'Nom du lick' : 'Lick '+n; el.appendChild(ph); } }
+  if(!nmPop.txt){ const ph=document.createElement('span'); ph.className='nm-ph'; ph.textContent=nmPop.o? (nmPop.o.ph||'') : ed_.id? 'Nom du lick' : 'Lick '+n; el.appendChild(ph); } }
 function nmType(k){
   if(k==='⌫'){ nmPop.txt=nmPop.txt.slice(0,-1); if(!nmPop.txt) nmPop.shift=true; }
   else if(k==='⇧'){ nmPop.shift=!nmPop.shift; nmKeys(false); return; }
@@ -5437,7 +5465,7 @@ function nmKeys(fly){
     kb.appendChild(rw); });
 }
 function nmClose(ok){
-  const el=nmPop.el; if(!el) return; nmPop.el=null;
+  const el=nmPop.el; if(!el) return; nmPop.el=null; const o=nmPop.o; nmPop.o=null;
   if(!ok){ el.classList.add('out'); setTimeout(()=>el.remove(),240); return; }
   // v411 : Terminer → le clavier repart comme il est venu (les touches s'envolent), puis l'éditeur se ferme et la page du dossier montre le lick
   el.style.pointerEvents='none';
@@ -5448,6 +5476,7 @@ function nmClose(ok){
         {duration:300, delay:(keys.length-1-n)*5, easing:'cubic-bezier(.5,0,.84,0)', fill:'forwards'}); });
     el.querySelectorAll('.nm-name, .nm-top, .nm-kb').forEach(x=>x.animate&&x.animate([{opacity:1},{opacity:0}],{duration:260, delay:x.classList.contains('nm-kb')?180:0, fill:'forwards'})); }
   setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),240); }, still? 360 : 0);
+  if(o){ if(o.done) o.done(nmPop.txt.trim()); return; }
   $('ed-name').value=nmPop.txt.trim(); saveEditor({close:true});
 }
 /* v411 : l'éditeur se ferme en partant (vers le bas sur téléphone, en fondu sur ordinateur), puis cb */
@@ -5537,7 +5566,7 @@ function buildEditor(){
       e.preventDefault(); const s=Math.max(edLo(),Math.min(edHi(),x.s+(e.key==='ArrowUp'?1:-1))); setPitch(s); }
   });
   $('ed-listen').onclick=listenEditor;
-  $('ed-save').onclick=nmOpen;   // v409 : d'abord le clavier pour le nom, puis « Terminer » enregistre
+  $('ed-save').onclick=()=>nmOpen();   // v409 : d'abord le clavier pour le nom, puis « Terminer » enregistre
   // v405 : bouton Accords = affiche / cache les cases d'accords (sous les boutons)
   // v406 : bouton Accords = mode accords : les temps s'allument sur la portée, toucher un temps ouvre le camembert des notes
   $('ed-chbtn').onclick=()=>{ ed_.chMode=!ed_.chMode; $('ed-chbtn').setAttribute('aria-pressed',String(ed_.chMode)); if(!ed_.chMode) chClose(); else ed_.sel=null; renderEdScore(); };
@@ -5597,7 +5626,7 @@ document.getElementById('kb-bar')?.addEventListener('click',e=>{
 KB_SRC().forEach(src=>new MutationObserver(kbBarLater).observe(src,{attributes:true, childList:true, subtree:true, characterData:true}));
 kbBarSync();
 { const es=document.getElementById('editor-sec');
-  if(es) new MutationObserver(()=>{ if(es.hidden){ kbShow(false); chClose(); nmClose(false); }
+  if(es) new MutationObserver(()=>{ if(es.hidden){ kbShow(false); chClose(); if(!nmPop.o) nmClose(false); }
     else if(TOUCH){ requestAnimationFrame(()=>renderEdScore()); setTimeout(()=>{ if(!es.hidden) renderEdScore(); },420); } /* v422 : bonne taille dès l'ouverture */ }).observe(es,{attributes:true, attributeFilter:['hidden']}); }
 function buildKb(){
   const kb=$('ed-kb'), lo=edLo(), hi=edHi(); kb.innerHTML=''; kb._lo=lo; kb._theme=curTheme();
