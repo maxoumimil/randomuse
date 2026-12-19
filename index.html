@@ -2020,7 +2020,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 452</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 453</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2213,7 +2213,7 @@ const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
    Rien n'est changé dans les données : à l'affichage, le dossier « Gammes » de Mélodies est remplacé par la part Gammes
    (ses sous-dossiers y vont directement), « Intervalles » de Mélodies devient « Mélodiques » et « Intervalles » de
    l'ancien « Accords et intervalles » devient « Harmoniques », tous deux dans la part Intervalles. */
-const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Intervalles', cat:true}, {id:'cat-gam', name:'Gammes', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}];   // v452 (demande) : 5e part Grooves
+const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Intervalles', cat:true}, {id:'cat-gam', name:'Gammes', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}, {id:'cat-cad', name:'Cadences', cat:true}];   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences
 const normN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function catView(fs){
   const ids=new Set(fs.map(f=>f.id)), top=f=>!f.parent || !ids.has(f.parent) && !CATS.some(c=>c.id===f.parent);
@@ -4876,7 +4876,7 @@ function cardConfirm(card, txt, onYes, onNo){
 /* v364 (demande de l'utilisateur) : entrée de Mes licks = camembert de 4 parts. En arrivant sur la page, chaque part
    arrive de l'extérieur de l'écran jusqu'à sa place (rapide et fluide, légèrement décalées). Toucher une part = l'ouvrir. */
 let pieFly=true;
-const CAT_COL={'cat-mel':'#5CF2FF','cat-acc':'#FF5FC8','cat-int':'#B77BFF','cat-gam':'#FFE15A','cat-grv':'#5CFF9E'};
+const CAT_COL={'cat-mel':'#5CF2FF','cat-acc':'#FF5FC8','cat-int':'#B77BFF','cat-gam':'#FFE15A','cat-grv':'#5CFF9E','cat-cad':'#FF9F43'};
 function renderCatPie(box){
   const NS='http://www.w3.org/2000/svg', R=100, G=2.2, act=activeIds();
   const wrap=document.createElement('div'); wrap.className='cat-pie';
@@ -4898,7 +4898,7 @@ function renderCatPie(box){
     p.setAttribute('class','pie-slice'); p.style.setProperty('--c', CAT_COL[c.id]); p.setAttribute('tabindex','0');
     p.setAttribute('aria-label','Ouvrir '+c.name);
     const tt=document.createElementNS(NS,'title'); tt.textContent=c.name+' · '+ls.length+' lick'+(ls.length>1?'s':''); p.appendChild(tt);
-    const t=document.createElementNS(NS,'text'); t.setAttribute('x',(ux*R*0.56).toFixed(1)); t.setAttribute('y',(uy*R*0.56).toFixed(1));
+    const t=document.createElementNS(NS,'text'); t.setAttribute('x',(ux*R*0.62).toFixed(1)); t.setAttribute('y',(uy*R*0.62).toFixed(1));
     t.setAttribute('class','pie-lbl'); t.setAttribute('text-anchor','middle'); t.setAttribute('dominant-baseline','central'); t.textContent=c.name;
     g.appendChild(p); g.appendChild(t); svg.appendChild(g);
     g.dataset.ux=ux; g.dataset.uy=uy;
