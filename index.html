@@ -1999,7 +1999,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 439</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 440</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5134,27 +5134,56 @@ function fpSortArm(sf, e){
   addEventListener('pointermove',mv); addEventListener('pointerup',off); addEventListener('pointercancel',off);
 }
 /* dessine un camembert immobile (sans boutons) : items = dossiers, ghost = id de la place réservée (pointillés) */
-function fpStatic(par, items, ghost, col){
+/* dessine un camembert immobile (sans boutons) : items = dossiers, ghost = id de la place réservée (pointillés).
+   v440 (demande de l'utilisateur) : anim = les parts changent de taille / tournent EN DOUCEUR (2 parts qui passent à 3…) :
+   chaque part garde son élément, ses angles glissent des anciens aux nouveaux ; une part qui arrive naît à largeur 0, une part qui part se referme. */
+function fpStatic(par, items, ghost, col, anim){
   const NS='http://www.w3.org/2000/svg', R=100, RI=30, N=items.length, arc=document.documentElement.classList.contains('th-arcade');
-  par.innerHTML='';
-  if(!N){ const c=document.createElementNS(NS,'circle'); c.setAttribute('r',R); c.setAttribute('class','fp-empty'); par.appendChild(c); return; }
-  const P=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
-  items.forEach((sf,i)=>{
-    const a0=(-90-180/N+360*i/N)*Math.PI/180, a1=a0+2*Math.PI/N, am=N===1? -Math.PI/2 : (a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
-    const g=document.createElementNS(NS,'g'); g.setAttribute('class','pie-part'+(sf.id===ghost?' fp-gslot':''));
-    g.style.setProperty('--ox',(N>1? ux*2.2 : 0)+'px'); g.style.setProperty('--oy',(N>1? uy*2.2 : 0)+'px');
-    const p=document.createElementNS(NS,'path'); p.setAttribute('class','pie-slice'); p.style.setProperty('--c', col.get(sf.id)||'#7A6CFF');
-    if(N===1){ p.setAttribute('fill-rule','evenodd'); p.setAttribute('d','M0 '+(-R)+' A'+R+' '+R+' 0 1 1 0 '+R+' A'+R+' '+R+' 0 1 1 0 '+(-R)+' Z M0 '+(-RI)+' A'+RI+' '+RI+' 0 1 0 0 '+RI+' A'+RI+' '+RI+' 0 1 0 0 '+(-RI)+' Z'); }
-    else p.setAttribute('d','M'+P(RI,a0)+' L'+P(R,a0)+' A'+R+' '+R+' 0 0 1 '+P(R,a1)+' L'+P(RI,a1)+' A'+RI+' '+RI+' 0 0 0 '+P(RI,a0)+' Z');
-    g.appendChild(p);
-    const rl=(R+RI)/2+3, cx=ux*rl, cy=uy*rl, max=arc? (N<=2? 12 : 8) : (N<=2? 16 : 10), base=arc? (N<=2? 10 : 8.5) : (N<=2? 15 : 12);
-    const lines=fpLines(sf.name, max).slice(0,3), longest=Math.max(...lines.map(s=>s.length)), fs=Math.max(7, base*Math.min(1, max/Math.max(1,longest)));
-    lines.forEach((ln,j)=>{ const tx=document.createElementNS(NS,'text'); tx.setAttribute('class','pie-lbl'); tx.setAttribute('text-anchor','middle'); tx.setAttribute('dominant-baseline','central');
-      tx.setAttribute('x',cx.toFixed(1)); tx.setAttribute('y',(cy+(j-(lines.length-1)/2)*fs*1.08).toFixed(1)); tx.style.fontSize=fs.toFixed(1)+'px'; tx.textContent=ln; g.appendChild(tx); });
-    par.appendChild(g);
-  });
-}
-function fpSortStart(sf, x, y, pid){
+  if(par._raf){ cancelAnimationFrame(par._raf); par._raf=0; }
+  const els=par._els || (par._els=new Map()), from=par._cur || new Map();
+  const tgt=new Map(); items.forEach((sf,i)=>{ const a0=-90-180/N+360*i/N; tgt.set(sf.id, {sf, a0, a1:a0+360/N}); });
+  if(!anim || matchMedia('(prefers-reduced-motion: reduce)').matches) from.clear();
+  // pointillés « camembert vide »
+  let em=par.querySelector(':scope > .fp-empty');
+  if(!N && !em){ em=document.createElementNS(NS,'circle'); em.setAttribute('r',R); em.setAttribute('class','fp-empty'); par.insertBefore(em, par.firstChild); }
+  if(N && em) em.remove();
+  const tr=[];
+  new Set([...tgt.keys(), ...from.keys()]).forEach(id=>{ const T=tgt.get(id), F=from.get(id);
+    let s, e;
+    if(T && F){ s=F; e=T; } else if(T){ const m=(T.a0+T.a1)/2; s=from.size? {a0:m, a1:m} : T; e=T; } else { const m=(F.a0+F.a1)/2; s=F; e={a0:m, a1:m}; }
+    tr.push({id, sf:(T||F).sf, s, e, gone:!T}); });
+  // éléments : un par dossier (créé une fois), nom écrit avec la taille finale
+  const P=(r,a)=>(r*Math.cos(a*Math.PI/180)).toFixed(2)+' '+(r*Math.sin(a*Math.PI/180)).toFixed(2);
+  tr.forEach(x=>{ let g=els.get(x.id);
+    if(!g){ g=document.createElementNS(NS,'g'); const p=document.createElementNS(NS,'path'); p.setAttribute('class','pie-slice'); p.style.setProperty('--c', col.get(x.id)||'#7A6CFF'); g.appendChild(p); par.appendChild(g); els.set(x.id, g); }
+    g.setAttribute('class','pie-part'+(x.id===ghost?' fp-gslot':''));
+    if(!x.gone){ g.querySelectorAll('text').forEach(n=>n.remove());
+      const max=arc? (N<=2? 12 : 8) : (N<=2? 16 : 10), base=arc? (N<=2? 10 : 8.5) : (N<=2? 15 : 12);
+      const lines=fpLines(x.sf.name, max).slice(0,3), longest=Math.max(...lines.map(s=>s.length)), fs=Math.max(7, base*Math.min(1, max/Math.max(1,longest)));
+      g._fs=fs; lines.forEach(ln=>{ const tx=document.createElementNS(NS,'text'); tx.setAttribute('class','pie-lbl'); tx.setAttribute('text-anchor','middle'); tx.setAttribute('dominant-baseline','central'); tx.style.fontSize=fs.toFixed(1)+'px'; tx.textContent=ln; g.appendChild(tx); }); }
+    x.g=g; });
+  const cur=new Map();
+  const frame=k=>{
+    tr.forEach(x=>{ const a0=x.s.a0+(x.e.a0-x.s.a0)*k, a1=x.s.a1+(x.e.a1-x.s.a1)*k, span=a1-a0, am=span>=359.5? -90 : (a0+a1)/2, ux=Math.cos(am*Math.PI/180), uy=Math.sin(am*Math.PI/180);
+      cur.set(x.id, {sf:x.sf, a0, a1});
+      const g=x.g, p=g.firstChild;
+      if(span>=359.5){ p.setAttribute('fill-rule','evenodd'); p.setAttribute('d','M0 '+(-R)+' A'+R+' '+R+' 0 1 1 0 '+R+' A'+R+' '+R+' 0 1 1 0 '+(-R)+' Z M0 '+(-RI)+' A'+RI+' '+RI+' 0 1 0 0 '+RI+' A'+RI+' '+RI+' 0 1 0 0 '+(-RI)+' Z'); }
+      else { p.removeAttribute('fill-rule'); const big=span>180? 1 : 0;
+        p.setAttribute('d','M'+P(RI,a0)+' L'+P(R,a0)+' A'+R+' '+R+' 0 '+big+' 1 '+P(R,a1)+' L'+P(RI,a1)+' A'+RI+' '+RI+' 0 '+big+' 0 '+P(RI,a0)+' Z'); }
+      const sep=span<359.5 && tr.length>1? 2.2 : 0; g.style.setProperty('--ox',(ux*sep)+'px'); g.style.setProperty('--oy',(uy*sep)+'px');
+      g.style.opacity=x.gone? Math.max(0,1-k*1.4) : (from.has(x.id)? 1 : Math.min(1, .25+k));
+      const rl=(R+RI)/2+3, cx=ux*rl, cy=uy*rl, ts=g.querySelectorAll('text'), fs=g._fs||12;
+      ts.forEach((tx,j)=>{ tx.setAttribute('x',cx.toFixed(1)); tx.setAttribute('y',(cy+(j-(ts.length-1)/2)*fs*1.08).toFixed(1)); });
+      // une part trop étroite cache son nom (pendant qu'elle s'ouvre / se ferme)
+      ts.forEach(tx=>tx.style.opacity=span<24? 0 : Math.min(1,(span-24)/20)); });
+    par._cur=cur; };
+  const done=()=>{ tr.forEach(x=>{ if(x.gone){ x.g.remove(); els.delete(x.id); cur.delete(x.id); } }); par._cur=cur; };
+  const still=!from.size;
+  if(still){ frame(1); done(); return; }
+  const t0=performance.now(), D=260, ease=u=>1-Math.pow(1-u,3);
+  const step=now=>{ const u=Math.min(1,(now-t0)/D); frame(ease(u)); if(u<1) par._raf=requestAnimationFrame(step); else { par._raf=0; done(); } };
+  frame(0); par._raf=requestAnimationFrame(step);
+}function fpSortStart(sf, x, y, pid){
   if(!fp.args || fpD) return;
   const [f, subs]=fp.args, w=$('fold-pie'), rsv=w.querySelector('svg'); if(!rsv) return;
   const sr=rsv.getBoundingClientRect(), big={x:sr.left+sr.width/2, y:sr.top+sr.height/2, s:sr.width};
@@ -5170,7 +5199,7 @@ function fpSortStart(sf, x, y, pid){
     OV.push({x:W/2+(c-(n-1)/2)*cw, y:60+H/2-60+(r-(ov.rows-1)/2)*ch, s:ov.s}); }
   const lay=document.createElement('div'); lay.className='fp-sortlay';
   const sv=document.createElementNS(NS,'svg'); sv.setAttribute('viewBox','0 0 '+W+' '+H); lay.appendChild(sv); document.body.appendChild(lay);
-  const pies=[]; for(let j=0;j<P;j++){ const g=document.createElementNS(NS,'g'); g.setAttribute('class','fp-pg'); sv.appendChild(g); pies.push(g); fpStatic(g, PGS[j], null, col); }
+  const pies=[]; for(let j=0;j<P;j++){ const g=document.createElementNS(NS,'g'); g.setAttribute('class','fp-pg'); sv.appendChild(g); pies.push(g); fpStatic(g, j===fp.page? fpPages(f, subs)[j] : PGS[j], null, col); }   // v440 : celui d'où vient la part la contient encore, puis se referme en douceur
   const gh=document.createElementNS(NS,'g'); gh.setAttribute('class','fp-ghost'); sv.appendChild(gh);
   { const a0=-120*Math.PI/180, a1=-60*Math.PI/180, P2=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
     const p=document.createElementNS(NS,'path'); p.setAttribute('class','pie-slice'); p.style.setProperty('--c', col.get(sf.id)); p.style.setProperty('--ox','0px'); p.style.setProperty('--oy','0px');
@@ -5190,7 +5219,7 @@ function fpSortStart(sf, x, y, pid){
   addEventListener('keydown',fpSortKey,true);
 }
 function fpSortOverview(){ const D=fpD; if(!D) return; D.focus=-1; D.slot=-1; D.ovAt={x:D.x, y:D.y};   // un camembert ne grossit qu'après que le doigt a un peu bougé
-  D.pies.forEach((g,j)=>{ fpStatic(g, D.PGS[j], null, new Map(D.subs.map((s,i)=>[s.id, kbCol((i+.5)/Math.max(1,D.subs.length))]))); D.put(g, D.OV[j].x, D.OV[j].y, D.OV[j].s, 1, true); });
+  D.pies.forEach((g,j)=>{ fpStatic(g, D.PGS[j], null, new Map(D.subs.map((s,i)=>[s.id, kbCol((i+.5)/Math.max(1,D.subs.length))])), true); D.put(g, D.OV[j].x, D.OV[j].y, D.OV[j].s, 1, true); });
   D.gk=D.OV[0].s/216*1.15; }
 function fpSortFocus(j){ const D=fpD; if(!D) return; D.focus=j; D.slot=-1;
   // il grossit à SA place (gardé dans l'écran), pas au centre : le doigt reste dessus
@@ -5205,7 +5234,7 @@ function fpSortSlot(){ const D=fpD; if(!D || D.focus<0) return;
   s=Math.max(0, Math.min(s, N-1, D.PGS[j].length));
   if(s===D.slot) return; D.slot=s;
   const nl=D.PGS[j].slice(); nl.splice(s, 0, D.sf);   // camembert plein : sa dernière part sortira (vers le suivant)
-  fpStatic(D.pies[j], nl.slice(0, FP_N), D.sf.id, new Map(D.subs.map((x,i)=>[x.id, kbCol((i+.5)/Math.max(1,D.subs.length))])));
+  fpStatic(D.pies[j], nl.slice(0, FP_N), D.sf.id, new Map(D.subs.map((x,i)=>[x.id, kbCol((i+.5)/Math.max(1,D.subs.length))])), true);
   try{ navigator.vibrate && navigator.vibrate(6); }catch(_){}
 }
 function fpSortMove(x, y){ const D=fpD; if(!D) return; D.x=x; D.y=y;
@@ -5231,7 +5260,8 @@ function fpSortEnd(ok){
     let land=D.focus; for(let q=0;q<D.focus;q++) if(!pgs[q].length) land--;   // camembert vidé : il disparaît
     const ids=[]; pgs.filter(p=>p.length).forEach((p,q)=>{ if(q) ids.push('|'); p.forEach(s=>ids.push(s.id)); }); const key='f:'+D.f.id;
     const old=config.order && config.order[key]; if(!old || old.join()!==ids.join()){ config.order={...(config.order||{}), [key]:ids}; saveConfig(); }
-    fp.page=Math.max(0,land); }
+    fp.page=Math.max(0,land);
+    sortMode=false; }   // v440 (demande de l'utilisateur) : la part posée, le mode « ranger » s'arrête tout seul
   // les camemberts reviennent à leur place, puis la vraie page réapparaît
   const back=ok? D.focus : fp.page;
   D.gh.style.transition='opacity .15s'; D.gh.style.opacity='0';
