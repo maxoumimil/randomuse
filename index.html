@@ -658,7 +658,7 @@ html.pie-fly, html.pie-fly body{overflow:hidden}
 #fold-pie[hidden]{display:none}
 #fold-pie .fp-in{position:relative; width:var(--fp-s, min(100%, 400px)); max-width:100%}
 #fold-pie svg{width:100%; height:auto; overflow:visible; display:block}
-#fold-pie.multi{touch-action:pan-y}
+#fold-pie{touch-action:none}
 html.touch #fold-pie{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .fp-add{fill:color-mix(in srgb, var(--ink) 7%, transparent); stroke:var(--ink); stroke-opacity:.5; stroke-width:1.4; stroke-dasharray:4 3; cursor:pointer; outline:none; transition:fill .16s, stroke-opacity .16s}
 .fp-add:hover, .fp-add:focus-visible{fill:color-mix(in srgb, var(--ink) 16%, transparent); stroke-opacity:1}
@@ -1980,7 +1980,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 434</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 435</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4710,7 +4710,9 @@ function pageList(){
   const vp=$('list-vp'), box=$('list'), nums=$('pg-nums');
   if(state.folder!==pgFolder){ pg=0; pgFolder=state.folder; }
   pgDrag=null; vp.classList.remove('paged'); box.classList.remove('paged'); box.style.transform=''; box.style.transition=''; vp.style.height='';
-  const off=()=>{ nums.hidden=true; pgN=1; document.documentElement.classList.remove('pg-lock'); };
+  // v435 : dossier avec camembert seul (sans licks) : la page ne bouge pas sous le doigt
+  const off=()=>{ nums.hidden=true; pgN=1; const fpe=document.getElementById('fold-pie'), lock=TOUCH && state.view==='licks' && fpe && !fpe.hidden && !fpe.classList.contains('with-licks');
+    document.documentElement.classList.toggle('pg-lock', !!lock); if(lock) scrollTo(0,0); };
   if(sortMode) return off();   // v338 : en rangement, toutes les cartes sur une seule page (la page défile)
   // v233 (demande de l'utilisateur) : dans « Mélodies » / « Accords et intervalles », 12 dossiers par page = 3 rangées de 4
   // (sur tous les appareils ; au doigt on glisse, à la souris on touche les numéros)
@@ -5036,15 +5038,16 @@ function fpTail(w, inner, f, subs, items, pages, hasLicks, pts){
   // v433 (demande de l'utilisateur : centrés et plus grands) : le bloc prend TOUTE la largeur de l'écran (centré sur l'écran, pas sur la colonne),
   // taille = la place libre ; à l'horizontale il remonte juste sous le chemin (les boutons ⇅ ✓ sont à droite) ; moitié de la hauteur s'il y a des licks dessous
   w.style.minHeight=''; w.style.marginTop=''; w.style.marginLeft=''; w.style.marginRight='';
-  { const de=document.documentElement, dw=de.clientWidth||innerWidth, vh=TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight;
+  { const de=document.documentElement, dw=de.clientWidth||innerWidth, vv=(window.visualViewport && visualViewport.height)||innerHeight;
+    const vh=Math.min(TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight, innerHeight, vv);   // v435 : hauteur VRAIMENT visible (barre du navigateur comprise)
     const pr=w.parentElement.getBoundingClientRect(); w.style.marginLeft=(-pr.left)+'px'; w.style.marginRight=(-(dw-pr.right))+'px';
     let top=w.getBoundingClientRect().top+scrollY;
     const land=dw>vh*1.25, cr=$('crumbs'), crb=(cr && !cr.hidden)? cr.getBoundingClientRect().bottom+scrollY : 0;
     if(land && !hasLicks && crb && crb<top-8){ w.style.marginTop=(-(top-crb-4))+'px'; top=crb+4; }
-    const dotsH=pages>1? 40 : 6;
+    const dotsH=pages>1? 58 : 14;   // v435 : points des pages + marge, jamais coupés
     let avail=vh-top-dotsH-14; if(hasLicks) avail=Math.min(avail*0.5, 300);
     const s=Math.max(180, Math.min(dw-20, 580, avail)); w.style.setProperty('--fp-s', Math.floor(s)+'px');
-    if(!hasLicks) w.style.minHeight=Math.max(0, Math.floor(vh-top-8))+'px'; }
+    if(!hasLicks) w.style.minHeight=Math.max(0, Math.floor(vh-top-16))+'px'; }
 }
 (function fpInit(){
   const w=$('fold-pie'); if(!w) return;
