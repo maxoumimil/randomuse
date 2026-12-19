@@ -2020,7 +2020,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 451</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 452</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2213,7 +2213,7 @@ const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
    Rien n'est changé dans les données : à l'affichage, le dossier « Gammes » de Mélodies est remplacé par la part Gammes
    (ses sous-dossiers y vont directement), « Intervalles » de Mélodies devient « Mélodiques » et « Intervalles » de
    l'ancien « Accords et intervalles » devient « Harmoniques », tous deux dans la part Intervalles. */
-const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Intervalles', cat:true}, {id:'cat-gam', name:'Gammes', cat:true}];
+const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Intervalles', cat:true}, {id:'cat-gam', name:'Gammes', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}];   // v452 (demande) : 5e part Grooves
 const normN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function catView(fs){
   const ids=new Set(fs.map(f=>f.id)), top=f=>!f.parent || !ids.has(f.parent) && !CATS.some(c=>c.id===f.parent);
@@ -4876,7 +4876,7 @@ function cardConfirm(card, txt, onYes, onNo){
 /* v364 (demande de l'utilisateur) : entrée de Mes licks = camembert de 4 parts. En arrivant sur la page, chaque part
    arrive de l'extérieur de l'écran jusqu'à sa place (rapide et fluide, légèrement décalées). Toucher une part = l'ouvrir. */
 let pieFly=true;
-const CAT_COL={'cat-mel':'#5CF2FF','cat-acc':'#FF5FC8','cat-int':'#B77BFF','cat-gam':'#FFE15A'};
+const CAT_COL={'cat-mel':'#5CF2FF','cat-acc':'#FF5FC8','cat-int':'#B77BFF','cat-gam':'#FFE15A','cat-grv':'#5CFF9E'};
 function renderCatPie(box){
   const NS='http://www.w3.org/2000/svg', R=100, G=2.2, act=activeIds();
   const wrap=document.createElement('div'); wrap.className='cat-pie';
@@ -4886,7 +4886,9 @@ function renderCatPie(box){
   if(fly) document.documentElement.classList.add('pie-fly');
   CATS.forEach((c,i)=>{
     // v373 (demande de l'utilisateur) : Mélodies en haut à gauche, Accords en haut à droite, Intervalles en bas à droite, Gammes en bas à gauche
-    const a0=(-180+90*i)*Math.PI/180, a1=(-180+90*(i+1))*Math.PI/180, am=(a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
+    // v452 : 5 parts égales (72°) — Mélodies en haut à gauche, puis dans le sens des aiguilles : Accords, Intervalles, Gammes, Grooves
+    const N=CATS.length, A=360/N, A0=-90-A;
+    const a0=(A0+A*i)*Math.PI/180, a1=(A0+A*(i+1))*Math.PI/180, am=(a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
     const P=a=>(R*Math.cos(a)).toFixed(2)+' '+(R*Math.sin(a)).toFixed(2);
     const g=document.createElementNS(NS,'g'); g.setAttribute('class','pie-part'); g.setAttribute('role','listitem');
     g.style.setProperty('--ox', (ux*G)+'px'); g.style.setProperty('--oy', (uy*G)+'px');
@@ -4911,7 +4913,7 @@ function renderCatPie(box){
                 {duration:520, delay:i*55, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'});
     }
   });
-  if(fly){ clearTimeout(renderCatPie.t); renderCatPie.t=setTimeout(()=>document.documentElement.classList.remove('pie-fly'), 520+3*55+80); }
+  if(fly){ clearTimeout(renderCatPie.t); renderCatPie.t=setTimeout(()=>document.documentElement.classList.remove('pie-fly'), 520+(CATS.length-1)*55+80); }
 }
 /* v432 (demande de l'utilisateur) : dans un dossier, les SOUS-DOSSIERS sont un camembert de 6 parts maximum (les licks restent en cartes).
    Plus de 6 dossiers = pages : glisser le doigt à gauche / droite ou toucher les points dessous. Centre = « + » (nouveau dossier).
