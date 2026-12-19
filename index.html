@@ -1009,6 +1009,11 @@ html.choose-open, html.choose-open body{overflow:hidden}
 #img-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center; flex:none}
 #img-btn svg{width:22px; height:22px}
 #img-btn[hidden]{display:none}
+.fc-pop{position:fixed; inset:0; z-index:95; background:rgba(6,5,16,.94); touch-action:none; -webkit-user-select:none; user-select:none}
+.fc-svg{position:absolute; left:12px; top:calc(70px + env(safe-area-inset-top,0px)); width:calc(100% - 24px); height:calc(100% - 130px - env(safe-area-inset-top,0px)); overflow:visible; cursor:grab; touch-action:none}
+.fc-ghost{opacity:.28}
+.fc-edge{fill:none; stroke:#fff; stroke-width:1.2; vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 4px rgba(92,242,255,.8)); pointer-events:none}
+.fc-hint{position:absolute; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom,0px)); margin:0; text-align:center; color:rgba(255,255,255,.75); font-size:13px; pointer-events:none}
 :root:not(#_):not(#__):not(#___) #img-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:var(--green-ink)}
 #fold-pie .fp-img{pointer-events:none; transform:translate(var(--ox),var(--oy)); transition:transform .28s cubic-bezier(.2,.8,.3,1)}
 #fold-pie.sorting .fp-img, #fold-pie.imaging .fp-img, #fold-pie.imaging .pie-slice, #fold-pie.imaging .pie-lbl{transform:translate(calc(var(--ox) * 4.5),calc(var(--oy) * 4.5))}   /* v447 (demande) : en mode images, les parts s'écartent comme pour ranger */
@@ -2013,7 +2018,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 447</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 448</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5009,6 +5014,58 @@ async function fimgDel(id){ if(!fimg.urls.has(id)) return; { const old=fimg.urls
 (async()=>{ try{ const db=await fimgDB(); await new Promise(res=>{ const rq=db.transaction('i').objectStore('i').openCursor();
     rq.onsuccess=()=>{ const cu=rq.result; if(cu){ fimg.urls.set(String(cu.key), URL.createObjectURL(cu.value)); cu.continue(); } else res(); }; rq.onerror=res; });
   if(fimg.urls.size && state.view==='licks') renderList(); }catch(_){} })();
+/* v448 (demande de l'utilisateur) : RECADRAGE. Cadrage gardé par dossier = point de l'image placé au centre de la part (fx, fy de 0 à 1)
+   + zoom z (1 = l'image couvre juste la part) ; comme c'est un point + un zoom, il s'adapte à TOUTES les formes (1 à 6 parts). */
+function fimgCrop(){ try{ return JSON.parse(localStorage.getItem('gl-fimgcrop')||'{}')||{}; }catch(_){ return {}; } }
+function fimgCropSet(id, m){ const o=fimgCrop(); if(m) o[id]={fx:+m.fx.toFixed(4), fy:+m.fy.toFixed(4), z:+m.z.toFixed(3), iw:m.iw, ih:m.ih}; else delete o[id];
+  try{ localStorage.setItem('gl-fimgcrop', JSON.stringify(o)); }catch(_){} }
+function fimgRect(b, m){ const s0=Math.max(b[2]/m.iw, b[3]/m.ih), s=s0*Math.max(1, m.z||1), IW=m.iw*s, IH=m.ih*s;
+  const fx=Math.min(1-b[2]/(2*IW), Math.max(b[2]/(2*IW), m.fx)), fy=Math.min(1-b[3]/(2*IH), Math.max(b[3]/(2*IH), m.fy));
+  return {x:b[0]+b[2]/2-fx*IW, y:b[1]+b[3]/2-fy*IH, w:IW, h:IH, fx, fy}; }
+/* écran de recadrage : la part (sa vraie forme) en grand, l'image dedans ; 1 doigt = déplacer, 2 doigts = zoomer (molette à la souris) */
+function fcOpen(sf, url, meta, onDone, onCancel){
+  const NS='http://www.w3.org/2000/svg', R=100, RI=30;
+  const part=document.querySelector('#fold-pie .fp-g .pie-part[data-id="'+CSS.escape(sf.id)+'"]'), A=(part && part._a)? part._a : {a0:-120, a1:-60};
+  const span=A.a1-A.a0, ring=span>=359.5, rad=a=>a*Math.PI/180, P=(r,a)=>(r*Math.cos(rad(a))).toFixed(2)+' '+(r*Math.sin(rad(a))).toFixed(2);
+  const d=ring? 'M0 '+(-R)+' A'+R+' '+R+' 0 1 1 0 '+R+' A'+R+' '+R+' 0 1 1 0 '+(-R)+' Z M0 '+(-RI)+' A'+RI+' '+RI+' 0 1 0 0 '+RI+' A'+RI+' '+RI+' 0 1 0 0 '+(-RI)+' Z'
+    : 'M'+P(RI,A.a0)+' L'+P(R,A.a0)+' A'+R+' '+R+' 0 '+(span>180?1:0)+' 1 '+P(R,A.a1)+' L'+P(RI,A.a1)+' A'+RI+' '+RI+' 0 '+(span>180?1:0)+' 0 '+P(RI,A.a0)+' Z';
+  let bb=[-R,-R,2*R,2*R];
+  if(!ring){ const xs=[], ys=[]; for(let k=0;k<=24;k++){ const a=rad(A.a0+span*k/24); xs.push(R*Math.cos(a)); ys.push(R*Math.sin(a)); }
+    [A.a0,A.a1].forEach(a=>{ xs.push(RI*Math.cos(rad(a))); ys.push(RI*Math.sin(rad(a))); });
+    const x0=Math.min(...xs), y0=Math.min(...ys); bb=[x0, y0, Math.max(...xs)-x0, Math.max(...ys)-y0]; }
+  const mg=Math.max(bb[2],bb[3])*0.12;
+  const pop=document.createElement('div'); pop.className='fc-pop';
+  pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn primary nm-done" type="button">Terminer</button></div>'
+    +'<p class="fc-hint">Glisse pour déplacer l\'image, pince avec deux doigts pour zoomer</p>';
+  const sv=document.createElementNS(NS,'svg'); sv.setAttribute('class','fc-svg'); sv.setAttribute('viewBox',(bb[0]-mg)+' '+(bb[1]-mg)+' '+(bb[2]+2*mg)+' '+(bb[3]+2*mg));
+  sv.innerHTML='<defs><clipPath id="fc-clip"><path d="'+d+'"'+(ring?' clip-rule="evenodd"':'')+'/></clipPath></defs>'
+    +'<image class="fc-ghost" href="'+url+'" preserveAspectRatio="none"/><image class="fc-img" href="'+url+'" preserveAspectRatio="none" clip-path="url(#fc-clip)"/>'
+    +'<path class="fc-edge" d="'+d+'"'+(ring?' fill-rule="evenodd"':'')+'/>';
+  pop.appendChild(sv); document.body.appendChild(pop);
+  const ims=[...sv.querySelectorAll('image')];
+  const draw=()=>{ if(!meta.iw) return; const r=fimgRect(bb, meta); meta.fx=r.fx; meta.fy=r.fy;
+    ims.forEach(im=>{ im.setAttribute('x',r.x.toFixed(2)); im.setAttribute('y',r.y.toFixed(2)); im.setAttribute('width',r.w.toFixed(2)); im.setAttribute('height',r.h.toFixed(2)); }); };
+  if(!meta.iw || !meta.ih){ const im=new Image(); im.onload=()=>{ meta.iw=im.naturalWidth; meta.ih=im.naturalHeight; draw(); }; im.src=url; } else draw();
+  if(pop.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) pop.animate([{opacity:0},{opacity:1}],{duration:200});
+  // gestes
+  const pts=new Map(); let last=null;
+  const kpx=()=>{ const m=sv.getScreenCTM(); return m? m.a : 1; };
+  const snap=()=>{ const a=[...pts.values()]; if(a.length>=2){ const dx=a[1].x-a[0].x, dy=a[1].y-a[0].y; return {n:2, d:Math.hypot(dx,dy), x:(a[0].x+a[1].x)/2, y:(a[0].y+a[1].y)/2}; }
+    return a.length? {n:1, d:0, x:a[0].x, y:a[0].y} : null; };
+  const pan=(dxp, dyp)=>{ if(!meta.iw) return; const r=fimgRect(bb, meta), k=kpx(); meta.fx-=dxp/k/r.w; meta.fy-=dyp/k/r.h; };
+  sv.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ sv.setPointerCapture(e.pointerId); }catch(_){} pts.set(e.pointerId,{x:e.clientX, y:e.clientY}); last=snap(); });
+  sv.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX, y:e.clientY}); const s=snap(); if(!s || !last || s.n!==last.n){ last=s; return; }
+    if(s.n===2 && last.d>0) meta.z=Math.max(1, Math.min(6, meta.z*s.d/last.d));
+    pan(s.x-last.x, s.y-last.y); last=s; draw(); });
+  const up=e=>{ pts.delete(e.pointerId); last=snap(); };
+  sv.addEventListener('pointerup',up); sv.addEventListener('pointercancel',up);
+  sv.addEventListener('wheel',e=>{ e.preventDefault(); meta.z=Math.max(1, Math.min(6, meta.z*Math.exp(-e.deltaY*0.0015))); draw(); },{passive:false});
+  const close=()=>{ removeEventListener('keydown',key,true); if(pop.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const a=pop.animate([{opacity:1},{opacity:0}],{duration:180, fill:'forwards'}); a.onfinish=()=>pop.remove(); setTimeout(()=>pop.remove(),300); } else pop.remove(); };
+  const key=e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); if(onCancel) onCancel(); } if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); close(); onDone(meta); } };
+  addEventListener('keydown',key,true);
+  pop.querySelector('.nm-back').onclick=()=>{ close(); if(onCancel) onCancel(); };
+  pop.querySelector('.nm-done').onclick=()=>{ close(); if(meta.iw) onDone(meta); else if(onCancel) onCancel(); };
+}
 function imgUI(f, subs){
   const b=$('img-btn'); if(imgFolder!==state.folder){ imgMode=false; imgFolder=state.folder; }
   const can=!!f && !f.virtual && subs.some(s=>!s.virtual); if(!can) imgMode=false;
@@ -5020,14 +5077,17 @@ $('img-btn').onclick=()=>{ imgMode=!imgMode; if(imgMode){ sortMode=false; toast(
 function fimgShrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image();
   im.onload=()=>{ const M=640, k=Math.min(1, M/Math.max(im.naturalWidth, im.naturalHeight)), w=Math.max(1,Math.round(im.naturalWidth*k)), h=Math.max(1,Math.round(im.naturalHeight*k));
     const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h); URL.revokeObjectURL(u);
-    cv.toBlob(b=>b? res(b) : rej(new Error('blob')), 'image/jpeg', .82); };
+    cv.toBlob(b=>b? res({blob:b, w, h}) : rej(new Error('blob')), 'image/jpeg', .82); };
   im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src=u; }); }
 function fpImgPick(sf){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.style.display='none'; document.body.appendChild(inp);
   inp.onchange=async()=>{ const file=inp.files && inp.files[0]; inp.remove(); if(!file) return;
-    let blob; try{ blob=await fimgShrink(file); }catch(_){ toast("Cette image n'a pas pu être ouverte."); return; }
-    const sv=fimgPut(sf.id, blob); imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
-    sv.catch(()=>toast("L'image n'a pas pu être enregistrée sur l'appareil.")); };
+    let sh; try{ sh=await fimgShrink(file); }catch(_){ toast("Cette image n'a pas pu être ouverte."); return; }
+    // v448 : on cadre d'abord l'image dans la part ; Terminer = image gardée, ← = rien n'est changé
+    const tmp=URL.createObjectURL(sh.blob);
+    fcOpen(sf, tmp, {fx:.5, fy:.5, z:1, iw:sh.w, ih:sh.h}, meta=>{ URL.revokeObjectURL(tmp);
+      fimgCropSet(sf.id, meta); const sv=fimgPut(sf.id, sh.blob); imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
+      sv.catch(()=>toast("L'image n'a pas pu être enregistrée sur l'appareil.")); }, ()=>URL.revokeObjectURL(tmp)); };
   inp.click(); setTimeout(()=>{ if(inp.isConnected && !inp.files.length) inp.remove(); }, 60000);
 }
 function fpImgTap(sf, pt){
@@ -5038,10 +5098,12 @@ function fpImgTap(sf, pt){
   const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/216;
   const b=document.createElement('div'); b.className='fp-acts';
   b.style.left=(sr.left-ir.left+(pt.x+108)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+108)*k).toFixed(1)+'px';
+  const cr=document.createElement('button'); cr.className='btn small'; cr.textContent='Recadrer';
+  cr.onclick=()=>{ fpActsHide(); fcOpen(sf, fimg.urls.get(sf.id), Object.assign({fx:.5, fy:.5, z:1}, fimgCrop()[sf.id]||{}), meta=>{ fimgCropSet(sf.id, meta); imgMode=false; renderList(); }); };
   const ch=document.createElement('button'); ch.className='btn small'; ch.textContent='Changer'; ch.onclick=()=>{ fpActsHide(); fpImgPick(sf); };
   const rm=document.createElement('button'); rm.className='btn small card-yes'; rm.textContent='Retirer';
-  rm.onclick=()=>{ fpActsHide(); fimgDel(sf.id).catch(()=>{}); imgMode=false; toast('Image retirée'); renderList(); };
-  b.append(ch, rm); inner.appendChild(b);
+  rm.onclick=()=>{ fpActsHide(); fimgDel(sf.id).catch(()=>{}); fimgCropSet(sf.id, null); imgMode=false; toast('Image retirée'); renderList(); };
+  b.append(cr, ch, rm); inner.appendChild(b);
 }
 let delPend=null;
 function delFlush(){ const d=delPend; if(!d) return; delPend=null; clearTimeout(d.t);
@@ -5114,7 +5176,7 @@ function fpRender(f, subs, canAdd){
   const R=100, RI=30, GAP=2.2, act=activeIds(), arc=document.documentElement.classList.contains('th-arcade');
   const items=subs, pts={};
   // v433 : rien n'a changé (simple synchro en ligne) → on garde le dessin (les animations en cours ne sont pas coupées)
-  const sig=JSON.stringify([f.id, canAdd, subs.length, arc, PGS.map(p=>p.length).join(), items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on, fimg.urls.get(s.id)||'']; })]);
+  const sig=JSON.stringify([f.id, canAdd, subs.length, arc, PGS.map(p=>p.length).join(), items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on, fimg.urls.get(s.id)||'', JSON.stringify(fimgCrop()[s.id]||0)]; })]);
   const cur=svg.querySelector('g.fp-g');
   if(!entering && !focusId && cur && cur.dataset.sig===sig && fp.pts){ fpTail(w, inner, f, subs, items, pages, hasLicks, fp.pts); return; }
   // ancienne page : s'envole (changement de page) ou disparaît tout de suite (simple mise à jour de la liste)
@@ -5147,6 +5209,8 @@ function fpRender(f, subs, canAdd){
         const x0=Math.min(...xs), y0=Math.min(...ys); bx=[x0, y0, Math.max(...xs)-x0, Math.max(...ys)-y0]; }
       const im=document.createElementNS(NS,'image'); im.setAttribute('href',iu); im.setAttribute('x',bx[0].toFixed(1)); im.setAttribute('y',bx[1].toFixed(1));
       im.setAttribute('width',bx[2].toFixed(1)); im.setAttribute('height',bx[3].toFixed(1)); im.setAttribute('preserveAspectRatio','xMidYMid slice'); im.setAttribute('clip-path','url(#'+cid+')');
+      const cm=fimgCrop()[sf.id]; if(cm && cm.iw && cm.ih){ const rr=fimgRect(bx, cm);   // v448 : cadrage choisi (point visé + zoom), adapté à la forme de la part
+        im.setAttribute('x',rr.x.toFixed(2)); im.setAttribute('y',rr.y.toFixed(2)); im.setAttribute('width',rr.w.toFixed(2)); im.setAttribute('height',rr.h.toFixed(2)); im.setAttribute('preserveAspectRatio','none'); }
       const ig=document.createElementNS(NS,'g'); ig.setAttribute('class','fp-img'); ig.append(cp, im); g.appendChild(ig); g.classList.add('has-img'); }
     g.appendChild(p);
     // nom du dossier : sur 1 à 3 lignes, plus petit s'il est long
