@@ -2018,7 +2018,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 449</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 450</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5156,7 +5156,10 @@ function fpRender(f, subs, canAdd){
   fp.args=[f, subs, canAdd];
   const entering=fp.fid!==f.id;
   if(entering){ fp.fid=f.id; fp.page=0; fp.anim=0; }
-  const PGS=fpPages(f, subs), pages=PGS.length, loc=new Map(); fp.pages=pages;
+  const PGS=fpPages(f, subs);
+  // v450 (demande) : un camembert plein (6 parts) n'a plus de « + » ; si tous sont pleins, un camembert vide avec juste le « + » attend à la fin
+  if(canAdd && PGS[PGS.length-1].length>=FP_N) PGS.push([]);
+  const pages=PGS.length, loc=new Map(); fp.pages=pages;
   PGS.forEach((pg,q)=>pg.forEach((s,i)=>loc.set(s.id,[q,i])));
   const focusId=fp.focusId; fp.focusId=null;
   const want=renaming || pendingFolderDel || focusId, wi=want? subs.findIndex(s=>s.id===want) : -1;
@@ -5238,7 +5241,7 @@ function fpRender(f, subs, canAdd){
     PG[q].appendChild(g);
   });
   // centre : « + » = nouveau dossier (au centre de chaque camembert)
-  if(canAdd) PG.forEach(pgG=>{ const mg=document.createElementNS(NS,'g'); mg.setAttribute('class','fp-addg');
+  if(canAdd) PG.forEach((pgG,q)=>{ if(PGS[q].length>=FP_N) return; const mg=document.createElementNS(NS,'g'); mg.setAttribute('class','fp-addg');
     const c=document.createElementNS(NS,'circle'); c.setAttribute('r',RI-6); c.setAttribute('class','fp-add'); c.setAttribute('tabindex','0');
     const lbl=f? 'Nouveau sous-dossier' : 'Nouveau dossier'; c.setAttribute('aria-label',lbl);
     const tt=document.createElementNS(NS,'title'); tt.textContent=lbl; c.appendChild(tt);
@@ -5249,7 +5252,12 @@ function fpRender(f, subs, canAdd){
       // v433 (demande de l'utilisateur) : le nom s'écrit avec le même clavier que l'enregistrement d'un lick (touches qui volent en place)
       fpActsHide();
       nmOpen({ph:'Nouveau dossier', back:'Annuler', done:async txt=>{
-        try{ const id=await createFolder(txt||'Nouveau dossier', f.id); fp.focusId=id; renderList(); }catch(err){ writeErr(err); } }}); };
+        try{ const id=await createFolder(txt||'Nouveau dossier', f.id);
+          // v450 : le nouveau dossier va dans CE camembert (celui dont on a touché le « + »)
+          const pgs=PGS.map(p=>p.map(s=>s.id)); pgs[q].push(id); const ids=[];
+          pgs.filter(p=>p.length).forEach((p,k)=>{ if(k) ids.push('|'); ids.push(...p); });
+          config.order={...(config.order||{}), ['f:'+f.id]:ids}; saveConfig();
+          fp.focusId=id; renderList(); }catch(err){ writeErr(err); } }}); };
     c.addEventListener('click',add); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') add(e); });
     pgG.appendChild(mg); });
   svg.appendChild(G);
