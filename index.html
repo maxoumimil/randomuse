@@ -653,6 +653,27 @@ html.th-neon .pie-lbl{fill:#fff}
 :root.th-arcade:not(#_):not(#__):not(#___) .pie-slice{fill-opacity:.85; stroke:#16051F; stroke-width:3; filter:none}
 :root.th-arcade:not(#_):not(#__):not(#___) .pie-lbl{font-family:"Silkscreen",monospace; font-size:8.5px; fill:#16051F; text-transform:uppercase}
 html.pie-fly, html.pie-fly body{overflow:hidden}
+/* v432 : camembert des sous-dossiers */
+#fold-pie{display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 8px}
+#fold-pie[hidden]{display:none}
+#fold-pie .fp-in{position:relative; width:var(--fp-s, min(100%, 400px)); max-width:100%}
+#fold-pie svg{width:100%; height:auto; overflow:visible; display:block}
+#fold-pie.multi{touch-action:pan-y}
+html.touch #fold-pie{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+.fp-add{fill:color-mix(in srgb, var(--ink) 7%, transparent); stroke:var(--ink); stroke-opacity:.5; stroke-width:1.4; stroke-dasharray:4 3; cursor:pointer; outline:none; transition:fill .16s, stroke-opacity .16s}
+.fp-add:hover, .fp-add:focus-visible{fill:color-mix(in srgb, var(--ink) 16%, transparent); stroke-opacity:1}
+.fp-plus{stroke:var(--ink); stroke-width:3; stroke-linecap:round; fill:none; pointer-events:none}
+html.th-neon .fp-add{stroke:#5CF2FF; fill:rgba(92,242,255,.08)}
+html.th-neon .fp-plus{stroke:#5CF2FF}
+.fp-dots{display:flex; justify-content:center; gap:2px; margin-top:6px}
+.fp-dots[hidden]{display:none}
+.fp-dots button{width:28px; height:28px; padding:0; border:0; background:none; cursor:pointer; display:grid; place-items:center}
+.fp-dots button::before{content:""; width:10px; height:10px; border-radius:50%; border:1.5px solid var(--ink); opacity:.55; transition:background .2s, opacity .2s}
+.fp-dots button[aria-current="true"]::before{background:var(--ink); opacity:1}
+:root.th-arcade:not(#_):not(#__):not(#___) .fp-dots button::before{border-radius:0}
+.fp-acts{position:absolute; z-index:5; transform:translate(-50%, calc(-100% - 8px)); display:flex; gap:6px; padding:6px; border-radius:14px; background:var(--surface); box-shadow:var(--shadow-2); white-space:nowrap}
+.fp-name{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; width:min(84%, 260px); padding:8px; border-radius:14px; background:var(--surface); box-shadow:var(--shadow-2)}
+.fp-name .name-input{width:100%; box-sizing:border-box}
 .fcard.cat .card-open{flex-direction:column; gap:10px}
 .fcard.cat .card-name{font-family:var(--font-display); font-size:clamp(17px, 2.6vw, 24px); font-weight:800; line-height:1.15}
 .fcard.cat .cat-ico{display:grid; place-items:center; width:54px; height:54px; border-radius:16px; background:var(--green); color:#fff}
@@ -1959,7 +1980,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 431</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 432</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -1972,6 +1993,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       </div>
       <p style="margin:0;color:var(--muted)" id="fold-help"></p>
       <div class="chips" id="fold-tools"><button class="disp-btn" id="write-in" aria-label="Écrire un lick" title="Écrire un lick"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7.5" cy="17.5" rx="3.6" ry="2.7" transform="rotate(-20 7.5 17.5)" fill="currentColor"/><path d="M10.6 16.6V4.5c1.8 1.6 4.2 2.2 5 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 13v7M15 16.5h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="disp-btn" id="sel-toggle" aria-pressed="false" aria-label="Tout cocher" title="Tout cocher"></button></div>
+      <div id="fold-pie" hidden></div>
       <div id="list-vp"><div class="cards" id="list"></div></div>
       <div id="pg-nums" hidden></div>
     </section>
@@ -3982,7 +4004,7 @@ if(TOUCH){
   let bandH=58;
   const band=()=>{
     if(state.view==='play'){ const s=document.querySelector('#view-play .sheet'); if(s){ const b=s.getBoundingClientRect().bottom; if(b>20) bandH=b; } return bandH; }
-    if(state.view==='licks'){ const vp=$('list-vp'), r=vp && vp.getBoundingClientRect(); return (r && r.top>20)? Math.max(58, r.top) : 58; }
+    if(state.view==='licks'){ const fpe=$('fold-pie'), vp=(fpe && !fpe.hidden)? fpe : $('list-vp'), r=vp && vp.getBoundingClientRect(); return (r && r.top>20)? Math.max(58, r.top) : 58; }   // v432 : le camembert des dossiers n'est pas dans la bande
     if(state.view==='community'||state.view==='settings') return Infinity;
     return bandH; };
   const nFing=g=>g&&g.one? 1 : 2, pt=e=>t2&&t2.one? {x:e.touches[0].clientX, y:e.touches[0].clientY} : mid(e);
@@ -4653,15 +4675,17 @@ function renderList(){
     const subs=f.virtual? [] : orderBy(childFolders(f.id,fl), 'f:'+f.id);
     // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
     const canAdd=!f.virtual && !folderLicks(f.id).length;
-    if((subs.length||canAdd) && folderLicks(f.id).length) cardLabel('Sous-dossiers', box);
-    renderFolders(subs, box);
-    if(canAdd) addCard(box, f.id);
-    renderFolderLicks(box, subs.length>0||canAdd);
+    if(!sortMode){ fpRender(f, subs, canAdd); renderFolderLicks(box, subs.length>0||canAdd, true); }   // v432 : dossiers en camembert
+    else { fpHide();
+      if((subs.length||canAdd) && folderLicks(f.id).length) cardLabel('Sous-dossiers', box);
+      renderFolders(subs, box);
+      if(canAdd) addCard(box, f.id);
+      renderFolderLicks(box, subs.length>0||canAdd); }
     updSel(); sortUI(f, subs.length, folderLicks(f.id).length);
     $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+' dans « '+f.name+' »';
   } else {
     $('fold-help').textContent='';   // racine : ni titre « Dossiers » ni phrase d'aide (demande de l'utilisateur)
-    const box=$('list'); box.innerHTML='';
+    const box=$('list'); box.innerHTML=''; fpHide();
     renderCatPie(box);   // v364 : camembert Mélodies / Accords / Intervalles / Gammes
   }
   if(!f) sortUI(null,0,0);
@@ -4839,7 +4863,180 @@ function renderCatPie(box){
     }
   });
   if(fly){ clearTimeout(renderCatPie.t); renderCatPie.t=setTimeout(()=>document.documentElement.classList.remove('pie-fly'), 520+3*55+80); }
-}function renderFolders(fl, box){
+}
+/* v432 (demande de l'utilisateur) : dans un dossier, les SOUS-DOSSIERS sont un camembert de 6 parts maximum (les licks restent en cartes).
+   Plus de 6 dossiers = pages : glisser le doigt à gauche / droite ou toucher les points dessous. Centre = « + » (nouveau dossier).
+   Toucher une part = ouvrir le dossier ; appui long (doigt) / survol (souris) = renommer, supprimer. En mode rangement (⇅) : cartes comme avant. */
+const FP_N=6;
+let fp={fid:undefined, page:0, pages:1, anim:0, noClick:0, lp:null, lpT:0, hT:0, actsId:null, args:null};
+function fpHide(){ const w=$('fold-pie'); if(!w) return; w.hidden=true; w.innerHTML=''; w.style.minHeight=''; fp.actsId=null; }
+function fpLines(s, max){ const out=[]; let cur='';
+  String(s).split(/\s+/).filter(Boolean).forEach(w=>{ if(!cur) cur=w; else if((cur+' '+w).length<=max) cur+=' '+w; else { out.push(cur); cur=w; } });
+  if(cur) out.push(cur); return out.length? out : ['']; }
+function fpActsHide(){ clearTimeout(fp.hT); document.querySelectorAll('#fold-pie .fp-acts').forEach(b=>b.remove()); fp.actsId=null; }
+function fpActs(sf, pt){
+  const w=$('fold-pie'), inner=w && w.querySelector('.fp-in'), svg=inner && inner.querySelector('svg'); if(!svg) return;
+  fpActsHide(); fp.actsId=sf.id;
+  const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/224;
+  const b=document.createElement('div'); b.className='fp-acts';
+  b.style.left=(sr.left-ir.left+(pt.x+112)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+112)*k).toFixed(1)+'px';
+  if(pendingFolderDel===sf.id){
+    const nl=treeLicks(sf.id).length, nd=descIds(sf.id).length-1, what=[nd?plural(nd,'sous-dossier'):'', nl?plural(nl,'lick'):''].filter(Boolean).join(' et ');
+    b.classList.add('confirm');
+    const yes=document.createElement('button'); yes.className='btn small card-yes'; yes.textContent=what? 'Supprimer avec '+what : 'Supprimer « '+sf.name+' »';
+    yes.onclick=async()=>{ pendingFolderDel=null; fp.actsId=null; const gone=descIds(sf.id), up=effParent(sf);
+      try{ await deleteFolder(sf); toast('Dossier supprimé'); if(gone.includes(state.folder)) state.folder=up; }catch(e){ writeErr(e); }
+      renderList(); };
+    const no=document.createElement('button'); no.className='btn small'; no.textContent='Annuler';
+    no.onclick=()=>{ pendingFolderDel=null; fpActsHide(); renderList(); };
+    b.append(yes,no); requestAnimationFrame(()=>yes.focus({preventScroll:true}));
+  } else {
+    b.append(iconBtn(ICO_NAME,'Renommer « '+sf.name+' »',()=>{ renaming=sf.id; renameDraft=null; pendingFolderDel=null; fpActsHide(); renderList(); }),
+      iconBtn(ICO_TRASH,'Supprimer « '+sf.name+' »',()=>{ pendingFolderDel=sf.id; pendingDelete=null; renderList();
+        setTimeout(()=>{ if(pendingFolderDel===sf.id){ pendingFolderDel=null; renderList(); } },6000); },'danger'));
+  }
+  inner.appendChild(b);
+  if(b.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{opacity:0, scale:.6},{opacity:1, scale:1}],{duration:160, easing:'cubic-bezier(.2,1.3,.4,1)'});
+}
+/* les parts s'envolent chacune dans sa direction (comme l'assistant de création), ou arrivent de l'extérieur */
+function fpFly(G, out, wait){
+  if(!G.animate || matchMedia('(prefers-reduced-motion: reduce)').matches){ if(out) G.remove(); return; }
+  const parts=[...G.querySelectorAll('.pie-part')], D=230;
+  parts.forEach((g,i)=>{ const ux=+g.dataset.ux||0, uy=+g.dataset.uy||0, far='translate('+(ux*D)+'px,'+(uy*D)+'px) rotate('+(i%2?40:-40)+'deg)';
+    if(out) g.animate([{transform:'translate(0px,0px) rotate(0deg)', opacity:1},{opacity:1, offset:.6},{transform:far, opacity:0}],{duration:240, delay:i*12, easing:'cubic-bezier(.5,0,.84,0)', fill:'forwards'});
+    else g.animate([{transform:far, opacity:0},{opacity:1, offset:.3},{transform:'translate(0px,0px) rotate(0deg)', opacity:1}],{duration:460, delay:(wait||0)+i*45, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); });
+  if(out) setTimeout(()=>G.remove(), 420);
+}
+function fpGo(p){
+  p=Math.max(0, Math.min(fp.pages-1, p)); const G=document.querySelector('#fold-pie g.fp-g');
+  if(p===fp.page || !fp.args){ if(G && G.style.transform){ const t=G.style.transform; G.style.transform=''; if(G.animate) G.animate([{transform:t},{transform:'none'}],{duration:220, easing:'cubic-bezier(.2,.8,.2,1)'}); } return; }
+  fpActsHide(); fp.anim=p>fp.page? 1 : -1; fp.page=p; fpRender(...fp.args);
+}
+function fpRender(f, subs, canAdd){
+  const w=$('fold-pie'); if(!w) return;
+  if(!subs.length && !canAdd){ fpHide(); return; }
+  fp.args=[f, subs, canAdd];
+  if(fp.fid!==f.id){ fp.fid=f.id; fp.page=0; fp.anim=0; }
+  const pages=Math.max(1, Math.ceil(subs.length/FP_N)); fp.pages=pages;
+  const want=renaming || pendingFolderDel, wi=want? subs.findIndex(s=>s.id===want) : -1;
+  if(wi>=0) fp.page=Math.floor(wi/FP_N);
+  fp.page=Math.min(fp.page, pages-1);
+  const hasLicks=folderLicks(f.id).length>0;
+  w.hidden=false; w.classList.toggle('multi', pages>1); w.classList.toggle('with-licks', hasLicks);
+  const NS='http://www.w3.org/2000/svg';
+  let inner=w.querySelector('.fp-in'), svg=inner && inner.querySelector('svg');
+  if(!svg){ w.innerHTML='';
+    inner=document.createElement('div'); inner.className='fp-in';
+    svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','-112 -112 224 224'); svg.setAttribute('role','list'); svg.setAttribute('aria-label','Dossiers');
+    inner.appendChild(svg); w.appendChild(inner);
+    const dots=document.createElement('div'); dots.className='fp-dots'; w.appendChild(dots); }
+  inner.querySelectorAll('.fp-acts, .fp-name').forEach(x=>x.remove()); fp.actsId=null;
+  const anim=fp.anim; fp.anim=0;
+  // ancienne page : s'envole (changement de page) ou disparaît tout de suite (simple mise à jour de la liste)
+  svg.querySelectorAll('g.fp-g').forEach(old=>{ old.classList.remove('fp-g'); if(anim) fpFly(old, true); else old.remove(); });
+  const G=document.createElementNS(NS,'g'); G.setAttribute('class','fp-g');
+  const R=100, RI=30, GAP=2.2, act=activeIds(), arc=document.documentElement.classList.contains('th-arcade');
+  const items=subs.slice(fp.page*FP_N, fp.page*FP_N+FP_N), N=items.length, pts={};
+  const P=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
+  items.forEach((sf,i)=>{
+    const gi=fp.page*FP_N+i;
+    const a0=(-90-180/N+360*i/N)*Math.PI/180, a1=a0+2*Math.PI/N, am=N===1? -Math.PI/2 : (a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
+    const g=document.createElementNS(NS,'g'); g.setAttribute('class','pie-part'); g.setAttribute('role','listitem');
+    g.dataset.ux=ux; g.dataset.uy=uy; g.dataset.id=sf.id;
+    if(N>1){ g.style.setProperty('--ox',(ux*GAP)+'px'); g.style.setProperty('--oy',(uy*GAP)+'px'); } else { g.style.setProperty('--ox','0px'); g.style.setProperty('--oy','0px'); }
+    const ls=treeLicks(sf.id), on=ls.filter(l=>act.includes(l.id)).length;
+    g.dataset.st=ls.length&&on===ls.length?'on':on?'some':'';
+    const p=document.createElementNS(NS,'path'); p.setAttribute('class','pie-slice'); p.setAttribute('tabindex','0'); p.setAttribute('aria-label','Ouvrir « '+sf.name+' »');
+    p.style.setProperty('--c', kbCol((gi+0.5)/Math.max(1,subs.length)));
+    if(N===1){ p.setAttribute('fill-rule','evenodd');
+      p.setAttribute('d','M0 '+(-R)+' A'+R+' '+R+' 0 1 1 0 '+R+' A'+R+' '+R+' 0 1 1 0 '+(-R)+' Z M0 '+(-RI)+' A'+RI+' '+RI+' 0 1 0 0 '+RI+' A'+RI+' '+RI+' 0 1 0 0 '+(-RI)+' Z'); }
+    else p.setAttribute('d','M'+P(RI,a0)+' L'+P(R,a0)+' A'+R+' '+R+' 0 0 1 '+P(R,a1)+' L'+P(RI,a1)+' A'+RI+' '+RI+' 0 0 0 '+P(RI,a0)+' Z');
+    const tt=document.createElementNS(NS,'title'); tt.textContent=sf.name+' · '+plural(ls.length,'lick'); p.appendChild(tt);
+    g.appendChild(p);
+    // nom du dossier : sur 1 à 3 lignes, plus petit s'il est long
+    const rl=N===1? (R+RI)/2 : (R+RI)/2+3, cx=ux*rl, cy=uy*rl, max=arc? (N<=2? 12 : 8) : (N<=2? 16 : 10), base=arc? (N<=2? 10 : 8.5) : (N<=2? 15 : 12);
+    const lines=fpLines(sf.name, max), longest=Math.max(...lines.map(s=>s.length)), shown=lines.slice(0,3);
+    if(lines.length>3) shown[2]=shown[2].slice(0, Math.max(1,max-1))+'…';
+    const fs=Math.max(7, base*Math.min(1, max/Math.max(1,longest))*(shown.length===3? .92 : 1));
+    shown.forEach((ln,j)=>{ const tx=document.createElementNS(NS,'text'); tx.setAttribute('class','pie-lbl'); tx.setAttribute('text-anchor','middle'); tx.setAttribute('dominant-baseline','central');
+      tx.setAttribute('x',cx.toFixed(1)); tx.setAttribute('y',(cy+(j-(shown.length-1)/2)*fs*1.08).toFixed(1)); tx.style.fontSize=fs.toFixed(1)+'px'; tx.textContent=ln; g.appendChild(tx); });
+    pts[sf.id]={x:cx, y:cy-(shown.length/2)*fs*1.08};
+    // toucher = ouvrir (sauf juste après un glissement / un appui long)
+    const open=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } if(performance.now()-fp.noClick<350) return; fpActsHide(); zoomOpen(p, sf.id); };
+    g.addEventListener('click',open); p.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') open(e); });
+    g.addEventListener('contextmenu',e=>{ e.preventDefault(); if(!sf.virtual) fpActs(sf, pts[sf.id]); });
+    if(!sf.virtual && !sf.cat){
+      g.addEventListener('mouseenter',()=>{ if(!canHover.matches) return; clearTimeout(fp.hT); fp.hT=setTimeout(()=>{ if(fp.actsId!==sf.id && !pendingFolderDel && !renaming) fpActs(sf, pts[sf.id]); },350); });
+      g.addEventListener('touchstart',e=>{ if(e.touches.length!==1) return; const t=e.touches[0]; fp.lp={x:t.clientX, y:t.clientY, on:false};
+        clearTimeout(fp.lpT); fp.lpT=setTimeout(()=>{ if(!fp.lp) return; fp.lp.on=true; fp.noClick=performance.now()+400; fpActs(sf, pts[sf.id]);
+          try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} },450); },{passive:true});
+      g.addEventListener('touchmove',e=>{ if(fp.lp && !fp.lp.on){ const t=e.touches[0]; if(Math.hypot(t.clientX-fp.lp.x, t.clientY-fp.lp.y)>10){ clearTimeout(fp.lpT); fp.lp=null; } } },{passive:true});
+      const lpEnd=e=>{ clearTimeout(fp.lpT); if(fp.lp && fp.lp.on){ if(e.cancelable) e.preventDefault(); fp.noClick=performance.now(); } fp.lp=null; };
+      g.addEventListener('touchend',lpEnd); g.addEventListener('touchcancel',lpEnd);
+    }
+    G.appendChild(g);
+  });
+  // centre : « + » = nouveau dossier
+  if(canAdd){ const mg=document.createElementNS(NS,'g'); mg.setAttribute('class','fp-addg');
+    const c=document.createElementNS(NS,'circle'); c.setAttribute('r',RI-6); c.setAttribute('class','fp-add'); c.setAttribute('tabindex','0');
+    const lbl=f? 'Nouveau sous-dossier' : 'Nouveau dossier'; c.setAttribute('aria-label',lbl);
+    const tt=document.createElementNS(NS,'title'); tt.textContent=lbl; c.appendChild(tt);
+    const pl=document.createElementNS(NS,'path'); pl.setAttribute('class','fp-plus'); pl.setAttribute('d','M0 -9V9M-9 0H9');
+    mg.append(c,pl);
+    const add=async e=>{ e.preventDefault(); e.stopPropagation(); if(performance.now()-fp.noClick<350) return;
+      if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
+      try{ const id=await createFolder(lbl, f.id); renaming=id; renderList(); }catch(err){ writeErr(err); } };
+    c.addEventListener('click',add); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') add(e); });
+    G.appendChild(mg); }
+  svg.appendChild(G);
+  if(anim) fpFly(G, false, 140);
+  // points des pages
+  const dots=w.querySelector('.fp-dots'); dots.innerHTML=''; dots.hidden=pages<2;
+  for(let i=0;i<pages;i++){ const b=document.createElement('button'); b.setAttribute('aria-label','Page '+(i+1)+' des dossiers'); b.setAttribute('aria-current', i===fp.page?'true':'false'); b.onclick=()=>fpGo(i); dots.appendChild(b); }
+  // renommage : champ au centre du camembert ; suppression : confirmation près de la part
+  const rn=renaming && items.find(s=>s.id===renaming);
+  if(rn){ const nb=document.createElement('div'); nb.className='fp-name'; nb.appendChild(nameInput(rn)); inner.appendChild(nb); }
+  const dl=pendingFolderDel && items.find(s=>s.id===pendingFolderDel);
+  if(dl) requestAnimationFrame(()=>{ if(pendingFolderDel===dl.id) fpActs(dl, pts[dl.id]); });
+  // dossier sans licks : le camembert est centré dans la hauteur libre de l'écran
+  // taille : la place libre (largeur de la page, hauteur sous le chemin) ; moitié de la hauteur s'il y a aussi des licks dessous
+  w.style.minHeight='';
+  { const top=w.getBoundingClientRect().top+scrollY, vh=TOUCH? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight) : innerHeight;
+    let avail=vh-top-(pages>1? 40 : 8)-20; if(hasLicks) avail=Math.min(avail*0.5, 280);
+    const s=Math.max(170, Math.min(w.clientWidth||innerWidth, 460, avail)); w.style.setProperty('--fp-s', Math.floor(s)+'px');
+    if(!hasLicks) w.style.minHeight=Math.max(0, Math.floor(vh-top-24))+'px'; }
+}
+(function fpInit(){
+  const w=$('fold-pie'); if(!w) return;
+  // glisser à gauche / droite = page suivante / précédente (le camembert suit le doigt, élastique au bout)
+  let g=null;
+  const k=()=>{ const s=w.querySelector('svg'); return s? (s.getBoundingClientRect().width||224)/224 : 1; };
+  w.addEventListener('touchstart',e=>{ g=null;
+    if(!w.classList.contains('multi') || e.touches.length!==1 || (e.target.closest && e.target.closest('.fp-acts, .fp-name'))) return;
+    const t=e.touches[0]; g={x:t.clientX, y:t.clientY, dx:0, on:false, vx:0, lx:t.clientX, lt:performance.now()}; },{passive:true});
+  w.addEventListener('touchmove',e=>{ if(!g) return; const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y, now=performance.now();
+    if(!g.on){ if(Math.abs(dx)<10) return; if(Math.abs(dy)>Math.abs(dx)){ g=null; return; }
+      g.on=true; g.x=t.clientX; clearTimeout(fp.lpT); fp.lp=null; fpActsHide(); }
+    if(e.cancelable) e.preventDefault();
+    let d=t.clientX-g.x; if((fp.page===0 && d>0) || (fp.page===fp.pages-1 && d<0)) d*=.25;
+    const dt=now-g.lt; if(dt>0) g.vx=g.vx*.5+((t.clientX-g.lx)/dt)*.5; g.lx=t.clientX; g.lt=now; g.dx=d;
+    const G=w.querySelector('g.fp-g'); if(G) G.style.transform='translateX('+(d/k()).toFixed(1)+'px)';
+  },{passive:false});
+  const end=()=>{ const s=g; g=null; if(!s || !s.on) return; fp.noClick=performance.now();
+    const W=w.offsetWidth||innerWidth, fast=Math.abs(s.vx)>0.4 && Math.sign(s.vx)===Math.sign(s.dx) && Math.abs(s.dx)>25;
+    fpGo(Math.abs(s.dx)>W*0.18 || fast? fp.page+(s.dx<0?1:-1) : fp.page); };
+  w.addEventListener('touchend',e=>{ if(e.touches.length===0) end(); },{passive:true});
+  w.addEventListener('touchcancel',end,{passive:true});
+  // souris : quitter le camembert cache les boutons (sauf confirmation de suppression en cours)
+  w.addEventListener('mouseleave',()=>{ clearTimeout(fp.hT); if(!pendingFolderDel) fpActsHide(); });
+  // toucher / cliquer ailleurs : boutons cachés (et suppression annulée)
+  const away=e=>{ if(!fp.actsId) return; if(e.target.closest && e.target.closest('.fp-acts')) return;
+    if(e.type==='pointerdown' && e.pointerType==='touch') return;
+    const wasDel=pendingFolderDel===fp.actsId; fpActsHide(); if(wasDel){ pendingFolderDel=null; renderList(); } };
+  document.addEventListener('touchstart',away,{passive:true, capture:true});
+  document.addEventListener('pointerdown',away,true);
+})();
+function renderFolders(fl, box){
   const act=activeIds();
   fl.forEach((f,fi)=>{
     const ls=treeLicks(f.id), on=ls.filter(l=>act.includes(l.id)).length, ns=f.virtual?0:childFolders(f.id).length;
@@ -4897,11 +5094,11 @@ document.addEventListener('touchstart',e=>{
   const c=e.target.closest && e.target.closest('.card.acts-on');
   document.querySelectorAll('.card.acts-on').forEach(x=>{ if(x!==c) x.classList.remove('acts-on'); });
 },{passive:true, capture:true});
-function renderFolderLicks(box, hasSubs){
+function renderFolderLicks(box, hasSubs, noLabel){
   const act=activeIds();
   const ls=orderBy(folderLicks(state.folder), 'l:'+state.folder);
   if(!ls.length && !hasSubs){ box.insertAdjacentHTML('beforeend','<div class="empty" style="color:var(--muted)">Ce dossier est vide. Écris un lick avec le crayon.</div>'); return; }
-  if(ls.length && hasSubs) cardLabel('Licks', box);
+  if(ls.length && hasSubs && !noLabel) cardLabel('Licks', box);
   ls.forEach(l=>{
     const on=act.includes(l.id);
     const card=document.createElement('div'); card.className='card lcard'+(on?' on':'');
