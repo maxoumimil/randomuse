@@ -654,7 +654,8 @@ html.th-neon .pie-lbl{fill:#fff}
 :root.th-arcade:not(#_):not(#__):not(#___) .pie-lbl{font-family:"Silkscreen",monospace; font-size:8.5px; fill:#16051F; text-transform:uppercase}
 html.pie-fly, html.pie-fly body{overflow:hidden}
 /* v432 : camembert des sous-dossiers */
-#fold-pie{pointer-events:none; overflow-x:clip; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 8px}
+#fold-pie.land .fp-dots{position:absolute; top:calc(4px + var(--fp-s) / 2); left:calc(50% + var(--fp-s) / 2 + 8px); transform:translateY(-50%); flex-direction:column; margin:0}
+#fold-pie{position:relative; pointer-events:none; overflow-x:clip; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 8px}
 #fold-pie[hidden]{display:none}
 /* v437 : le bloc (plus large que le camembert) ne cache plus les boutons ⇅ ✓ : seuls les parts, le + et les points réagissent */
 #fold-pie svg{pointer-events:none}
@@ -1999,7 +2000,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 440</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 441</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4681,6 +4682,7 @@ function renderList(){
     crumb('Mes licks', null); path.slice(0,-1).forEach(p=>crumb(p.name,p.id));
     const here=document.createElement('span'); here.className='crumb here'; here.setAttribute('aria-current','page'); here.textContent=f.name; cr.appendChild(here);
   }
+  crumbClear(f);   // v441 : le chemin est à sa place AVANT de placer le camembert (sinon il le poussait de 34 px)
   $('editor-sec').hidden=f? (!!f.virtual || edClosed) : !writeRoot;
   if($('editor-sec').hidden && mic && mic.owner!=='play') micStop();
   if(f){
@@ -4726,7 +4728,7 @@ function pageList(){
   if(state.folder!==pgFolder){ pg=0; pgFolder=state.folder; }
   pgDrag=null; vp.classList.remove('paged'); box.classList.remove('paged'); box.style.transform=''; box.style.transition=''; vp.style.height='';
   // v435 : dossier avec camembert seul (sans licks) : la page ne bouge pas sous le doigt
-  const off=()=>{ nums.hidden=true; pgN=1; const fpe=document.getElementById('fold-pie'), lock=TOUCH && state.view==='licks' && fpe && !fpe.hidden && !fpe.classList.contains('with-licks');
+  const off=()=>{ nums.hidden=true; pgN=1; const fpe=document.getElementById('fold-pie'), lock=TOUCH && state.view==='licks' && (state.folder==null || (fpe && !fpe.hidden && !fpe.classList.contains('with-licks')));
     document.documentElement.classList.toggle('pg-lock', !!lock); if(lock) scrollTo(0,0); };
   if(sortMode) return off();   // v338 : en rangement, toutes les cartes sur une seule page (la page défile)
   // v233 (demande de l'utilisateur) : dans « Mélodies » / « Accords et intervalles », 12 dossiers par page = 3 rangées de 4
@@ -4740,7 +4742,13 @@ function pageList(){
     const top=vp.getBoundingClientRect().top+scrollY;
     const vh=TOUCH? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh0'))||innerHeight) : innerHeight;
     // bloc de « top » jusqu'à « écran − top » : son milieu = le milieu de l'écran
-    box.style.minHeight=Math.max(0, Math.floor(vh-2*top-20))+'px';   // −20 : pas de petit défilement de page
+    // v441 : même taille et même place que les camemberts des dossiers (pieGeom)
+    { const G=pieGeom(), wrap=box.querySelector('.cat-pie'), sv=wrap && wrap.querySelector('svg');
+      if(sv){ wrap.style.marginTop=''; wrap.style.paddingTop='0'; wrap.style.paddingBottom='0'; sv.style.minWidth='0'; sv.style.width=(G.s*224/216).toFixed(1)+'px';
+        sv.style.position='relative'; sv.style.left='0px';
+        const r=sv.getBoundingClientRect(); wrap.style.marginTop=(G.cy-(r.top+scrollY+r.height/2)).toFixed(1)+'px';
+        sv.style.left=(G.cx-(r.left+r.width/2)).toFixed(1)+'px'; }
+      else box.style.minHeight=Math.max(0, Math.floor(vh-2*top-20))+'px'; }
     return off();   // pas de pages à l'entrée (il n'y a que 2 dossiers)
   }
   if(inCat){
@@ -4948,6 +4956,18 @@ function fpGo(p){
 }
 /* v439 (demande de l'utilisateur) : chaque camembert garde SES dossiers (une part enlevée n'est pas remplacée par celle du camembert suivant).
    Séparations entre camemberts gardées dans l'ordre : config.order['f:'+dossier] = [id, id, '|', id, …]. Nouveau dossier = dernier camembert. */
+/* v441 (demande de l'utilisateur) : TOUS les camemberts (entrée de Mes licks et dossiers) ont la même taille et la même place :
+   le plus grand possible entre le logo + la ligne du chemin (en haut) et les points des pages (en bas, place gardée même sans pages).
+   À l'horizontale : il monte jusque sous le logo (le chemin est à gauche, ⇅ ✓ à droite) et les points passent sur son côté. */
+function pieGeom(){
+  const de=document.documentElement, W=de.clientWidth||innerWidth, vv=(window.visualViewport && visualViewport.height)||innerHeight;
+  const vh=Math.min(TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight, innerHeight, vv);
+  const land=W>vh*1.25, bf=document.querySelector('.brand-fix'), bb=bf? bf.getBoundingClientRect() : null, row=document.querySelector('.crumb-row');
+  const base=(TOUCH && bb && bb.height)? bb.bottom+8 : (row? row.getBoundingClientRect().top : 60);   // début de la ligne du chemin
+  const top=land? base : base+29+8, bottom=land? vh-12 : vh-48;
+  const s=Math.max(160, Math.min(W-20, 580, bottom-top));
+  return {W, vh, land, s, cx:W/2, cy:(top+bottom)/2+scrollY};
+}
 function fpPages(f, subs){
   const o=(config.order && config.order['f:'+f.id])||[], pageOf=new Map(); let p=0;
   o.forEach(x=>{ if(x==='|') p++; else pageOf.set(x,p); });
@@ -5076,12 +5096,15 @@ function fpTail(w, inner, f, subs, items, pages, hasLicks, pts){
     const vh=Math.min(TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight, innerHeight, vv);   // v435 : hauteur VRAIMENT visible (barre du navigateur comprise)
     const pr=w.parentElement.getBoundingClientRect(); w.style.marginLeft=(-pr.left)+'px'; w.style.marginRight=(-(dw-pr.right))+'px';
     let top=w.getBoundingClientRect().top+scrollY;
-    const land=dw>vh*1.25, cr=$('crumbs'), crb=(cr && !cr.hidden)? cr.getBoundingClientRect().bottom+scrollY : 0;
-    if(land && !hasLicks && crb && crb<top-8){ w.style.marginTop=(-(top-crb-4))+'px'; top=crb+4; }
-    const dotsH=pages>1? 58 : 14;   // v435 : points des pages + marge, jamais coupés
-    let avail=vh-top-dotsH-14; if(hasLicks) avail=Math.min(avail*0.5, 300);
-    const s=Math.max(180, Math.min(dw-20, 580, avail)); w.style.setProperty('--fp-s', Math.floor(s)+'px');
-    if(!hasLicks) w.style.minHeight=Math.max(0, Math.floor(vh-top-16))+'px';
+    let s;
+    if(hasLicks){   // dossier avec des licks dessous : camembert plus petit, en haut
+      const dotsH=pages>1? 58 : 14; const avail=Math.min((vh-top-dotsH-14)*0.5, 300);
+      s=Math.max(180, Math.min(dw-20, 580, avail)); w.classList.remove('land'); w.style.justifyContent=''; }
+    else {   // v441 : même taille et même place partout (pieGeom)
+      const G=pieGeom(); s=G.s; w.classList.toggle('land', G.land); w.style.justifyContent='flex-start';
+      const want=G.cy-s/2-4; w.style.marginTop=(want-top).toFixed(1)+'px';
+      w.style.minHeight=Math.max(0, Math.floor(G.vh+scrollY-want))+'px'; }
+    w.style.setProperty('--fp-s', Math.floor(s)+'px');
     // v436 : écart entre deux camemberts = largeur de l'écran (le voisin attend juste hors de l'écran)
     fp.span=216*dw/Math.floor(s);
     document.querySelectorAll('#fold-pie g.fp-g > .fp-page').forEach(pgG=>pgG.setAttribute('transform','translate('+((+pgG.dataset.p)*fp.span).toFixed(1)+' 0)'));
