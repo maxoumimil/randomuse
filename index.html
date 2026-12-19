@@ -1716,8 +1716,10 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
 :root.th-neon:not(#_) .curve-svg.neon path.cbase{stroke-opacity:.55}   /* v350 (demande de l'utilisateur) : courbe pas encore jouée un peu plus claire (v351 : 55 %, avant .48 puis .34) */
 :root.th-neon:not(#_) .curve-svg.neon .nlit-w{stroke-opacity:.85}
 :root.th-neon:not(#_) .curve-svg.neon .nhead{stroke:#FFFFFF; stroke-opacity:.55; stroke-width:1.2}
-:root.th-neon:not(#_) .curve-svg.neon .ngrid{stroke:rgba(255,255,255,.09); stroke-width:1}
-:root.th-neon:not(#_) .curve-svg.neon .nlab{fill:#B5B2D8; font-family:var(--font-body); font-size:12px; font-weight:500}
+.curve-svg .ngrid{stroke:currentColor; stroke-opacity:.12; stroke-width:1}   /* v451 : degrés des accords, tous thèmes */
+.curve-svg .nlab{fill:currentColor; fill-opacity:.62; font-family:var(--font-body); font-size:12px; font-weight:600}
+:root.th-neon:not(#_) .curve-svg.neon .ngrid{stroke:rgba(255,255,255,.09); stroke-opacity:1; stroke-width:1}
+:root.th-neon:not(#_) .curve-svg.neon .nlab{fill:#B5B2D8; fill-opacity:1; font-family:var(--font-body); font-size:12px; font-weight:500}
 /* portée (VexFlow dessine en noir) : lignes et notes claires sur la nuit ; note jouée = cyan lumineux */
 /* v283 : notes et clé un peu moins lumineuses (lecture plus facile face aux lignes) */
 :root.th-neon:not(#_) svg [fill="#121212"], :root.th-neon:not(#_) svg [fill="black"]{fill:#C4C0E4}
@@ -2018,7 +2020,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 450</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 451</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2268,6 +2270,9 @@ function spell(k, midi, semi, deg){
   return {vf:LET[li]+ACC[diff]+'/'+oct, name:LET[li].toUpperCase()+ACCSYM[diff]};
 }
 function chordName(k,c){ return spell(k, 60+shiftFor(k)+c.r, c.r).name+SUF[c.q]; }
+/* v451 (demande) : degré de l'accord dans la tonalité du lick, en chiffres romains (c.r = demi-tons au-dessus de la tonique) : IIm7, V7, Imaj7… */
+const ROM=['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VII','VII'];
+function chordDeg(c){ const r=mod(c.r,12); return (r===6 && (c.q==='dim7'||c.q==='m7b5')? '♯IV' : ROM[r])+SUF[c.q]; }
 /* accord : une note peut porter d'autres hauteurs jouées en même temps (x = [{s,g}], en plus de la note principale s) */
 const xOf=x=>(x&&x.s!==null&&Array.isArray(x.x))? x.x.filter((y,j,a)=>y&&Number.isInteger(y.s)&&y.s!==x.s&&a.findIndex(z=>z&&z.s===y.s)===j) : [];
 /* v264 : liaison de prolongation. Une note avec t:1 est liée à la SUIVANTE si celle-ci a exactement la même hauteur
@@ -3311,7 +3316,7 @@ function drawCurve(box, lick, keyId){
   const k=keyObj(keyId), two=Array.isArray(lick.lh), eR=events(lick,k), eL=two? events({notes:lick.lh},k).map(e=>({...e, hand:'l'})) : [], evs=eR.concat(eL), notes=evs.filter(e=>e.midi!==null);
   if(!notes.length){ box.innerHTML='<div class="score-msg">Ce lick ne contient que des silences.</div>'; return []; }
   // v266 : thème Néon = courbe fine et sombre tant qu'elle n'est pas jouée, partie jouée allumée avec halo (neonFrame)
-  const NEON=document.documentElement.classList.contains('th-neon'), NCH=NEON? (lick.chords||[]) : [];
+  const NEON=document.documentElement.classList.contains('th-neon'), NCH=lick.chords||[];   // v451 : degrés des accords en haut, dans tous les thèmes
   const avail=box.parentElement.clientWidth||520, W=Math.max(avail<500?Math.max(300,avail):520, avail), H=180, L=12, R=12, T=NCH.length?26:9, B=9;
   const CR=15; // demi-largeur maximale de l'arrondi entre deux notes (angles plus doux)
   const allM=notes.flatMap(e=>[e.midi].concat(e.xs.map(y=>y.midi)));   // notes des accords comprises
@@ -3339,13 +3344,13 @@ function drawCurve(box, lick, keyId){
     svg.innerHTML='<defs><linearGradient id="cgrad" gradientUnits="userSpaceOnUse" x1="0" y1="'+T+'" x2="0" y2="'+(H-B)+'">'
       +NEON_STOPS.map(([o,c])=>'<stop offset="'+o+'" stop-color="'+c+'"/>').join('')+'</linearGradient></defs>';
     svg.setAttribute('class','curve-svg neon');
-    // accords du lick : trait vertical très discret + nom en haut (comme les repères de la photo)
-    NCH.forEach(c=>{ const x=X(c.p); if(x<L-2 || x>W-R+2) return;
-      el('line',{x1:x.toFixed(1),x2:x.toFixed(1),y1:21,y2:H-3,'class':'ngrid'});
-      el('text',{x:(x+4).toFixed(1),y:15,'class':'nlab'},chordName(k,c)); });
   } else
   svg.innerHTML='<defs><linearGradient id="cgrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+W+'" y2="0">'
     +'<stop offset="0" stop-color="#1E9A55"/><stop offset=".55" stop-color="#11887E"/><stop offset="1" stop-color="#2F6FD6"/></linearGradient></defs>';
+  // accords du lick : trait vertical très discret + DEGRÉ en chiffres romains en haut (v451, demande : calculé depuis la tonalité du lick)
+  NCH.forEach(c=>{ const x=X(c.p); if(x<L-2 || x>W-R+2) return;
+    el('line',{x1:x.toFixed(1),x2:x.toFixed(1),y1:21,y2:H-3,'class':'ngrid'});
+    const t=el('text',{x:(x+4).toFixed(1),y:15,'class':'nlab'},chordDeg(c)); const tt=document.createElementNS(NS,'title'); tt.textContent=chordName(k,c); t.appendChild(tt); });
   // position de chaque note (pour le point lumineux qui suit la lecture)
   svg._nx=evs.map(e=>e.midi===null? null : {x0:X(e.pos), x1:X(e.pos+e.d)});
   // courbe lissée, interrompue par les silences
