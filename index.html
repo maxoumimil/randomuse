@@ -1020,7 +1020,7 @@ html.choose-open, html.choose-open body{overflow:hidden}
 #fold-pie.imaging .fp-addg{opacity:0; pointer-events:none}
 #fold-pie .fp-img image{opacity:.82}
 #fold-pie .pie-part.has-img .pie-slice{fill-opacity:.1}
-#fold-pie .pie-part.has-img .pie-lbl{paint-order:stroke; stroke:rgba(0,0,0,.7); stroke-width:3px; stroke-linejoin:round}
+#fold-pie .pie-part.has-img .pie-lbl{display:none}   /* v449 (demande de l'utilisateur) : une part avec image n'affiche plus son nom (il revient si l'image est retirée) */
 
 .crumb-row #sort-btn:not([hidden]) ~ #sel-toggle{margin-left:0}
 /* v367 : boutons du dossier (écrire, renommer, poubelle) au milieu de la ligne du chemin */
@@ -2018,7 +2018,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 448</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 449</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
