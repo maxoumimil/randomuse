@@ -654,7 +654,6 @@ html.th-neon .pie-lbl{fill:#fff}
 :root.th-arcade:not(#_):not(#__):not(#___) .pie-lbl{font-family:"Silkscreen",monospace; font-size:8.5px; fill:#16051F; text-transform:uppercase}
 html.pie-fly, html.pie-fly body{overflow:hidden}
 /* v432 : camembert des sous-dossiers */
-#fold-pie.land .fp-dots{position:absolute; top:calc(4px + var(--fp-s) / 2); left:calc(50% + var(--fp-s) / 2 + 8px); transform:translateY(-50%); flex-direction:column; margin:0}
 #fold-pie{position:relative; pointer-events:none; overflow-x:clip; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 8px}
 #fold-pie[hidden]{display:none}
 /* v437 : le bloc (plus large que le camembert) ne cache plus les boutons ⇅ ✓ : seuls les parts, le + et les points réagissent */
@@ -2000,7 +1999,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 441</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 442</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4964,7 +4963,7 @@ function pieGeom(){
   const vh=Math.min(TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight, innerHeight, vv);
   const land=W>vh*1.25, bf=document.querySelector('.brand-fix'), bb=bf? bf.getBoundingClientRect() : null, row=document.querySelector('.crumb-row');
   const base=(TOUCH && bb && bb.height)? bb.bottom+8 : (row? row.getBoundingClientRect().top : 60);   // début de la ligne du chemin
-  const top=land? base : base+29+8, bottom=land? vh-12 : vh-48;
+  const top=land? base : base+29+8, bottom=vh-48;   // v442 (demande de l'utilisateur) : les points restent EN BAS, aussi à l'horizontale (camembert plus petit)
   const s=Math.max(160, Math.min(W-20, 580, bottom-top));
   return {W, vh, land, s, cx:W/2, cy:(top+bottom)/2+scrollY};
 }
