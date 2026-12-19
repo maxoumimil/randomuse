@@ -654,7 +654,7 @@ html.th-neon .pie-lbl{fill:#fff}
 :root.th-arcade:not(#_):not(#__):not(#___) .pie-lbl{font-family:"Silkscreen",monospace; font-size:8.5px; fill:#16051F; text-transform:uppercase}
 html.pie-fly, html.pie-fly body{overflow:hidden}
 /* v432 : camembert des sous-dossiers */
-#fold-pie{display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 8px}
+#fold-pie{overflow-x:clip; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0 8px}
 #fold-pie[hidden]{display:none}
 #fold-pie .fp-in{position:relative; width:var(--fp-s, min(100%, 400px)); max-width:100%}
 #fold-pie svg{width:100%; height:auto; overflow:visible; display:block}
@@ -1980,7 +1980,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 435</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 436</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4927,9 +4927,15 @@ function pieEnter(el, id){
   fp.enterWait=120; openFolder(id);   // l'ancien camembert s'envole dans fpRender
 }
 function fpGo(p){
-  p=Math.max(0, Math.min(fp.pages-1, p)); const G=document.querySelector('#fold-pie g.fp-g');
-  if(p===fp.page || !fp.args){ if(G && G.style.transform){ const t=G.style.transform; G.style.transform=''; if(G.animate) G.animate([{transform:t},{transform:'none'}],{duration:220, easing:'cubic-bezier(.2,.8,.2,1)'}); } return; }
-  fpActsHide(); fp.anim=p>fp.page? 1 : -1; fp.page=p; fpRender(...fp.args);
+  // v436 (demande de l'utilisateur) : entre les pages d'un même dossier, AUCUNE animation des parts : les camemberts restent fixes,
+  // côte à côte, et glissent simplement sur le côté (comme les pages de cartes)
+  p=Math.max(0, Math.min(fp.pages-1, p)); if(p!==fp.page) fpActsHide(); fp.page=p; fpSlide(true);
+}
+function fpSlide(anim){
+  const G=document.querySelector('#fold-pie g.fp-g'); if(!G) return;
+  G.style.transition=anim? 'transform .34s cubic-bezier(.2,.8,.2,1)' : 'none';
+  G.style.transform='translateX('+(-fp.page*(fp.span||300)).toFixed(1)+'px)';
+  document.querySelectorAll('#fold-pie .fp-dots button').forEach((b,i)=>b.setAttribute('aria-current', i===fp.page?'true':'false'));
 }
 function fpRender(f, subs, canAdd){
   const w=$('fold-pie'); if(!w) return;
@@ -4954,17 +4960,19 @@ function fpRender(f, subs, canAdd){
   inner.querySelectorAll('.fp-acts, .fp-name').forEach(x=>x.remove()); fp.actsId=null;
   const anim=fp.anim; fp.anim=0;
   const R=100, RI=30, GAP=2.2, act=activeIds(), arc=document.documentElement.classList.contains('th-arcade');
-  const items=subs.slice(fp.page*FP_N, fp.page*FP_N+FP_N), N=items.length, pts={};
+  const items=subs, pts={};
   // v433 : rien n'a changé (simple synchro en ligne) → on garde le dessin (les animations en cours ne sont pas coupées)
-  const sig=JSON.stringify([f.id, fp.page, canAdd, subs.length, arc, items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on]; })]);
+  const sig=JSON.stringify([f.id, canAdd, subs.length, arc, items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on]; })]);
   const cur=svg.querySelector('g.fp-g');
-  if(!anim && !focusId && cur && cur.dataset.sig===sig && fp.pts){ fpTail(w, inner, f, subs, items, pages, hasLicks, fp.pts); return; }
+  if(!entering && !focusId && cur && cur.dataset.sig===sig && fp.pts){ fpTail(w, inner, f, subs, items, pages, hasLicks, fp.pts); return; }
   // ancienne page : s'envole (changement de page) ou disparaît tout de suite (simple mise à jour de la liste)
-  svg.querySelectorAll('g.fp-g').forEach(old=>{ old.classList.remove('fp-g'); if(anim || entering) fpFly(old, true); else old.remove(); });   // v434 : en changeant de dossier aussi
+  svg.querySelectorAll('g.fp-g').forEach(old=>{ old.classList.remove('fp-g'); if(entering) fpFly(old, true); else old.remove(); });   // v434 : en changeant de dossier aussi
   const G=document.createElementNS(NS,'g'); G.setAttribute('class','fp-g'); G.dataset.sig=sig; fp.pts=pts;
   const P=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
-  items.forEach((sf,i)=>{
-    const gi=fp.page*FP_N+i;
+  // v436 : toutes les pages sont dessinées côte à côte dans une bande (G) qui glisse ; chaque page = un camembert complet
+  const PG=[]; for(let q=0;q<pages;q++){ const pgG=document.createElementNS(NS,'g'); pgG.setAttribute('class','fp-page'); pgG.dataset.p=q; PG.push(pgG); G.appendChild(pgG); }
+  items.forEach((sf,gi)=>{
+    const q=Math.floor(gi/FP_N), i=gi%FP_N, N=Math.min(FP_N, subs.length-q*FP_N);
     const a0=(-90-180/N+360*i/N)*Math.PI/180, a1=a0+2*Math.PI/N, am=N===1? -Math.PI/2 : (a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
     const g=document.createElementNS(NS,'g'); g.setAttribute('class','pie-part'); g.setAttribute('role','listitem');
     g.dataset.ux=ux; g.dataset.uy=uy; g.dataset.id=sf.id;
@@ -4999,10 +5007,10 @@ function fpRender(f, subs, canAdd){
       const lpEnd=e=>{ clearTimeout(fp.lpT); if(fp.lp && fp.lp.on){ if(e.cancelable) e.preventDefault(); fp.noClick=performance.now(); } fp.lp=null; };
       g.addEventListener('touchend',lpEnd); g.addEventListener('touchcancel',lpEnd);
     }
-    G.appendChild(g);
+    PG[q].appendChild(g);
   });
-  // centre : « + » = nouveau dossier
-  if(canAdd){ const mg=document.createElementNS(NS,'g'); mg.setAttribute('class','fp-addg');
+  // centre : « + » = nouveau dossier (au centre de chaque camembert)
+  if(canAdd) PG.forEach(pgG=>{ const mg=document.createElementNS(NS,'g'); mg.setAttribute('class','fp-addg');
     const c=document.createElementNS(NS,'circle'); c.setAttribute('r',RI-6); c.setAttribute('class','fp-add'); c.setAttribute('tabindex','0');
     const lbl=f? 'Nouveau sous-dossier' : 'Nouveau dossier'; c.setAttribute('aria-label',lbl);
     const tt=document.createElementNS(NS,'title'); tt.textContent=lbl; c.appendChild(tt);
@@ -5015,11 +5023,11 @@ function fpRender(f, subs, canAdd){
       nmOpen({ph:'Nouveau dossier', back:'Annuler', done:async txt=>{
         try{ const id=await createFolder(txt||'Nouveau dossier', f.id); fp.focusId=id; renderList(); }catch(err){ writeErr(err); } }}); };
     c.addEventListener('click',add); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') add(e); });
-    G.appendChild(mg); }
+    pgG.appendChild(mg); });
   svg.appendChild(G);
-  if(anim) fpFly(G, false, 140); else if(entering){ fpFly(G, false, fp.enterWait||0); } fp.enterWait=0;
+  if(entering) fpFly(PG[fp.page], false, fp.enterWait||0); fp.enterWait=0;
   // nouveau dossier : sa part arrive de l'extérieur et s'allume
-  if(focusId && !anim){ const np=[...G.querySelectorAll('.pie-part')].find(x=>x.dataset.id===focusId);
+  if(focusId){ const np=[...G.querySelectorAll('.pie-part')].find(x=>x.dataset.id===focusId);
     if(np && np.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const ux=+np.dataset.ux, uy=+np.dataset.uy;
       np.animate([{transform:'translate('+(ux*230)+'px,'+(uy*230)+'px) rotate(-40deg)', opacity:0},{opacity:1, offset:.3},{transform:'translate(0px,0px) rotate(0deg)', opacity:1}],{duration:520, delay:120, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'});
       const sl=np.querySelector('.pie-slice'); if(sl) sl.animate([{fillOpacity:.2},{fillOpacity:.75, offset:.75},{fillOpacity:.2}],{duration:1100, delay:300}); } }
@@ -5047,7 +5055,11 @@ function fpTail(w, inner, f, subs, items, pages, hasLicks, pts){
     const dotsH=pages>1? 58 : 14;   // v435 : points des pages + marge, jamais coupés
     let avail=vh-top-dotsH-14; if(hasLicks) avail=Math.min(avail*0.5, 300);
     const s=Math.max(180, Math.min(dw-20, 580, avail)); w.style.setProperty('--fp-s', Math.floor(s)+'px');
-    if(!hasLicks) w.style.minHeight=Math.max(0, Math.floor(vh-top-16))+'px'; }
+    if(!hasLicks) w.style.minHeight=Math.max(0, Math.floor(vh-top-16))+'px';
+    // v436 : écart entre deux camemberts = largeur de l'écran (le voisin attend juste hors de l'écran)
+    fp.span=216*dw/Math.floor(s);
+    document.querySelectorAll('#fold-pie g.fp-g > .fp-page').forEach(pgG=>pgG.setAttribute('transform','translate('+((+pgG.dataset.p)*fp.span).toFixed(1)+' 0)'));
+    fpSlide(false); }
 }
 (function fpInit(){
   const w=$('fold-pie'); if(!w) return;
@@ -5063,7 +5075,7 @@ function fpTail(w, inner, f, subs, items, pages, hasLicks, pts){
     if(e.cancelable) e.preventDefault();
     let d=t.clientX-g.x; if((fp.page===0 && d>0) || (fp.page===fp.pages-1 && d<0)) d*=.25;
     const dt=now-g.lt; if(dt>0) g.vx=g.vx*.5+((t.clientX-g.lx)/dt)*.5; g.lx=t.clientX; g.lt=now; g.dx=d;
-    const G=w.querySelector('g.fp-g'); if(G) G.style.transform='translateX('+(d/k()).toFixed(1)+'px)';
+    const G=w.querySelector('g.fp-g'); if(G){ G.style.transition='none'; G.style.transform='translateX('+(-fp.page*(fp.span||300)+d/k()).toFixed(1)+'px)'; }
   },{passive:false});
   const end=()=>{ const s=g; g=null; if(!s || !s.on) return; fp.noClick=performance.now();
     const W=w.offsetWidth||innerWidth, fast=Math.abs(s.vx)>0.4 && Math.sign(s.vx)===Math.sign(s.dx) && Math.abs(s.dx)>25;
