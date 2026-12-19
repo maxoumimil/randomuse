@@ -1999,7 +1999,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 438</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 439</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4946,6 +4946,15 @@ function fpGo(p){
   // côte à côte, et glissent simplement sur le côté (comme les pages de cartes)
   p=Math.max(0, Math.min(fp.pages-1, p)); if(p!==fp.page) fpActsHide(); fp.page=p; fpSlide(true);
 }
+/* v439 (demande de l'utilisateur) : chaque camembert garde SES dossiers (une part enlevée n'est pas remplacée par celle du camembert suivant).
+   Séparations entre camemberts gardées dans l'ordre : config.order['f:'+dossier] = [id, id, '|', id, …]. Nouveau dossier = dernier camembert. */
+function fpPages(f, subs){
+  const o=(config.order && config.order['f:'+f.id])||[], pageOf=new Map(); let p=0;
+  o.forEach(x=>{ if(x==='|') p++; else pageOf.set(x,p); });
+  const groups=[]; subs.forEach(s=>{ const q=pageOf.has(s.id)? pageOf.get(s.id) : p; (groups[q]=groups[q]||[]).push(s); });
+  const out=[]; groups.forEach(g=>{ if(!g || !g.length) return; for(let i=0;i<g.length;i+=FP_N) out.push(g.slice(i,i+FP_N)); });
+  return out.length? out : [[]];
+}
 function fpSlide(anim){
   const G=document.querySelector('#fold-pie g.fp-g'); if(!G) return;
   G.style.transition=anim? 'transform .34s cubic-bezier(.2,.8,.2,1)' : 'none';
@@ -4958,10 +4967,11 @@ function fpRender(f, subs, canAdd){
   fp.args=[f, subs, canAdd];
   const entering=fp.fid!==f.id;
   if(entering){ fp.fid=f.id; fp.page=0; fp.anim=0; }
-  const pages=Math.max(1, Math.ceil(subs.length/FP_N)); fp.pages=pages;
+  const PGS=fpPages(f, subs), pages=PGS.length, loc=new Map(); fp.pages=pages;
+  PGS.forEach((pg,q)=>pg.forEach((s,i)=>loc.set(s.id,[q,i])));
   const focusId=fp.focusId; fp.focusId=null;
   const want=renaming || pendingFolderDel || focusId, wi=want? subs.findIndex(s=>s.id===want) : -1;
-  if(wi>=0) fp.page=Math.floor(wi/FP_N);
+  if(wi>=0) fp.page=loc.get(want)[0];
   fp.page=Math.min(fp.page, pages-1);
   const hasLicks=folderLicks(f.id).length>0;
   w.hidden=false; w.classList.toggle('multi', pages>1); w.classList.toggle('with-licks', hasLicks); w.classList.toggle('sorting', !!sortMode);
@@ -4977,7 +4987,7 @@ function fpRender(f, subs, canAdd){
   const R=100, RI=30, GAP=2.2, act=activeIds(), arc=document.documentElement.classList.contains('th-arcade');
   const items=subs, pts={};
   // v433 : rien n'a changé (simple synchro en ligne) → on garde le dessin (les animations en cours ne sont pas coupées)
-  const sig=JSON.stringify([f.id, canAdd, subs.length, arc, items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on]; })]);
+  const sig=JSON.stringify([f.id, canAdd, subs.length, arc, PGS.map(p=>p.length).join(), items.map(s=>{ const ls=treeLicks(s.id), on=ls.filter(l=>act.includes(l.id)).length; return [s.id, s.name, ls.length, on]; })]);
   const cur=svg.querySelector('g.fp-g');
   if(!entering && !focusId && cur && cur.dataset.sig===sig && fp.pts){ fpTail(w, inner, f, subs, items, pages, hasLicks, fp.pts); return; }
   // ancienne page : s'envole (changement de page) ou disparaît tout de suite (simple mise à jour de la liste)
@@ -4987,7 +4997,7 @@ function fpRender(f, subs, canAdd){
   // v436 : toutes les pages sont dessinées côte à côte dans une bande (G) qui glisse ; chaque page = un camembert complet
   const PG=[]; for(let q=0;q<pages;q++){ const pgG=document.createElementNS(NS,'g'); pgG.setAttribute('class','fp-page'); pgG.dataset.p=q; PG.push(pgG); G.appendChild(pgG); }
   items.forEach((sf,gi)=>{
-    const q=Math.floor(gi/FP_N), i=gi%FP_N, N=Math.min(FP_N, subs.length-q*FP_N);
+    const [q,i]=loc.get(sf.id), N=PGS[q].length;
     const a0=(-90-180/N+360*i/N)*Math.PI/180, a1=a0+2*Math.PI/N, am=N===1? -Math.PI/2 : (a0+a1)/2, ux=Math.cos(am), uy=Math.sin(am);
     const g=document.createElementNS(NS,'g'); g.setAttribute('class','pie-part'); g.setAttribute('role','listitem');
     g.dataset.ux=ux; g.dataset.uy=uy; g.dataset.id=sf.id;
@@ -5148,7 +5158,7 @@ function fpSortStart(sf, x, y, pid){
   if(!fp.args || fpD) return;
   const [f, subs]=fp.args, w=$('fold-pie'), rsv=w.querySelector('svg'); if(!rsv) return;
   const sr=rsv.getBoundingClientRect(), big={x:sr.left+sr.width/2, y:sr.top+sr.height/2, s:sr.width};
-  const L=subs.filter(s=>s.id!==sf.id), P=Math.max(1, Math.ceil(subs.length/FP_N));
+  const PGS=fpPages(f, subs).map(p=>p.filter(s=>s.id!==sf.id)), L=subs.filter(s=>s.id!==sf.id), P=PGS.length;
   const col=new Map(subs.map((s,i)=>[s.id, kbCol((i+.5)/Math.max(1,subs.length))]));
   const NS='http://www.w3.org/2000/svg', W=innerWidth, H=innerHeight, still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   // camemberts vus de loin : la grille qui donne les plus grands camemberts
@@ -5160,7 +5170,7 @@ function fpSortStart(sf, x, y, pid){
     OV.push({x:W/2+(c-(n-1)/2)*cw, y:60+H/2-60+(r-(ov.rows-1)/2)*ch, s:ov.s}); }
   const lay=document.createElement('div'); lay.className='fp-sortlay';
   const sv=document.createElementNS(NS,'svg'); sv.setAttribute('viewBox','0 0 '+W+' '+H); lay.appendChild(sv); document.body.appendChild(lay);
-  const pies=[]; for(let j=0;j<P;j++){ const g=document.createElementNS(NS,'g'); g.setAttribute('class','fp-pg'); sv.appendChild(g); pies.push(g); fpStatic(g, L.slice(j*FP_N, j*FP_N+FP_N), null, col); }
+  const pies=[]; for(let j=0;j<P;j++){ const g=document.createElementNS(NS,'g'); g.setAttribute('class','fp-pg'); sv.appendChild(g); pies.push(g); fpStatic(g, PGS[j], null, col); }
   const gh=document.createElementNS(NS,'g'); gh.setAttribute('class','fp-ghost'); sv.appendChild(gh);
   { const a0=-120*Math.PI/180, a1=-60*Math.PI/180, P2=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
     const p=document.createElementNS(NS,'path'); p.setAttribute('class','pie-slice'); p.style.setProperty('--c', col.get(sf.id)); p.style.setProperty('--ox','0px'); p.style.setProperty('--oy','0px');
@@ -5172,7 +5182,7 @@ function fpSortStart(sf, x, y, pid){
   // départ : chaque camembert là où il est vraiment (la page voisine attend hors de l'écran)
   pies.forEach((g,j)=>put(g, big.x+(j-fp.page)*W, big.y, big.s, 1, false));
   w.classList.add('fp-hold'); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
-  fpD={sf, f, subs, L, P, OV, big, pies, gh, lay, put, pid, focus:-1, slot:-1, x, y, gk:big.s/216};
+  fpD={sf, f, subs, L, PGS, P, OV, big, pies, gh, lay, put, pid, focus:-1, slot:-1, x, y, gk:big.s/216};
   void lay.offsetWidth; pies.forEach(g=>g.getBoundingClientRect()); lay.classList.add('on');   // position de départ prise en compte, puis on dézoome tout de suite
   if(P>1) fpSortOverview(); else fpSortFocus(0);
   fpSortMove(x, y);
@@ -5180,7 +5190,7 @@ function fpSortStart(sf, x, y, pid){
   addEventListener('keydown',fpSortKey,true);
 }
 function fpSortOverview(){ const D=fpD; if(!D) return; D.focus=-1; D.slot=-1; D.ovAt={x:D.x, y:D.y};   // un camembert ne grossit qu'après que le doigt a un peu bougé
-  D.pies.forEach((g,j)=>{ fpStatic(g, D.L.slice(j*FP_N, j*FP_N+FP_N), null, new Map(D.subs.map((s,i)=>[s.id, kbCol((i+.5)/Math.max(1,D.subs.length))]))); D.put(g, D.OV[j].x, D.OV[j].y, D.OV[j].s, 1, true); });
+  D.pies.forEach((g,j)=>{ fpStatic(g, D.PGS[j], null, new Map(D.subs.map((s,i)=>[s.id, kbCol((i+.5)/Math.max(1,D.subs.length))]))); D.put(g, D.OV[j].x, D.OV[j].y, D.OV[j].s, 1, true); });
   D.gk=D.OV[0].s/216*1.15; }
 function fpSortFocus(j){ const D=fpD; if(!D) return; D.focus=j; D.slot=-1;
   // il grossit à SA place (gardé dans l'écran), pas au centre : le doigt reste dessus
@@ -5189,13 +5199,13 @@ function fpSortFocus(j){ const D=fpD; if(!D) return; D.focus=j; D.slot=-1;
   D.pies.forEach((g,k)=>{ if(k===j) D.put(g, D.fc.x, D.fc.y, s, 1, true); else D.put(g, D.OV[k].x, D.OV[k].y, D.OV[k].s*0.6, 0, true); });
   D.gk=s/216; }
 function fpSortSlot(){ const D=fpD; if(!D || D.focus<0) return;
-  const j=D.focus, N=Math.min(FP_N, D.subs.length-j*FP_N), dx=D.x-D.fc.x, dy=D.y-D.fc.y;
+  const j=D.focus, N=Math.min(FP_N, D.PGS[j].length+1), dx=D.x-D.fc.x, dy=D.y-D.fc.y;
   let s=D.slot;
   if(Math.hypot(dx,dy)>D.fc.s*0.1 || s<0){ const a=Math.atan2(dy,dx)*180/Math.PI; s=N<=1? 0 : Math.floor((((a+90+180/N)%360)+360)%360/(360/N)); }
-  s=Math.max(0, Math.min(s, N-1, D.L.length-j*FP_N));
+  s=Math.max(0, Math.min(s, N-1, D.PGS[j].length));
   if(s===D.slot) return; D.slot=s;
-  const nl=D.L.slice(); nl.splice(j*FP_N+s, 0, D.sf);
-  fpStatic(D.pies[j], nl.slice(j*FP_N, j*FP_N+FP_N), D.sf.id, new Map(D.subs.map((x,i)=>[x.id, kbCol((i+.5)/Math.max(1,D.subs.length))])));
+  const nl=D.PGS[j].slice(); nl.splice(s, 0, D.sf);   // camembert plein : sa dernière part sortira (vers le suivant)
+  fpStatic(D.pies[j], nl.slice(0, FP_N), D.sf.id, new Map(D.subs.map((x,i)=>[x.id, kbCol((i+.5)/Math.max(1,D.subs.length))])));
   try{ navigator.vibrate && navigator.vibrate(6); }catch(_){}
 }
 function fpSortMove(x, y){ const D=fpD; if(!D) return; D.x=x; D.y=y;
@@ -5216,9 +5226,12 @@ function fpSortEnd(ok){
   removeEventListener('pointermove',fpSortPM); removeEventListener('pointerup',fpSortUp); removeEventListener('pointercancel',fpSortCancel); removeEventListener('keydown',fpSortKey,true);
   fp.noClick=performance.now();
   const w=$('fold-pie');
-  if(ok){ const nl=D.L.slice(); nl.splice(D.focus*FP_N+D.slot, 0, D.sf); const ids=nl.map(s=>s.id), key='f:'+D.f.id;
+  if(ok){ const pgs=D.PGS.map(p=>p.slice()); pgs[D.focus].splice(D.slot, 0, D.sf);
+    for(let q=0;q<pgs.length;q++){ while(pgs[q].length>FP_N){ const x=pgs[q].pop(); if(!pgs[q+1]) pgs[q+1]=[]; pgs[q+1].unshift(x); } }
+    let land=D.focus; for(let q=0;q<D.focus;q++) if(!pgs[q].length) land--;   // camembert vidé : il disparaît
+    const ids=[]; pgs.filter(p=>p.length).forEach((p,q)=>{ if(q) ids.push('|'); p.forEach(s=>ids.push(s.id)); }); const key='f:'+D.f.id;
     const old=config.order && config.order[key]; if(!old || old.join()!==ids.join()){ config.order={...(config.order||{}), [key]:ids}; saveConfig(); }
-    fp.page=D.focus; }
+    fp.page=Math.max(0,land); }
   // les camemberts reviennent à leur place, puis la vraie page réapparaît
   const back=ok? D.focus : fp.page;
   D.gh.style.transition='opacity .15s'; D.gh.style.opacity='0';
