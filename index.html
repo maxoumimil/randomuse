@@ -2148,7 +2148,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 466</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 467</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2418,7 +2418,7 @@ function events(lick,k){ let pos=0; const base=60+shiftFor(k), ns=lick.notes;
 /* v357 (demande de l'utilisateur) : notes légèrement plus petites (VexFlow = 39 par défaut) */
 const NOTE_GLYPH=34;
 /* v358 (demande de l'utilisateur : « les portées font toujours la taille du cadre ») : hors éditeur, la partition est dessinée plus large puis réduite → portée moins haute dans le cadre */
-const SCORE_ZOOM=0.8;
+const SCORE_ZOOM=0.9;   // v467 (demande) : notes et portée un peu plus grandes sur Jouer (était 0.8)
 const VFDUR={0.5:'16',1:'8',1.5:'8',2:'q',3:'q',4:'h',6:'h',8:'w'};   // v330 : 1.5 = croche pointée
 /* ---------- v343 (demande de l'utilisateur) : licks à DEUX PORTÉES (piano, deux mains) ----------
    lick.notes = main droite (clé de sol), lick.lh = main gauche (clé de fa), chacune avec son propre rythme.
@@ -2572,7 +2572,8 @@ function drawScore(box, lick, keyId, pick, opt){
   const CLEF=(!pick && state.clef==='bass')?'bass':'treble';
   if(CLEF==='bass') evs.forEach(e=>{ if(e.midi!==null){ e.midi-=12; e.xs.forEach(y=>{ y.midi-=12; }); } });
   const avail=box.parentElement.clientWidth||580, H=pick? 150 : 180;
-  let W=Math.max(avail<500?400:580, pick? avail : avail/SCORE_ZOOM);
+  // v467 : sur petit écran (Jouer), largeur mini de dessin 360 au lieu de 400 → la portée grossit aussi sur les petits téléphones
+  let W=Math.max(avail<500?(pick?400:360):580, pick? avail : avail/SCORE_ZOOM);
   const FH=pick && opt && opt.fitH;   // v415 : éditeur sur téléphone : la portée remplit la hauteur libre (dessinée moins large → plus grande)
   // v423 : la HAUTEUR décide de la taille (jamais plus haute que le cadre, téléphone en long OU en large) ; largeur dessinée = écran / échelle (min 320)
   const SFH=FH? Math.min(FH*0.97/124, 2)*((opt&&opt.k)||1) : 0;   /* v424 : opt.k = un peu plus petite sans le clavier */ if(FH) W=Math.max(320, avail/SFH);
