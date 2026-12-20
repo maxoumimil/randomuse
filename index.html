@@ -401,6 +401,10 @@ h1 span{color:var(--green)}
 #restart-btn svg{width:15px; height:15px}
 #restart-btn[hidden]{display:none}
 #read-btn{position:relative; z-index:2}
+/* v464 (demande) : l'œil est fusionné dans la cible (case « Libre ») */
+#read-btn{display:none !important}
+#train-btn{position:relative; z-index:2}
+.tr-pop .tr-free .tr-sub{display:block; font-size:11px; font-weight:600; opacity:.7; margin-top:2px}
 @keyframes rs-in{0%{transform:translateX(var(--rs-from)) scale(.2); opacity:0} 25%{opacity:1} 100%{transform:translateX(0) scale(1); opacity:1}}
 .check-msg{position:absolute; top:12px; left:16px; z-index:2; max-width:calc(100% - 100px); font-size:13px; font-weight:600; line-height:1.3;
   padding:3px 11px; border-radius:999px; background:#EEF1EC; color:#2B3A33; font-variant-numeric:tabular-nums}
@@ -2114,7 +2118,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 463</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 464</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6588,6 +6592,7 @@ function micUI(){
   const cb=$('read-btn'), cl=onPlay?'Arrêter le déchiffrage':'Déchiffrage : joue le lick, le micro vérifie tes notes';
   cb.innerHTML=ICON_READ; cb.setAttribute('aria-pressed',onPlay); cb.setAttribute('aria-label',cl); cb.title=cl;
   restartShow(onPlay);
+  try{ trainBtn(); }catch(_){}
   $('oct-0').setAttribute('aria-pressed',micOct===0); $('oct-12').setAttribute('aria-pressed',micOct===12);
   if(!on) $('mic-note').innerHTML='';
 }
@@ -7417,9 +7422,13 @@ function sfx(kind){
 const ICO_TRAIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
 /* v454 (demande) : le bouton d'entraînement est sur la page Jouer (lick affiché) ; il s'allume pendant l'entraînement, un clic l'arrête */
 { const b=$('train-btn'); b.innerHTML=ICO_TRAIN;
-  b.onclick=()=>{ if(train.on){ trainStop(); return; } const l=curLick(); if(l && activeIds().length) trOpen(l.id); }; }   // v457 : la cible ouvre le clavier des modes
-function trainBtn(){ const b=document.getElementById('train-btn'); if(!b) return; b.setAttribute('aria-pressed',train.on);
-  const t=train.on? 'Arrêter l\'entraînement' : 'S\'entraîner sur ce lick (12 tonalités)'; b.title=t; b.setAttribute('aria-label',t); }
+  // v464 : la cible remplace aussi l'œil — allumée pendant un entraînement OU le jeu libre ; un clic arrête, sinon ouvre le clavier des modes
+  b.onclick=()=>{ if(train.on){ trainStop(); return; } if(mic && mic.owner==='play'){ micStop(); return; }
+    const l=curLick(); if(l && activeIds().length) trOpen(l.id); }; }
+function trainBtn(){ const b=document.getElementById('train-btn'); if(!b) return;
+  const free=!train.on && !!mic && mic.owner==='play', on=train.on || free;
+  b.setAttribute('aria-pressed',on);
+  const t=train.on? 'Arrêter l\'entraînement' : free? 'Arrêter l\'exploration' : 'Jouer le lick : exploration ou entraînement (12 tonalités)'; b.title=t; b.setAttribute('aria-label',t); }
 /* v455 (demande de l'utilisateur) : 5 NIVEAUX enchaînés — demi-tons, tons, quartes, quintes, hasard.
    Un niveau terminé SANS FAUTE → niveau suivant tout de suite ; avec des fautes → écran pour le recommencer.
    Niveaux « cycle » (prévisibles) : dès qu'une tonalité est finie, on peut jouer la suivante sans attendre.
@@ -7436,7 +7445,7 @@ function trainKeys(start, lv){
 }
 async function trainStart(id, lv, timed){
   const l=byId(id); if(!l) return;
-  if(!train.on){ train.prevDisp=state.display; train.prevKey=state.key; }
+  if(!train.on){ train.prevDisp=state.display; train.prevKey=state.key; train.hadMic=!!mic && mic.owner==='play'; }
   lv=lv||0;
   const start=l.key||train.prevKey||state.key;
   clearInterval(train.clk);
@@ -7500,6 +7509,9 @@ function trainStop(quiet){
   if(train.prevKey){ state.key=train.prevKey; renderKeys(); }
   if(train.prevDisp) state.display=train.prevDisp;
   if(!quiet && state.view==='play'){ renderPlay(); if(chk.on) chkReset(); }
+  // v464 : l'entraînement avait allumé l'écoute → on l'éteint (sauf si le jeu libre tournait déjà avant)
+  if(!train.hadMic && mic && mic.owner==='play') micStop();
+  trainBtn();
 }
 function trainHud(){
   const h=$('train-hud'); if(!train.on){ h.hidden=true; return; }
@@ -7614,6 +7626,16 @@ function trOpen(id, fresh, recLv){
     // nouveau temps dans le top 3 : le bouton chrono pulse pour le signaler
     if(recLv){ cb.classList.add('rec'); if(still && cb.animate) setTimeout(()=>cb.animate([{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:500, iterations:3}), 700); } }
   let n=0;
+  // v464 (demande) : la case LIBRE remplace l'ancien bouton œil (déchiffrage libre : le lick du moment, sans chrono ni étoile)
+  { const rw=document.createElement('div'); rw.className='nm-row';
+    const b=document.createElement('button'); b.type='button'; b.className='nm-key tr-key tr-free'; b.style.setProperty('--c','#5CF2FF');
+    b.innerHTML='<span class="tr-txt"><span class="tr-nm">Exploration</span><small class="tr-sub">le lick du moment, sans chrono</small></span>';
+    b.setAttribute('aria-label','Exploration : joue le lick du moment, l\'appli vérifie tes notes');
+    b.addEventListener('click',e=>{ e.stopPropagation(); trClose(()=>{ if(!(mic && mic.owner==='play')) micStart('play'); }); });
+    rw.appendChild(b); kb.appendChild(rw);
+    if(still && b.animate) b.animate([{transform:'translate(0,190px) rotate(-12deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],
+      {duration:380, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'});
+    n++; }
   [[0,1],[2,3],[4]].forEach((row,ri)=>{ const rw=document.createElement('div'); rw.className='nm-row';
     row.forEach((lv,ci)=>{
       const L=TRAIN_LV[lv], lock=L.rand && !four, got=st.includes(L.id);
