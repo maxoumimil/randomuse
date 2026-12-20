@@ -431,6 +431,14 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .tr-star{font-size:24px; line-height:1; color:rgba(255,255,255,.35); display:inline-block}
 .tr-pop .tr-key.got .tr-star{color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.8)}
 .tr-pop .tr-key.locked{opacity:.5}
+/* v458 : chrono de l'entraînement (HUD) + meilleur temps sur les touches du choix de mode */
+.train-hud .th-time{font-size:13px; font-weight:700; color:#fff; font-variant-numeric:tabular-nums; min-width:3.6em; text-align:right; white-space:nowrap}
+.tr-pop .tr-txt{display:flex; flex-direction:column; align-items:center; line-height:1.15}
+.tr-pop .tr-best{display:flex; flex-direction:column; align-items:center; font-size:11px; font-weight:600; opacity:.85; font-variant-numeric:tabular-nums; margin-top:3px; line-height:1.25}
+.tr-pop .tr-best:empty{display:none}
+.tr-pop .tr-best span{display:block; white-space:nowrap}
+.tr-pop .tr-best span.new{color:#FFE15A; text-shadow:0 0 8px rgba(255,225,90,.7)}
+.tr-pop .nm-key.tr-key:has(.tr-best:not(:empty)){height:auto; min-height:64px; padding:6px 10px}
 .tr-pop .tr-title{color:#fff; font-weight:700}
 .train-pop.tr-cd b{font-size:96px; color:#fff; text-shadow:0 0 30px rgba(92,242,255,.7)}
 @media (max-width:520px){ .train-hud{gap:7px; left:8px; bottom:8px; max-width:calc(100% - 16px)} .train-hud .th-lbl{display:none} .train-hud .th-dots{gap:2px} .train-hud .th-dots i{width:5px; height:5px} }
@@ -2055,7 +2063,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 457</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 458</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7354,7 +7362,7 @@ function sfx(kind){
 /* ---------- v454 (demande de l'utilisateur) : ENTRAÎNEMENT SUR UN LICK — étape 1 ----------
    Bouton sur la carte du lick → page Jouer en vue courbe, déchiffrage des VRAIES notes (pas relatif) dans les 12 tonalités
    par demi-tons, en partant de la tonalité du lick (ou de celle du cercle). Lick réussi → tonalité suivante ; erreur → on
-   reprend la même tonalité (erreurs comptées). Pas de minuteur. Fin : écran « Terminé ». */
+   reprend la même tonalité (erreurs comptées). Chrono depuis v458. Fin : écran « Terminé ». */
 const ICO_TRAIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
 /* v454 (demande) : le bouton d'entraînement est sur la page Jouer (lick affiché) ; il s'allume pendant l'entraînement, un clic l'arrête */
 { const b=$('train-btn'); b.innerHTML=ICO_TRAIN;
@@ -7380,7 +7388,8 @@ async function trainStart(id, lv){
   if(!train.on){ train.prevDisp=state.display; train.prevKey=state.key; }
   lv=lv||0;
   const start=l.key||train.prevKey||state.key;
-  Object.assign(train,{on:true, id, start, lv, keys:trainKeys(start, lv), i:0, errs:0, wait:false});
+  clearInterval(train.clk);
+  Object.assign(train,{on:true, id, start, lv, keys:trainKeys(start, lv), i:0, errs:0, wait:false, t0:0, tEnd:0});
   state.cur=id; keyFor=id; state.key=train.keys[0]; state.display='curve';
   if(!paused){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
   document.documentElement.classList.add('training');
@@ -7390,7 +7399,28 @@ async function trainStart(id, lv){
   if(!chk.on) await micStart('play'); else chkReset();
   if(!train.on || train.id!==id) return;
   // v457 (demande) : petit décompte 3-2-1 avant que le mode commence (les notes ne comptent pas pendant le décompte)
-  trainCount(()=>trainPop(state.key, TRAIN_LV[lv].name));
+  trainCount(()=>{ trainClock(true); trainPop(state.key, TRAIN_LV[lv].name); });
+}
+/* v458 (demande) : CHRONO du mode d'entraînement — part à la fin du décompte, s'arrête quand la dernière tonalité est réussie.
+   Meilleur temps par lick et par mode, seulement pour un mode réussi sans faute (localStorage 'gl-traintimes', sur l'appareil). */
+function trainMs(){ return train.t0? (train.tEnd||performance.now())-train.t0 : 0; }
+function trFmt(ms){ const d=Math.floor(ms/100), s=Math.floor(d/10); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'.'+(d%10); }
+function trainTick(){ const t=document.querySelector('#train-hud .th-time'); if(t) t.textContent=trFmt(trainMs()); }
+function trainClock(go){ clearInterval(train.clk);
+  if(go){ train.t0=performance.now(); train.tEnd=0; train.clk=setInterval(trainTick,100); }
+  trainTick(); }
+function trainClockStop(){ if(train.t0 && !train.tEnd) train.tEnd=performance.now(); clearInterval(train.clk); trainTick(); }
+const TT_KEY='gl-traintimes';
+/* les 3 meilleurs temps par lick et par mode : {lickId:{modeId:[ms,ms,ms]}} triés */
+function trTop(v){ return (Array.isArray(v)? v : [v]).filter(x=>x>0).sort((a,b)=>a-b).slice(0,3); }
+function trTimes(id){ try{ const o=JSON.parse(localStorage.getItem(TT_KEY)||'{}'), t=(o&&o[id]&&typeof o[id]==='object')? o[id] : {}, r={};
+  for(const k in t) r[k]=trTop(t[k]); return r; }catch(_){ return {}; } }
+function trBestSet(id, lv, ms){
+  let o={}; try{ o=JSON.parse(localStorage.getItem(TT_KEY)||'{}')||{}; }catch(_){}
+  const m=TRAIN_LV[lv].id, t=(o[id]&&typeof o[id]==='object')? o[id] : {}, old=trTop(t[m]||[]);
+  ms=Math.round(ms); const top=trTop(old.concat(ms)), rank=top.indexOf(ms);
+  if(rank>=0){ t[m]=top; o[id]=t; try{ localStorage.setItem(TT_KEY, JSON.stringify(o)); }catch(_){} }
+  return {rank, first:!old.length, best:old[0]};
 }
 function trainCount(after){
   const tok=train.tok=(train.tok||0)+1, sheet=$('score').closest('.sheet'); let n=3;
@@ -7411,7 +7441,7 @@ function trainCount(after){
 }
 function trainStop(quiet){
   if(!train.on) return;
-  train.on=false; train.tok=(train.tok||0)+1; clearTimeout(train.t); trainBtn();
+  train.on=false; train.tok=(train.tok||0)+1; clearTimeout(train.t); clearInterval(train.clk); trainBtn();
   document.documentElement.classList.remove('training');
   $('train-hud').hidden=true; $('train-end').hidden=true;
   { const sh=$('score').closest('.sheet'); if(sh) sh.querySelectorAll('.train-pop').forEach(x=>x.remove()); }
@@ -7424,10 +7454,12 @@ function trainHud(){
   const k=keyObj(state.key);
   h.innerHTML='<span class="th-lv"></span><span class="th-lbl">Joue en</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
     +train.keys.map((_,j)=>'<i class="'+(j<train.i?'done':j===train.i?'cur':'')+'"></i>').join('')+'</span>'
+    +'<span class="th-time" aria-label="Chrono"></span>'
     +'<button type="button" aria-label="Arrêter l\'entraînement" title="Arrêter l\'entraînement">'+ICO_X+'</button>';
   h.querySelector('.th-lv').textContent=TRAIN_LV[train.lv].name;
   h.querySelector('.th-key').textContent=train.wait? '?' : k.label;
   h.querySelector('.th-n').textContent=Math.min(train.i+1,train.keys.length)+'/'+train.keys.length;
+  h.querySelector('.th-time').textContent=trFmt(trainMs());
   h.querySelector('button').onclick=()=>trainStop();
   h.hidden=false;
 }
@@ -7460,11 +7492,14 @@ function trainWin(){
   clearTimeout(train.t);
   const L=TRAIN_LV[train.lv], last=train.i>=train.keys.length-1;
   if(last){
+    trainClockStop();
     if(train.errs){ trainEnd(false); return; }
     // v457 : mode réussi sans faute → étoile gagnée, puis retour au clavier des modes (l'étoile s'y allume)
     const id=train.id, lv=train.lv, had=trStars(id).includes(L.id); trStarAdd(id, lv);
-    chk.done=true; chk.fin=false; chkMsg(L.name+' : sans faute ! ★','win');
-    train.t=setTimeout(()=>{ if(!train.on || train.id!==id) return; trainStop(); trOpen(id, had? null : lv); }, 1300);
+    const ms=trainMs(), b=trBestSet(id, lv, ms);
+    chk.done=true; chk.fin=false;
+    chkMsg(L.name+' : sans faute ! ★ en '+trFmt(ms)+(b.rank===0 && !b.first? ' · nouveau record !' : b.rank>0? ' · '+(b.rank+1)+'e meilleur temps' : (!b.first? ' (record '+trFmt(b.best)+')' : '')),'win');
+    train.t=setTimeout(()=>{ if(!train.on || train.id!==id) return; trainStop(); trOpen(id, had? null : lv, b.rank>=0? {lv, rank:b.rank} : null); }, 1600);
     return;
   }
   if(L.rand){ trainWait('Bravo ! Attends la tonalité…', train.i+1); return; }
@@ -7489,7 +7524,7 @@ function trainEnd(all){
     chkMsg(L.name+' : '+n+' erreur'+(n>1?'s':''),'bad');
     e.innerHTML='<div><h3></h3><p></p><div class="te-btns"><button type="button" class="btn primary" id="te-again">Recommencer</button><button type="button" class="btn" id="te-done">Autre mode</button></div></div>';
     e.querySelector('h3').textContent=L.name+' : terminé';
-    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+'. Réussis toutes les tonalités sans faute pour gagner l\'étoile.';
+    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+' en '+trFmt(trainMs())+'. Réussis toutes les tonalités sans faute pour gagner l\'étoile (et un record de temps).';
     const lv=train.lv, id=train.id; $('te-again').onclick=()=>trainStart(id, lv);
     $('te-done').onclick=()=>{ trainStop(); trOpen(id); };
     e.hidden=false; return;
@@ -7507,8 +7542,9 @@ function trStarAdd(id, lv){ const o=trAll(), s=new Set(Array.isArray(o[id])? o[i
   try{ localStorage.setItem(TR_KEY, JSON.stringify(o)); }catch(_){} }
 const TR_NAMES=['Par ½ ton','Par ton','Par quarte','Par quinte','Au hasard'];
 const trPop={el:null};
-function trOpen(id, fresh){
+function trOpen(id, fresh, recLv){
   const l=byId(id); if(!l || trPop.el) return;
+  const tt=trTimes(id);
   const st=trStars(id), four=TRAIN_LV.slice(0,4).every(L=>st.includes(L.id));
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
   pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>'
@@ -7523,9 +7559,14 @@ function trOpen(id, fresh){
       const L=TRAIN_LV[lv], lock=L.rand && !four, got=st.includes(L.id);
       const b=document.createElement('button'); b.type='button'; b.className='nm-key tr-key'+(lock?' locked':'')+(got?' got':'');
       b.style.setProperty('--c', kbCol(lv/4));
-      b.innerHTML='<span class="tr-nm"></span><span class="tr-star" aria-hidden="true">'+(got?'★':'☆')+'</span>';
+      b.innerHTML='<span class="tr-txt"><span class="tr-nm"></span><small class="tr-best"></small></span><span class="tr-star" aria-hidden="true">'+(got?'★':'☆')+'</span>';
       b.querySelector('.tr-nm').textContent=(lock?'🔒 ':'')+TR_NAMES[lv];
-      b.setAttribute('aria-label', TR_NAMES[lv]+(got?' (étoile gagnée)':'')+(lock?' (verrouillé)':''));
+      const top=tt[L.id]||[], bt=top.length? trFmt(top[0]) : '';
+      if(top.length){ const be=b.querySelector('.tr-best');
+        top.forEach((t,j)=>{ const s=document.createElement('span'); s.textContent=['🥇','🥈','🥉'][j]+' '+trFmt(t); be.appendChild(s);
+          if(recLv && recLv.lv===lv && recLv.rank===j){ s.classList.add('new');
+            if(s.animate) setTimeout(()=>s.animate([{transform:'scale(1)'},{transform:'scale(1.5)', offset:.5},{transform:'scale(1)'}],{duration:700, easing:'ease-out'}), 600); } }); }
+      b.setAttribute('aria-label', TR_NAMES[lv]+(got?' (étoile gagnée)':'')+(bt?' (record '+bt+')':'')+(lock?' (verrouillé)':''));
       b.addEventListener('click',e=>{ e.stopPropagation();
         if(lock){ toast('Gagne d\'abord les 4 étoiles (½ ton, ton, quarte, quinte) pour débloquer le hasard.'); return; }
         trClose(()=>trainStart(id, lv)); });
