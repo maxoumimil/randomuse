@@ -425,6 +425,14 @@ h1 span{color:var(--green)}
 .train-end .te-btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
 html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html.training #disp-btn{visibility:hidden}
 .train-hud .th-lv{font-size:11px; font-weight:700; color:#5CF2FF; white-space:nowrap}
+/* v457 : clavier des modes d'entraînement */
+.tr-pop .nm-kb{width:min(100%,520px)}
+.tr-pop .nm-key.tr-key{max-width:none; height:64px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; padding:0 10px}
+.tr-pop .tr-star{font-size:24px; line-height:1; color:rgba(255,255,255,.35); display:inline-block}
+.tr-pop .tr-key.got .tr-star{color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.8)}
+.tr-pop .tr-key.locked{opacity:.5}
+.tr-pop .tr-title{color:#fff; font-weight:700}
+.train-pop.tr-cd b{font-size:96px; color:#fff; text-shadow:0 0 30px rgba(92,242,255,.7)}
 @media (max-width:520px){ .train-hud{gap:7px; left:8px; bottom:8px; max-width:calc(100% - 16px)} .train-hud .th-lbl{display:none} .train-hud .th-dots{gap:2px} .train-hud .th-dots i{width:5px; height:5px} }
 .train-pop{position:absolute; left:50%; top:50%; z-index:3; pointer-events:none; text-align:center; color:#fff; transform:translate(-50%,-50%)}
 .train-pop b{display:block; font-family:var(--font-display); font-size:72px; line-height:1; color:#FFE15A; text-shadow:0 0 24px rgba(255,225,90,.6)}
@@ -2047,7 +2055,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 456</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 457</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7324,6 +7332,8 @@ function sfx(kind){
       g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
       o.connect(g); g.connect(out); o.start(t); o.stop(t+dur+0.05);
     };
+    // v457 : décompte de l'entraînement (bip court ; plus aigu sur le dernier)
+    if(kind==='tick'||kind==='tick1'){ tone(kind==='tick1'? 1760 : 880, t0, 0.07, arc? 'square' : 'sine', arc? 0.06 : 0.14); return; }
     if(kind==='win'){
       // v363b (demande de l'utilisateur) : sons TRÈS courts (~0,2 s)
       if(arc){ [784,1047,1568].forEach((f,i)=>tone(f, t0+i*0.04, 0.05, 'square', 0.07)); tone(2093, t0+0.12, 0.09, 'square', 0.07); }
@@ -7348,7 +7358,7 @@ function sfx(kind){
 const ICO_TRAIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
 /* v454 (demande) : le bouton d'entraînement est sur la page Jouer (lick affiché) ; il s'allume pendant l'entraînement, un clic l'arrête */
 { const b=$('train-btn'); b.innerHTML=ICO_TRAIN;
-  b.onclick=()=>{ if(train.on){ trainStop(); return; } const l=curLick(); if(l && activeIds().length) trainStart(l.id); }; }
+  b.onclick=()=>{ if(train.on){ trainStop(); return; } const l=curLick(); if(l && activeIds().length) trOpen(l.id); }; }   // v457 : la cible ouvre le clavier des modes
 function trainBtn(){ const b=document.getElementById('train-btn'); if(!b) return; b.setAttribute('aria-pressed',train.on);
   const t=train.on? 'Arrêter l\'entraînement' : 'S\'entraîner sur ce lick (12 tonalités)'; b.title=t; b.setAttribute('aria-label',t); }
 /* v455 (demande de l'utilisateur) : 5 NIVEAUX enchaînés — demi-tons, tons, quartes, quintes, hasard.
@@ -7367,9 +7377,9 @@ function trainKeys(start, lv){
 }
 async function trainStart(id, lv){
   const l=byId(id); if(!l) return;
-  if(!train.on) train.prevDisp=state.display;
+  if(!train.on){ train.prevDisp=state.display; train.prevKey=state.key; }
   lv=lv||0;
-  const start=train.on && train.id===id && train.start? train.start : (l.key||state.key);
+  const start=l.key||train.prevKey||state.key;
   Object.assign(train,{on:true, id, start, lv, keys:trainKeys(start, lv), i:0, errs:0, wait:false});
   state.cur=id; keyFor=id; state.key=train.keys[0]; state.display='curve';
   if(!paused){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
@@ -7378,13 +7388,34 @@ async function trainStart(id, lv){
   if(state.view!=='play') go('play'); else { stop(); renderPlay(); }
   renderKeys(); trainHud(); trainBtn();
   if(!chk.on) await micStart('play'); else chkReset();
-  trainPop(state.key, TRAIN_LV[lv].name);
+  if(!train.on || train.id!==id) return;
+  // v457 (demande) : petit décompte 3-2-1 avant que le mode commence (les notes ne comptent pas pendant le décompte)
+  trainCount(()=>trainPop(state.key, TRAIN_LV[lv].name));
+}
+function trainCount(after){
+  const tok=train.tok=(train.tok||0)+1, sheet=$('score').closest('.sheet'); let n=3;
+  let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
+  chk.done=true; chkMsg('Prépare-toi : '+TRAIN_LV[train.lv].name.toLowerCase()+', en '+keyObj(state.key).label);
+  const step=()=>{
+    if(!train.on || train.tok!==tok) return;
+    if(sheet) sheet.querySelectorAll('.train-pop').forEach(x=>x.remove());
+    if(n===0){ if(chk.on) chkReset(); if(after) after(); return; }
+    if(sheet){ const p=document.createElement('div'); p.className='train-pop tr-cd'; p.setAttribute('aria-hidden','true'); p.innerHTML='<b></b>';
+      p.querySelector('b').textContent=n; sheet.appendChild(p);
+      if(!reduce && p.animate) p.animate([{opacity:0, transform:'translate(-50%,-50%) scale(1.8)'},{opacity:1, transform:'translate(-50%,-50%) scale(1)', offset:.25},
+        {opacity:1, offset:.7},{opacity:0, transform:'translate(-50%,-50%) scale(.6)'}],{duration:700, easing:'ease-out', fill:'forwards'}); }
+    try{ sfx(n===1? 'tick1' : 'tick'); }catch(_){}
+    n--; train.t=setTimeout(step, 700);
+  };
+  step();
 }
 function trainStop(quiet){
   if(!train.on) return;
-  train.on=false; clearTimeout(train.t); trainBtn();
+  train.on=false; train.tok=(train.tok||0)+1; clearTimeout(train.t); trainBtn();
   document.documentElement.classList.remove('training');
   $('train-hud').hidden=true; $('train-end').hidden=true;
+  { const sh=$('score').closest('.sheet'); if(sh) sh.querySelectorAll('.train-pop').forEach(x=>x.remove()); }
+  if(train.prevKey){ state.key=train.prevKey; renderKeys(); }
   if(train.prevDisp) state.display=train.prevDisp;
   if(!quiet && state.view==='play'){ renderPlay(); if(chk.on) chkReset(); }
 }
@@ -7394,7 +7425,7 @@ function trainHud(){
   h.innerHTML='<span class="th-lv"></span><span class="th-lbl">Joue en</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
     +train.keys.map((_,j)=>'<i class="'+(j<train.i?'done':j===train.i?'cur':'')+'"></i>').join('')+'</span>'
     +'<button type="button" aria-label="Arrêter l\'entraînement" title="Arrêter l\'entraînement">'+ICO_X+'</button>';
-  h.querySelector('.th-lv').textContent=(train.lv+1)+'/'+TRAIN_LV.length+' · '+TRAIN_LV[train.lv].name;
+  h.querySelector('.th-lv').textContent=TRAIN_LV[train.lv].name;
   h.querySelector('.th-key').textContent=train.wait? '?' : k.label;
   h.querySelector('.th-n').textContent=Math.min(train.i+1,train.keys.length)+'/'+train.keys.length;
   h.querySelector('button').onclick=()=>trainStop();
@@ -7430,13 +7461,10 @@ function trainWin(){
   const L=TRAIN_LV[train.lv], last=train.i>=train.keys.length-1;
   if(last){
     if(train.errs){ trainEnd(false); return; }
-    if(train.lv>=TRAIN_LV.length-1){ trainEnd(true); return; }
-    // niveau sans faute → niveau suivant
-    const lv=train.lv+1, N=TRAIN_LV[lv];
-    Object.assign(train,{lv, keys:trainKeys(train.start, lv), i:0, errs:0});
-    if(N.rand){ trainWait('Sans faute ! Niveau '+(lv+1)+' : '+N.name.toLowerCase()+'…', 0, N.name); return; }
-    trainGo(0, 'Niveau '+(lv+1)+' · '+N.name);
-    chkMsg('Sans faute ! Niveau '+(lv+1)+' : '+N.name.toLowerCase()+', joue en '+keyObj(state.key).label,'win');
+    // v457 : mode réussi sans faute → étoile gagnée, puis retour au clavier des modes (l'étoile s'y allume)
+    const id=train.id, lv=train.lv, had=trStars(id).includes(L.id); trStarAdd(id, lv);
+    chk.done=true; chk.fin=false; chkMsg(L.name+' : sans faute ! ★','win');
+    train.t=setTimeout(()=>{ if(!train.on || train.id!==id) return; trainStop(); trOpen(id, had? null : lv); }, 1300);
     return;
   }
   if(L.rand){ trainWait('Bravo ! Attends la tonalité…', train.i+1); return; }
@@ -7459,14 +7487,67 @@ function trainEnd(all){
     $('te-again').onclick=()=>trainStart(train.id, 0);
   } else {
     chkMsg(L.name+' : '+n+' erreur'+(n>1?'s':''),'bad');
-    e.innerHTML='<div><h3></h3><p></p><div class="te-btns"><button type="button" class="btn primary" id="te-again">Recommencer le niveau</button><button type="button" class="btn" id="te-done">Arrêter</button></div></div>';
-    e.querySelector('h3').textContent='Niveau '+(train.lv+1)+' terminé';
-    e.querySelector('p').textContent=L.name+' : '+n+' erreur'+(n>1?'s':'')+'. Réussis-le sans faute pour passer au niveau suivant.';
-    const lv=train.lv; $('te-again').onclick=()=>trainStart(train.id, lv);
+    e.innerHTML='<div><h3></h3><p></p><div class="te-btns"><button type="button" class="btn primary" id="te-again">Recommencer</button><button type="button" class="btn" id="te-done">Autre mode</button></div></div>';
+    e.querySelector('h3').textContent=L.name+' : terminé';
+    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+'. Réussis toutes les tonalités sans faute pour gagner l\'étoile.';
+    const lv=train.lv, id=train.id; $('te-again').onclick=()=>trainStart(id, lv);
+    $('te-done').onclick=()=>{ trainStop(); trOpen(id); };
+    e.hidden=false; return;
   }
   $('te-done').onclick=()=>trainStop();
   e.hidden=false;
 }
+/* v457 (demande de l'utilisateur) : la cible ouvre un CLAVIER de choix (fond flou, touches qui volent en place comme le clavier
+   du nom d'un lick) ; chaque touche = un mode (par 1/2 ton, par ton, par quarte, par quinte, + au hasard débloqué par les 4 étoiles).
+   Une ÉTOILE s'allume sur la touche d'un mode quand toutes ses tonalités ont été réussies sans faute (gardée sur l'appareil). */
+const TR_KEY='gl-trainstars';
+function trAll(){ try{ const o=JSON.parse(localStorage.getItem(TR_KEY)||'{}'); return o&&typeof o==='object'? o : {}; }catch(_){ return {}; } }
+function trStars(id){ const a=trAll()[id]; return Array.isArray(a)? a : []; }
+function trStarAdd(id, lv){ const o=trAll(), s=new Set(Array.isArray(o[id])? o[id] : []); s.add(TRAIN_LV[lv].id); o[id]=[...s];
+  try{ localStorage.setItem(TR_KEY, JSON.stringify(o)); }catch(_){} }
+const TR_NAMES=['Par ½ ton','Par ton','Par quarte','Par quinte','Au hasard'];
+const trPop={el:null};
+function trOpen(id, fresh){
+  const l=byId(id); if(!l || trPop.el) return;
+  const st=trStars(id), four=TRAIN_LV.slice(0,4).every(L=>st.includes(L.id));
+  const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
+  pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>'
+    +'<div class="nm-box"><div class="nm-name tr-title"></div><div class="nm-kb" role="group" aria-label="Modes d\'entraînement"></div></div>';
+  pop.querySelector('.tr-title').textContent='Entraînement · '+l.name;
+  pop.querySelector('.nm-back').addEventListener('click',e=>{ e.stopPropagation(); trClose(); });
+  pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box')) trClose(); });
+  const kb=pop.querySelector('.nm-kb'), still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let n=0;
+  [[0,1],[2,3],[4]].forEach((row,ri)=>{ const rw=document.createElement('div'); rw.className='nm-row';
+    row.forEach((lv,ci)=>{
+      const L=TRAIN_LV[lv], lock=L.rand && !four, got=st.includes(L.id);
+      const b=document.createElement('button'); b.type='button'; b.className='nm-key tr-key'+(lock?' locked':'')+(got?' got':'');
+      b.style.setProperty('--c', kbCol(lv/4));
+      b.innerHTML='<span class="tr-nm"></span><span class="tr-star" aria-hidden="true">'+(got?'★':'☆')+'</span>';
+      b.querySelector('.tr-nm').textContent=(lock?'🔒 ':'')+TR_NAMES[lv];
+      b.setAttribute('aria-label', TR_NAMES[lv]+(got?' (étoile gagnée)':'')+(lock?' (verrouillé)':''));
+      b.addEventListener('click',e=>{ e.stopPropagation();
+        if(lock){ toast('Gagne d\'abord les 4 étoiles (½ ton, ton, quarte, quinte) pour débloquer le hasard.'); return; }
+        trClose(()=>trainStart(id, lv)); });
+      rw.appendChild(b);
+      if(still && b.animate){ const dx=(ci-(row.length-1)/2)*80, dy=(ri-1)*70+260;
+        b.animate([{transform:'translate('+dx+'px,'+dy+'px) rotate('+(ci%2?18:-18)+'deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],
+          {duration:380, delay:n*40, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); }
+      // étoile qu'on vient de gagner : elle s'allume en grossissant
+      if(fresh===lv){ const s=b.querySelector('.tr-star'); s.textContent='☆';
+        setTimeout(()=>{ s.textContent='★'; b.classList.add('got');
+          if(s.animate) s.animate([{transform:'scale(0) rotate(-90deg)'},{transform:'scale(1.8) rotate(10deg)', offset:.6},{transform:'scale(1)'}],{duration:600, easing:'cubic-bezier(.2,1.3,.4,1)'});
+          sfx('win'); }, 520); }
+      n++; });
+    kb.appendChild(rw); });
+  document.body.appendChild(pop);
+}
+function trClose(cb){
+  const el=trPop.el; if(!el) return; trPop.el=null;
+  el.classList.add('out'); setTimeout(()=>el.remove(), 240);
+  if(cb) cb();
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && trPop.el) trClose(); });
 function chkFinish(){  if(train.on){ trainWin(); return; }
   chk.done=true; chk.fin=true;
   chkMsg(chk.err? 'Lick fini avec '+chk.err+' erreur'+(chk.err>1?'s':'')+', rejoue-le !' : 'Bravo, sans faute !', chk.err?'bad':'win');
