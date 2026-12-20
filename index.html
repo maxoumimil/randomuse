@@ -783,7 +783,6 @@ html.pie-fly, html.pie-fly body{overflow:hidden}
 /* v437 : le bloc (plus large que le camembert) ne cache plus les boutons ⇅ ✓ : seuls les parts, le + et les points réagissent */
 #fold-pie svg{pointer-events:none}
 #fold-pie .pie-part, #fold-pie .fp-addg, #fold-pie .fp-dots, #fold-pie .fp-acts, #fold-pie .fp-name{pointer-events:auto}
-#fold-pie .fb-field .fp-acts{z-index:20}
 /* v438 : rangement dans le camembert */
 #fold-pie .pie-slice{transition:transform .28s cubic-bezier(.2,.8,.3,1), fill-opacity .18s}
 #fold-pie .pie-lbl{transition:transform .28s cubic-bezier(.2,.8,.3,1)}
@@ -818,29 +817,6 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 .fp-acts{position:absolute; z-index:5; transform:translate(-50%, calc(-100% - 8px)); display:flex; gap:6px; padding:6px; border-radius:14px; background:var(--surface); box-shadow:var(--shadow-2); white-space:nowrap}
 .fp-name{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; width:min(84%, 260px); padding:8px; border-radius:14px; background:var(--surface); box-shadow:var(--shadow-2)}
 .fp-name .name-input{width:100%; box-sizing:border-box}
-/* v471 : bulles des sous-dossiers */
-#fold-pie .fb-field{position:relative; pointer-events:none; max-width:none; flex:none}
-#fold-pie .fb-field.fb-old{position:absolute}
-.fb-b{position:absolute; left:0; top:0; pointer-events:auto; will-change:transform; transform-origin:50% 50%}
-.fb-in{all:unset; box-sizing:border-box; position:relative; width:100%; height:100%; border-radius:50%; display:flex; align-items:center; justify-content:center;
-  text-align:center; padding:13%; cursor:pointer; overflow:hidden; -webkit-tap-highlight-color:transparent;
-  background:radial-gradient(circle at 33% 27%, rgba(255,255,255,.42) 0, rgba(255,255,255,.1) 15%, transparent 29%),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 6%, transparent) 42%, color-mix(in srgb, var(--c) 34%, transparent) 100%);
-  border:2px solid color-mix(in srgb, var(--c) 82%, #fff);
-  box-shadow:0 0 12px color-mix(in srgb, var(--c) 45%, transparent), inset 0 0 16px color-mix(in srgb, var(--c) 35%, transparent);
-  transition:transform .32s cubic-bezier(.2,1.4,.4,1), box-shadow .25s, background-color .25s}
-.fb-b[data-st="some"] .fb-in{background-color:color-mix(in srgb, var(--c) 18%, transparent)}
-.fb-b[data-st="on"] .fb-in{background-color:color-mix(in srgb, var(--c) 40%, transparent)}
-.fb-in:hover, .fb-in:focus-visible{transform:scale(1.07); box-shadow:0 0 24px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 20px color-mix(in srgb, var(--c) 50%, transparent)}
-.fb-in:focus-visible{outline:2px solid #fff; outline-offset:3px}
-.fb-name{position:relative; z-index:1; font-family:var(--font-display); font-weight:800; font-size:var(--fs,14px); line-height:1.08; color:#fff;
-  text-shadow:0 1px 3px rgba(0,0,0,.6); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; pointer-events:none}
-.fb-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; pointer-events:none}
-.fb-b.has-img .fb-in::after{content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
-  background:radial-gradient(circle at 33% 27%, rgba(255,255,255,.35), transparent 30%), linear-gradient(transparent 35%, rgba(0,0,0,.5))}
-.fb-add .fb-in{background:rgba(92,242,255,.06); border:2px dashed rgba(92,242,255,.75); box-shadow:none}
-.fb-add .fb-in svg{width:42%; height:42%; fill:none; stroke:#5CF2FF; stroke-width:2.6; stroke-linecap:round}
-:root.th-arcade:not(#_):not(#__):not(#___) .fb-name{font-family:"Silkscreen",monospace; font-size:calc(var(--fs,14px) * .72); text-transform:uppercase}
 .fcard.cat .card-open{flex-direction:column; gap:10px}
 .fcard.cat .card-name{font-family:var(--font-display); font-size:clamp(17px, 2.6vw, 24px); font-weight:800; line-height:1.15}
 .fcard.cat .cat-ico{display:grid; place-items:center; width:54px; height:54px; border-radius:16px; background:var(--green); color:#fff}
@@ -2174,7 +2150,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 471</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 472</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4896,7 +4872,7 @@ function renderList(){
     // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
     const canAdd=!f.virtual && !folderLicks(f.id).length;
     // v432 : dossiers en camembert ; v438 : aussi en rangement (on range les parts dans le camembert)
-    (fbOn()? fbRender : fpRender)(f, subs, canAdd); renderFolderLicks(box, subs.length>0||canAdd, true);   // v471 : bulles (rangement / images : camembert)
+    fpRender(f, subs, canAdd); renderFolderLicks(box, subs.length>0||canAdd, true);
     updSel(); sortUI(f, subs.length, folderLicks(f.id).length); imgUI(f, subs);
     $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+' dans « '+f.name+' »';
   } else {
@@ -5102,13 +5078,11 @@ function fpLines(s, max){ const out=[]; let cur='';
   if(cur) out.push(cur); return out.length? out : ['']; }
 function fpActsHide(){ clearTimeout(fp.hT); document.querySelectorAll('#fold-pie .fp-acts').forEach(b=>b.remove()); fp.actsId=null; }
 function fpActs(sf, pt){
-  const w=$('fold-pie'), inner=w && w.querySelector('.fp-in:not(.fb-old)'), svg=inner && inner.querySelector('svg'); if(!inner || (!svg && !(pt && pt.fb))) return;
+  const w=$('fold-pie'), inner=w && w.querySelector('.fp-in'), svg=inner && inner.querySelector('svg'); if(!svg) return;
   fpActsHide(); fp.actsId=sf.id;
+  const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/216;
   const b=document.createElement('div'); b.className='fp-acts';
-  // v471 : bulles → pt = position dans le champ des bulles (haut de la bulle)
-  if(pt.fb){ b.style.left=pt.x.toFixed(1)+'px'; b.style.top=pt.y.toFixed(1)+'px'; }
-  else { const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/216;
-    b.style.left=(sr.left-ir.left+(pt.x+108)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+108)*k).toFixed(1)+'px'; }
+  b.style.left=(sr.left-ir.left+(pt.x+108)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+108)*k).toFixed(1)+'px';
   if(pendingFolderDel===sf.id){
     const nl=treeLicks(sf.id).length, nd=descIds(sf.id).length-1, what=[nd?plural(nd,'sous-dossier'):'', nl?plural(nl,'lick'):''].filter(Boolean).join(' et ');
     b.classList.add('confirm');
@@ -5335,173 +5309,6 @@ function fpSlide(anim){
   G.style.transform='translateX('+(-fp.page*(fp.span||300)).toFixed(1)+'px)';
   document.querySelectorAll('#fold-pie .fp-dots button').forEach((b,i)=>b.setAttribute('aria-current', i===fp.page?'true':'false'));
 }
-/* ---------- v471 (demande de l'utilisateur) : BULLES QUI FLOTTENT à la place du camembert des sous-dossiers ----------
-   Taille selon le nombre de licks ; les bulles dérivent doucement et se poussent sans se chevaucher. À chaque image seul
-   « transform » change (fluide). Les bulles gardent leur place d'un rendu à l'autre (synchro, coche, renommage) : rien ne saute.
-   Rangement (⇅) et images des dossiers gardent l'ancien camembert. */
-const fb={field:null, items:new Map(), raf:0, last:0, t:0, fid:undefined, W:0, H:0};
-function fbOn(){ return !sortMode && !(imgMode && imgFolder===state.folder); }
-function fbFs(b){ const lw=Math.max(1, ...String(b.name||'').split(/\s+/).map(s=>s.length)); let fs=Math.max(11, Math.min(22, b.rt*.27));
-  return Math.max(9, Math.min(fs, (b.rt*2*.72)/(lw*.66))); }
-function fbMake(sf, field, add){
-  const el=document.createElement('div'); el.className='fb-b'+(add? ' fb-add' : ''); el.setAttribute('role','listitem');
-  const inn=document.createElement('button'); inn.type='button'; inn.className='fb-in'; el.appendChild(inn); field.appendChild(el);
-  const R=()=>Math.random()*6.283, W=()=>.22+Math.random()*.32;
-  const b={el, inn, x:0, y:0, vx:0, vy:0, r:0, rt:0, sz:0, amp:0, hx:0, hy:0, fx:null, fy:null, add:!!add,
-    w1:W(), w2:W()*1.7, w3:W(), w4:W()*1.6, p1:R(), p2:R(), p3:R(), p4:R()};
-  if(add){ el.style.setProperty('--c','#5CF2FF'); inn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-    inn.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); if(performance.now()-fp.noClick<350) return;
-      if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
-      fpActsHide(); const f=b.f;
-      nmOpen({ph:'Nouveau dossier', back:'Annuler', done:async txt=>{ try{ const id=await createFolder(txt||'Nouveau dossier', f.id); fp.focusId=id; renderList(); }catch(err){ writeErr(err); } }}); });
-    el.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') b.hover=true; });
-    el.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') b.hover=false; });
-    return b; }
-  const acts=()=>!b.sf.virtual && !b.sf.cat;
-  inn.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); if(performance.now()-fp.noClick<350) return; fpActsHide(); pieEnter(inn, b.sf.id); });
-  el.addEventListener('contextmenu',e=>{ e.preventDefault(); if(acts()) fbActs(b); });
-  el.addEventListener('pointerenter',e=>{ if(e.pointerType!=='mouse') return; b.hover=true;
-    if(!canHover.matches || !acts()) return; clearTimeout(fp.hT);
-    fp.hT=setTimeout(()=>{ if(b.hover && fp.actsId!==b.sf.id && !pendingFolderDel && !renaming) fbActs(b); },350); });
-  el.addEventListener('pointerleave',e=>{ if(e.pointerType!=='mouse') return; b.hover=false; clearTimeout(fp.hT); });
-  el.addEventListener('touchstart',e=>{ if(e.touches.length!==1 || !acts()) return; const t=e.touches[0]; fp.lp={x:t.clientX, y:t.clientY, on:false}; b.hover=true;
-    clearTimeout(fp.lpT); fp.lpT=setTimeout(()=>{ if(!fp.lp) return; fp.lp.on=true; fp.noClick=performance.now()+400; fbActs(b);
-      try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} },450); },{passive:true});
-  el.addEventListener('touchmove',e=>{ if(fp.lp && !fp.lp.on){ const t=e.touches[0]; if(Math.hypot(t.clientX-fp.lp.x, t.clientY-fp.lp.y)>10){ clearTimeout(fp.lpT); fp.lp=null; } } },{passive:true});
-  const lpEnd=e=>{ b.hover=false; clearTimeout(fp.lpT); if(fp.lp && fp.lp.on){ if(e.cancelable) e.preventDefault(); fp.noClick=performance.now(); } fp.lp=null; };
-  el.addEventListener('touchend',lpEnd); el.addEventListener('touchcancel',lpEnd);
-  return b;
-}
-function fbActs(b){ fpActs(b.sf, {fb:true, x:b.x, y:b.y-b.r}); }
-function fbPaint(b, sf, col, st, img, n){
-  b.el.style.setProperty('--c', col); b.el.dataset.st=st; b.name=sf.name;
-  b.inn.setAttribute('aria-label','Ouvrir « '+sf.name+' »'); b.inn.title=sf.name+' · '+plural(n,'lick');
-  b.inn.innerHTML='';
-  if(img){ const im=document.createElement('img'); im.className='fb-img'; im.alt=''; im.src=img; const cm=fimgCrop()[sf.id];
-    if(cm && cm.fx!=null){ const op=(cm.fx*100).toFixed(1)+'% '+(cm.fy*100).toFixed(1)+'%'; im.style.objectPosition=op; if(cm.z>1){ im.style.transformOrigin=op; im.style.transform='scale('+cm.z+')'; } }
-    b.inn.appendChild(im); }
-  b.el.classList.toggle('has-img', !!img);
-  const nm=document.createElement('span'); nm.className='fb-name'; nm.textContent=sf.name; b.inn.appendChild(nm);
-  b.sz=0;   // taille du texte recalculée
-}
-function fbPack(list, W, H){
-  const P=list.map(b=>({x:b.x, y:b.y, r:b.rt})), cx=W/2, cy=H/2, pad=8;
-  for(let it=0; it<240; it++){
-    P.forEach(p=>{ p.x+=(cx-p.x)*.025; p.y+=(cy-p.y)*.025; });
-    for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const a=P[i], c=P[j];
-      let dx=c.x-a.x, dy=c.y-a.y, d=Math.hypot(dx,dy); if(d<.01){ dx=Math.cos(i*2.4+j); dy=Math.sin(i*2.4+j); d=1; }
-      const m=a.r+c.r+Math.max(10, (a.r+c.r)*.12); if(d<m){ const k=(m-d)/d*.5; a.x-=dx*k; a.y-=dy*k; c.x+=dx*k; c.y+=dy*k; } }
-    P.forEach(p=>{ p.x=Math.max(p.r+pad, Math.min(W-p.r-pad, p.x)); p.y=Math.max(p.r+pad, Math.min(H-p.r-pad, p.y)); });
-  }
-  P.forEach((p,i)=>{ list[i].hx=p.x; list[i].hy=p.y; });
-}
-function fbRender(f, subs, canAdd){
-  const w=$('fold-pie'); if(!w) return;
-  if(!subs.length && !canAdd){ fpHide(); return; }
-  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const entering=fb.fid!==f.id || !fb.field || !fb.field.isConnected;
-  fp.fid=f.id; fp.pts=null; fp.page=0; fp.pages=1; fp.args=[f, subs, canAdd];
-  const focusId=fp.focusId; fp.focusId=null;
-  const hasLicks=folderLicks(f.id).length>0;
-  w.hidden=false; w.classList.remove('multi','sorting','imaging','land'); w.classList.toggle('with-licks', hasLicks);
-  w.style.minHeight=''; w.style.marginTop=''; w.style.justifyContent=''; w.style.removeProperty('--fp-s');
-  // ancien contenu : camembert retiré ; bulles d'un autre dossier = elles éclatent doucement
-  [...w.children].forEach(c=>{
-    if(c===fb.field && !entering) return;
-    if(c.classList.contains('fb-old')) return;
-    if(c.classList.contains('fb-field') && !RM && c.animate){
-      c.style.left=c.offsetLeft+'px'; c.style.top=c.offsetTop+'px'; c.classList.add('fb-old');
-      [...c.querySelectorAll('.fb-in')].forEach((x,i)=>x.animate([{transform:'scale(1)', opacity:1},{transform:'scale(.15)', opacity:0}],{duration:220, delay:i*18, easing:'cubic-bezier(.5,0,.8,.4)', fill:'forwards'}));
-      setTimeout(()=>c.remove(), 260+c.children.length*18); }
-    else c.remove(); });
-  let field=fb.field;
-  if(entering){ field=document.createElement('div'); field.className='fp-in fb-field'; field.setAttribute('role','list'); field.setAttribute('aria-label','Dossiers');
-    w.appendChild(field); fb.field=field; fb.items=new Map(); fb.fid=f.id; }
-  field.querySelectorAll('.fp-acts, .fp-name').forEach(x=>x.remove()); fp.actsId=null;
-  // place : toute la largeur de l'écran ; hauteur libre (moitié s'il y a des licks dessous)
-  const de=document.documentElement, dw=de.clientWidth||innerWidth, vv=(window.visualViewport && visualViewport.height)||innerHeight;
-  const vh=Math.min(TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight, innerHeight, vv);
-  const pr=w.parentElement.getBoundingClientRect(); w.style.marginLeft=(-pr.left)+'px'; w.style.marginRight=(-(dw-pr.right))+'px';
-  const top=field.getBoundingClientRect().top;
-  const W=Math.min(dw, 900), H=Math.round(hasLicks? Math.max(200, Math.min(320, (vh-top)*.5)) : Math.max(150, vh-top-20));
-  field.style.width=W+'px'; field.style.height=H+'px';
-  const resized=fb.W!==W || fb.H!==H; fb.W=W; fb.H=H;
-  // tailles : surface totale ≈ 40 % du champ, une bulle grossit avec le nombre de licks
-  const act=activeIds(), n=subs.length, cnt=subs.map(s=>treeLicks(s.id).length), mx=Math.max(1, ...cnt);
-  const wts=cnt.map(c=>.62+.38*Math.sqrt(c/mx)), aW=.5, sum=wts.reduce((a,x)=>a+x*x,0)+(canAdd? aW*aW : 0);
-  const rB=Math.sqrt(.40*W*H/(Math.PI*Math.max(.2,sum))), RAD=x=>Math.max(28, Math.min(Math.min(W,H)*.3, rB*x));
-  const seen=new Set(), list=[], born=[];
-  const addB=fb.items.get('+'), spawn=addB && !addB.gone? {x:addB.x, y:addB.y} : {x:W/2, y:H/2};
-  subs.forEach((sf,i)=>{ const key='f:'+sf.id; seen.add(key); let b=fb.items.get(key);
-    const ls=treeLicks(sf.id), on=ls.filter(l=>act.includes(l.id)).length, st=ls.length && on===ls.length? 'on' : on? 'some' : '';
-    const col=kbCol((i+.5)/Math.max(1,n)), img=fimg.urls.get(sf.id)||'', sig=[sf.name, col, st, img, ls.length, JSON.stringify(fimgCrop()[sf.id]||0)].join('|');
-    if(!b || b.gone){ if(b) b.el.remove(); b=fbMake(sf, field, false); fb.items.set(key,b); born.push(b); }
-    b.sf=sf; b.rt=RAD(wts[i]);
-    if(b.sig!==sig){ b.sig=sig; fbPaint(b, sf, col, st, img, ls.length); }
-    list.push(b); });
-  if(canAdd){ seen.add('+'); let b=fb.items.get('+'); if(!b || b.gone){ if(b) b.el.remove(); b=fbMake(null, field, true); fb.items.set('+',b); born.push(b); }
-    b.f=f; b.rt=RAD(aW); b.el.setAttribute('aria-label','Nouveau sous-dossier'); b.inn.setAttribute('aria-label','Nouveau sous-dossier'); b.inn.title='Nouveau sous-dossier'; list.push(b); }
-  // bulles enlevées : elles éclatent
-  fb.items.forEach((b,key)=>{ if(seen.has(key) || b.gone) return; b.gone=true; b.el.style.pointerEvents='none';
-    const done=()=>{ b.el.remove(); if(fb.items.get(key)===b) fb.items.delete(key); };
-    if(b.inn.animate && !RM){ const a=b.inn.animate([{transform:'scale(1)', opacity:1},{transform:'scale(1.25)', opacity:.5, offset:.4},{transform:'scale(.1)', opacity:0}],{duration:320, easing:'ease-in', fill:'forwards'}); a.onfinish=done; setTimeout(done, 600); } else done(); });
-  // places : les nouvelles bulles partent du « + » (ou du centre) ; à l'entrée, d'une spirale
-  born.forEach((b,k)=>{ const i=list.indexOf(b);
-    if(entering){ const a=i*2.39996, rr=Math.sqrt(i+.5)*Math.min(W,H)*.12; b.x=W/2+Math.cos(a)*rr*(W>H? 1.4 : 1); b.y=H/2+Math.sin(a)*rr; }
-    else { b.x=spawn.x+(Math.random()-.5)*20; b.y=spawn.y+(Math.random()-.5)*20; }
-    b.r=b.rt; });
-  if(entering || born.length || resized || list.some(b=>Math.abs(b.rt-(b.pr||0))>.5)){ fbPack(list, W, H); list.forEach(b=>b.pr=b.rt); }
-  if(entering) list.forEach(b=>{ b.x=b.hx; b.y=b.hy; });
-  // apparition : la bulle gonfle (ressort)
-  if(!RM) born.forEach(b=>{ if(!b.inn.animate) return; const i=list.indexOf(b), d=entering? (fp.enterWait||0)+i*45 : 60;
-    b.inn.animate([{transform:'scale(0)', opacity:0},{opacity:1, offset:.3},{transform:'scale(1)', opacity:1}],{duration:560, delay:d, easing:'cubic-bezier(.2,1.5,.35,1)', fill:'backwards'}); });
-  fp.enterWait=0;
-  if(focusId){ const b=fb.items.get('f:'+focusId); if(b && b.inn.animate && !RM) b.inn.animate([{boxShadow:'0 0 0 0 var(--c)'},{boxShadow:'0 0 36px 10px var(--c)', offset:.4},{boxShadow:'0 0 12px 0 transparent'}],{duration:1300, delay:200}); }
-  // renommage : champ au centre ; suppression à confirmer : boutons sur la bulle
-  const rn=renaming && subs.find(s=>s.id===renaming);
-  if(rn){ const nb=document.createElement('div'); nb.className='fp-name'; nb.appendChild(nameInput(rn)); field.appendChild(nb); }
-  const dl=pendingFolderDel && fb.items.get('f:'+pendingFolderDel);
-  if(dl) requestAnimationFrame(()=>{ if(pendingFolderDel===dl.sf.id) fbActs(dl); });
-  fbDraw(0);
-  if(!fb.raf){ fb.last=0; fb.raf=requestAnimationFrame(fbTick); }
-}
-function fbDraw(T){
-  fb.items.forEach(b=>{
-    if(b.sz!==b.rt){ b.sz=b.rt; b.el.style.width=b.el.style.height=(2*b.rt).toFixed(1)+'px'; if(!b.add) b.el.style.setProperty('--fs', fbFs(b).toFixed(1)+'px'); }
-    const s=(b.r/b.rt)*(1+.014*Math.sin(T*b.w1*2.3+b.p2));
-    b.el.style.transform='translate3d('+(b.x-b.rt).toFixed(2)+'px,'+(b.y-b.rt).toFixed(2)+'px,0) scale('+s.toFixed(4)+')'; });
-  const a=fp.actsId && fb.items.get('f:'+fp.actsId), ae=a && fb.field && fb.field.querySelector('.fp-acts');
-  if(ae){ ae.style.left=a.x.toFixed(1)+'px'; ae.style.top=(a.y-a.r).toFixed(1)+'px'; }
-}
-function fbTick(t){
-  fb.raf=0; const F=fb.field; if(!F || !F.isConnected){ fb.last=0; return; }
-  const dt=fb.last? Math.min(.05, (t-fb.last)/1000) : 1/60; fb.last=t; fb.t+=dt;
-  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches, T=fb.t, W=fb.W, H=fb.H;
-  const L=[...fb.items.values()].filter(b=>!b.gone);
-  L.forEach(b=>{
-    // survol / boutons affichés : la bulle s'arrête là où elle est (puis repart en douceur)
-    const still=RM || b.hover || (b.sf && fp.actsId===b.sf.id);
-    if(still && b.fx==null){ b.fx=b.x; b.fy=b.y; }
-    b.amp+=((still? 0 : 1)-b.amp)*Math.min(1, dt*2.5);
-    if(!still && b.amp>.98) b.fx=null;
-    const A=6+b.rt*.16;
-    let tx=b.hx+A*(Math.sin(T*b.w1+b.p1)+.55*Math.sin(T*b.w2+b.p2)), ty=b.hy+A*(Math.cos(T*b.w3+b.p3)+.55*Math.sin(T*b.w4+b.p4));
-    if(b.fx!=null){ tx=b.fx+(tx-b.fx)*b.amp; ty=b.fy+(ty-b.fy)*b.amp; }
-    b.vx+=((tx-b.x)*2.6-b.vx*2.3)*dt; b.vy+=((ty-b.y)*2.6-b.vy*2.3)*dt;
-    b.r+=(b.rt-b.r)*Math.min(1, dt*5); });
-  // les bulles se poussent doucement (jamais l'une sur l'autre)
-  for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const a=L[i], c=L[j];
-    let dx=c.x-a.x, dy=c.y-a.y, d=Math.hypot(dx,dy); if(d<.01){ dx=1; dy=0; d=1; }
-    const m=a.r+c.r+6; if(d<m){ const ux=dx/d, uy=dy/d, o=(m-d)*Math.min(1, dt*9)*.5;
-      a.x-=ux*o; a.y-=uy*o; c.x+=ux*o; c.y+=uy*o;
-      const rv=(c.vx-a.vx)*ux+(c.vy-a.vy)*uy; if(rv<0){ a.vx+=ux*rv*.5; a.vy+=uy*rv*.5; c.vx-=ux*rv*.5; c.vy-=uy*rv*.5; } } }
-  L.forEach(b=>{ b.x+=b.vx*dt; b.y+=b.vy*dt;
-    const p=4; if(b.x<b.r+p){ b.x+=(b.r+p-b.x)*.3; b.vx=Math.abs(b.vx)*.3; } if(b.x>W-b.r-p){ b.x-=(b.x-(W-b.r-p))*.3; b.vx=-Math.abs(b.vx)*.3; }
-    if(b.y<b.r+p){ b.y+=(b.r+p-b.y)*.3; b.vy=Math.abs(b.vy)*.3; } if(b.y>H-b.r-p){ b.y-=(b.y-(H-b.r-p))*.3; b.vy=-Math.abs(b.vy)*.3; } });
-  fbDraw(T);
-  fb.raf=requestAnimationFrame(fbTick);
-}
-addEventListener('resize',()=>{ clearTimeout(fb.rz); fb.rz=setTimeout(()=>{ if(fb.field && fb.field.isConnected && fp.args && fbOn() && state.folder===fp.args[0].id) fbRender(...fp.args); },160); });
 function fpRender(f, subs, canAdd){
   const w=$('fold-pie'); if(!w) return;
   if(!subs.length && !canAdd){ fpHide(); return; }
