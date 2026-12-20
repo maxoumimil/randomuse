@@ -412,6 +412,27 @@ h1 span{color:var(--green)}
 .tr-pop .tr-cue button[aria-pressed="true"]{color:#0A0918}
 .tr-pop .tr-cue-note{font-size:12px; font-weight:600; color:#DCDAF5; opacity:.8; text-align:center; margin-top:-4px}
 .tr-pop .tr-cue-note[hidden]{display:none}
+/* v466 (demande) : le clavier d'entraînement tient entièrement sur le téléphone (portrait ET paysage), tout à la même largeur.
+   --trk = hauteur d'une case, calculée sur la hauteur d'écran ; le bloc défile seulement en dernier recours. */
+.ch-pop.tr-pop .nm-box{top:0; display:flex; flex-direction:column; justify-content:safe center; align-items:center; overflow-y:auto; box-sizing:border-box;
+  padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); gap:0;
+  --trk:clamp(40px, calc((100dvh - 250px) / 4.6), 62px); --trg:clamp(6px, 1.4dvh, 10px)}
+.ch-pop.tr-pop .tr-wrap{width:min(100%,500px); display:flex; flex-direction:column; align-items:stretch; gap:var(--trg)}
+.ch-pop.tr-pop .tr-head{width:100%; grid-template-columns:42px minmax(0,1fr) 42px; gap:var(--trg)}
+.ch-pop.tr-pop .tr-back{position:static; width:42px; height:42px; margin:0}
+.ch-pop.tr-pop .tr-chr{width:42px; height:42px}
+.ch-pop.tr-pop .tr-head .nm-name{display:block; justify-self:stretch; min-height:0; height:42px; line-height:42px; padding:0 14px; box-sizing:border-box;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; font-size:clamp(15px, 2.6dvh, 19px)}
+.ch-pop.tr-pop .tr-cue{width:100%; box-sizing:border-box}
+.ch-pop.tr-pop .tr-cue button{padding:clamp(5px, 1.1dvh, 8px) 6px; font-size:clamp(13px, 2dvh, 14px)}
+.ch-pop.tr-pop .tr-cue-note{margin:0; font-size:12px; line-height:1.2}
+.ch-pop.tr-pop .nm-kb.tr-kb{width:100%; box-sizing:border-box; margin:0; padding:var(--trg); gap:var(--trg)}
+.ch-pop.tr-pop .tr-kb .nm-row{gap:var(--trg)}
+.ch-pop.tr-pop .nm-key.tr-key{height:var(--trk); font-size:clamp(14px, 2.4dvh, 17px); padding:0 8px; border-radius:12px}
+.ch-pop.tr-pop .tr-key .tr-star{font-size:clamp(18px, 3.2dvh, 24px)}
+.ch-pop.tr-pop .tr-half svg{width:clamp(22px, 4dvh, 30px); height:clamp(22px, 4dvh, 30px)}
+/* très peu de hauteur (téléphone en paysage) : la petite phrase sous l'interrupteur et le sous-titre d'Exploration disparaissent */
+@media (max-height:440px){ .ch-pop.tr-pop .tr-cue-note, .tr-pop .tr-free .tr-sub{display:none !important} .tr-pop .nm-box{--trk:clamp(36px, calc((100dvh - 170px) / 4.4), 52px)} }
 .tr-pop .tr-free .tr-sub{display:block; font-size:11px; font-weight:600; opacity:.7; margin-top:2px}
 @keyframes rs-in{0%{transform:translateX(var(--rs-from)) scale(.2); opacity:0} 25%{opacity:1} 100%{transform:translateX(0) scale(1); opacity:1}}
 .check-msg{position:absolute; top:12px; left:16px; z-index:2; max-width:calc(100% - 100px); font-size:13px; font-weight:600; line-height:1.3;
@@ -2127,7 +2148,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 465</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 466</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7632,16 +7653,16 @@ function trOpen(id, fresh, recLv){
   const tt=trTimes(id);
   const st=trStars(id), four=TRAIN_LV.slice(0,4).every(L=>st.includes(L.id));
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
-  pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>'
-    +'<div class="nm-box"><div class="tr-head"><span class="tr-sp" aria-hidden="true"></span><div class="nm-name tr-title"></div>'
+  // v466 : la flèche retour est dans la ligne du titre (← nom ⏱), tout le bloc a la même largeur
+  pop.innerHTML='<div class="nm-box"><div class="tr-wrap"><div class="tr-head"><button class="nm-back tr-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nm-name tr-title"></div>'
     +'<button type="button" class="tr-chr" aria-pressed="false" aria-label="Voir mes chronos" title="Voir mes chronos">'+ICO_CLOCK+'</button></div>'
     +'<div class="tr-cue" role="group" aria-label="Ce qui t\'est annoncé"><button type="button" data-cue="key">Tonalité</button><button type="button" data-cue="chord">1er accord</button></div>'
     +'<div class="tr-cue-note" hidden></div>'
-    +'<div class="nm-kb tr-kb" role="group" aria-label="Modes d\'entraînement"></div></div>';
+    +'<div class="nm-kb tr-kb" role="group" aria-label="Modes d\'entraînement"></div></div></div>';
   // v461 (demande) : plus le mot « Entraînement », juste le nom du lick ; à droite, bouton horloge = tableau des chronos
   pop.querySelector('.tr-title').textContent=l.name;
   pop.querySelector('.nm-back').addEventListener('click',e=>{ e.stopPropagation(); trClose(); });
-  pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box')) trClose(); });
+  pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box') || e.target.classList.contains('tr-wrap')) trClose(); });
   const kb=pop.querySelector('.tr-kb'), still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   // v465 : interrupteur Tonalité / 1er accord
   { const sw=pop.querySelector('.tr-cue'), note=pop.querySelector('.tr-cue-note');
