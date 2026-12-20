@@ -444,11 +444,6 @@ html.training .play-btns>.btn-grp:first-child, html.training .play-btns>#disp-bt
 html.training .play-btns>.btn-grp:last-child{grid-column:1/-1; justify-self:end; justify-content:flex-end}
 @media (max-width:520px){ .train-clock .tc-num{font-size:20px} .train-clock{padding:5px 10px; margin-left:4px} }
 .tr-pop .tr-txt{display:flex; flex-direction:column; align-items:center; line-height:1.15}
-.tr-pop .tr-best{display:flex; flex-direction:column; align-items:center; font-size:11px; font-weight:600; opacity:.85; font-variant-numeric:tabular-nums; margin-top:3px; line-height:1.25}
-.tr-pop .tr-best:empty{display:none}
-.tr-pop .tr-best span{display:block; white-space:nowrap}
-.tr-pop .tr-best span.new{color:#FFE15A; text-shadow:0 0 8px rgba(255,225,90,.7)}
-.tr-pop .nm-key.tr-key:has(.tr-best:not(:empty)){height:auto; min-height:64px; padding:6px 10px}
 /* v459 : case séparée en deux (avec chrono / sans chrono) */
 .tr-pop .nm-key.tr-key{position:relative}
 .tr-pop .nm-key.tr-key.split{background:transparent; border-color:transparent; box-shadow:none}
@@ -2116,7 +2111,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 461</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 462</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7623,8 +7618,7 @@ function trOpen(id, fresh, recLv){
       b.style.setProperty('--c', kbCol(lv/4));
       b.innerHTML='<span class="tr-txt"><span class="tr-nm"></span></span><span class="tr-star" aria-hidden="true">'+(got?'★':'☆')+'</span>';
       b.querySelector('.tr-nm').textContent=(lock?'🔒 ':'')+TR_NAMES[lv];
-      const top=tt[L.id]||[], bt=top.length? trFmt(top[0]) : '';
-      b.setAttribute('aria-label', TR_NAMES[lv]+(got?' (étoile gagnée)':'')+(bt?' (record '+bt+')':'')+(lock?' (verrouillé)':''));
+      b.setAttribute('aria-label', TR_NAMES[lv]+(got?' (étoile gagnée)':'')+(lock?' (verrouillé)':''));
       b.addEventListener('click',e=>{ e.stopPropagation();
         if(lock){ toast('Gagne d\'abord les 4 étoiles (½ ton, ton, quarte, quinte) pour débloquer le hasard.'); return; }
         // v459 (demande) : le texte de la case dézoome, la case se sépare en deux : horloge (chrono) / horloge barrée (sans chrono)
