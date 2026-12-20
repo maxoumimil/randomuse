@@ -2047,7 +2047,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 455</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 456</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6911,7 +6911,7 @@ function chkMsg(txt,cls){
   if(!chk.on){ m.hidden=true; return; }
   const errs=chk.err? ' · '+chk.err+' erreur'+(chk.err>1?'s':'') : '';
   m.hidden=false; m.className='check-msg'+(cls?' '+cls:'');
-  m.textContent=txt || (chk.pos? chk.pos+' / '+chk.exp.length+errs : train.on? 'Joue le lick en '+keyObj(state.key).label : chk.rel? 'À toi : 1re note où tu veux, seuls les écarts comptent' : 'À toi, joue le lick');
+  m.textContent=txt || (chk.pos? chk.pos+' / '+chk.exp.length+errs : train.on? 'Joue le lick en '+keyObj(state.key).label+(chk.exp&&chk.exp[0]? ' · 1re note : '+chkName(chk.exp[0].midi) : '') : chk.rel? 'À toi : 1re note où tu veux, seuls les écarts comptent' : 'À toi, joue le lick');
 }
 /* tolérance du déchiffrage :
    - une note est juste si la hauteur (médiane des 5 dernières mesures, octave ignorée) est à moins de CHK_TOL demi-ton de la note attendue
@@ -6987,7 +6987,7 @@ function chkError(wp, why){
   chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chk.att=new Set(); chkPaint();
   const wiv=chk.rel&&chk.pos>0? t.midi-chk.exp[chk.pos-1].midi : 0, siv=wiv+(mod(wp-(chk.ref||0)-wiv+6,12)-6); // écart chanté, ramené près de l'écart écrit
   const what=why? why : chk.rel? (instr==='piano'?'tu as joué ':'tu as chanté ')+ivName(Math.round(siv))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
-    : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name;
+    : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name+(train.on? ' au lieu de '+chkName(t.midi) : '');   // v456 : en entraînement, la note attendue est donnée
   const msg='Raté : '+what+' · on reprend au début';
   chkMsg(msg,'bad'); shakeSheet(); sfx('fail');
   // v323 : on garde le son des dernières secondes (micro seulement) pour pouvoir l'envoyer depuis Réglages
