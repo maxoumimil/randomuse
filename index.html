@@ -495,6 +495,9 @@ html.training .play-btns>.btn-grp:last-child{grid-column:1/-1; justify-self:end;
 html.training #pie{pointer-events:none}/* pouce levé du lick sans faute : logo rond vert, pouce jaune (animé par showThumb) */
 .thumb{position:absolute; left:50%; top:50%; width:110px; height:110px; margin:-55px 0 0 -55px; z-index:3; pointer-events:none; transform-origin:50% 50%}
 .thumb[hidden]{display:none}
+/* v463 (demande) : à l'entraînement le pouce se met à GAUCHE pour ne pas recouvrir la tonalité suivante annoncée au centre */
+html.training .thumb{left:20%; width:92px; height:92px; margin:-46px 0 0 -46px}
+@media (max-width:520px){ html.training .thumb{left:17%; width:72px; height:72px; margin:-36px 0 0 -36px} }
 .thumb svg{width:100%; height:100%; display:block; filter:drop-shadow(0 8px 14px rgba(16,24,22,.22))}
 /* v360 (demande de l'utilisateur) : couleurs du pouce selon le thème */
 .thumb .tb-sq{display:none}
@@ -2111,7 +2114,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 462</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 463</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
