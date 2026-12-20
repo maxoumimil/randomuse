@@ -432,13 +432,31 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .tr-key.got .tr-star{color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.8)}
 .tr-pop .tr-key.locked{opacity:.5}
 /* v458 : chrono de l'entraînement (HUD) + meilleur temps sur les touches du choix de mode */
-.train-hud .th-time{font-size:13px; font-weight:700; color:#fff; font-variant-numeric:tabular-nums; min-width:3.6em; text-align:right; white-space:nowrap}
+/* v460 : chrono en bas à droite, à côté du métronome — chiffres néon (cyan → rose → violet, halo) */
+/* v460 (demande) : même cyan que les icônes de la barre (métronome, clé…) = #5CF2FF, contour néon */
+.train-clock{display:flex; align-items:center; padding:6px 14px; margin-left:6px; min-width:0; border-radius:999px; border:2px solid #5CF2FF;
+  background:rgba(16,12,36,.92); box-shadow:0 0 10px rgba(92,242,255,.55), 0 0 22px rgba(92,242,255,.25), inset 0 0 10px rgba(92,242,255,.2)}
+.train-clock[hidden]{display:none}
+.train-clock .tc-num{font-family:var(--font-display); font-size:26px; line-height:1; font-weight:700; letter-spacing:.02em; font-variant-numeric:tabular-nums; white-space:nowrap;
+  min-width:4.3em; text-align:left; color:#5CF2FF; text-shadow:0 0 6px rgba(92,242,255,.8), 0 0 14px rgba(92,242,255,.4)}
+html.training #clef-wrap, html.training #pie-btn{display:none}
+html.training .play-btns>.btn-grp:first-child, html.training .play-btns>#disp-btn{display:none}
+html.training .play-btns>.btn-grp:last-child{grid-column:1/-1; justify-self:end; justify-content:flex-end}
+@media (max-width:520px){ .train-clock .tc-num{font-size:20px} .train-clock{padding:5px 10px; margin-left:4px} }
 .tr-pop .tr-txt{display:flex; flex-direction:column; align-items:center; line-height:1.15}
 .tr-pop .tr-best{display:flex; flex-direction:column; align-items:center; font-size:11px; font-weight:600; opacity:.85; font-variant-numeric:tabular-nums; margin-top:3px; line-height:1.25}
 .tr-pop .tr-best:empty{display:none}
 .tr-pop .tr-best span{display:block; white-space:nowrap}
 .tr-pop .tr-best span.new{color:#FFE15A; text-shadow:0 0 8px rgba(255,225,90,.7)}
 .tr-pop .nm-key.tr-key:has(.tr-best:not(:empty)){height:auto; min-height:64px; padding:6px 10px}
+/* v459 : case séparée en deux (avec chrono / sans chrono) */
+.tr-pop .nm-key.tr-key{position:relative}
+.tr-pop .nm-key.tr-key.split{background:transparent; border-color:transparent; box-shadow:none}
+.tr-pop .tr-key.split > :not(.tr-split){visibility:hidden}
+.tr-pop .tr-split{position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.tr-pop .tr-half{display:grid; place-items:center; border-radius:inherit; border-radius:14px; border:1.5px solid var(--c); background:color-mix(in srgb, var(--c) 28%, rgba(20,16,44,.9)); color:#fff; cursor:pointer; outline:none}
+.tr-pop .tr-half:hover, .tr-pop .tr-half:focus-visible{background:color-mix(in srgb, var(--c) 48%, rgba(20,16,44,.9)); box-shadow:0 0 14px color-mix(in srgb, var(--c) 60%, transparent)}
+.tr-pop .tr-half svg{width:30px; height:30px}
 .tr-pop .tr-title{color:#fff; font-weight:700}
 .train-pop.tr-cd b{font-size:96px; color:#fff; text-shadow:0 0 30px rgba(92,242,255,.7)}
 @media (max-width:520px){ .train-hud{gap:7px; left:8px; bottom:8px; max-width:calc(100% - 16px)} .train-hud .th-lbl{display:none} .train-hud .th-dots{gap:2px} .train-hud .th-dots i{width:5px; height:5px} }
@@ -1979,6 +1997,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         <button class="metro-run" id="metro-run"></button>
       </div>
       </div>
+      <div class="train-clock" id="train-clock" role="timer" aria-label="Chrono" hidden><span class="tc-num">0:00.00</span></div>
       </div>
     </div>
     </div>
@@ -2063,7 +2082,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 458</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 460</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7383,13 +7402,13 @@ function trainKeys(start, lv){
   if(L.step===2) return [0,2,4,6,8,10,1,3,5,7,9,11].map(j=>id(p0+j));
   return Array.from({length:12},(_,j)=>id(p0+j*L.step));
 }
-async function trainStart(id, lv){
+async function trainStart(id, lv, timed){
   const l=byId(id); if(!l) return;
   if(!train.on){ train.prevDisp=state.display; train.prevKey=state.key; }
   lv=lv||0;
   const start=l.key||train.prevKey||state.key;
   clearInterval(train.clk);
-  Object.assign(train,{on:true, id, start, lv, keys:trainKeys(start, lv), i:0, errs:0, wait:false, t0:0, tEnd:0});
+  Object.assign(train,{on:true, id, start, lv, keys:trainKeys(start, lv), i:0, errs:0, wait:false, t0:0, tEnd:0, timed:timed!==false});
   state.cur=id; keyFor=id; state.key=train.keys[0]; state.display='curve';
   if(!paused){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
   document.documentElement.classList.add('training');
@@ -7399,15 +7418,16 @@ async function trainStart(id, lv){
   if(!chk.on) await micStart('play'); else chkReset();
   if(!train.on || train.id!==id) return;
   // v457 (demande) : petit décompte 3-2-1 avant que le mode commence (les notes ne comptent pas pendant le décompte)
-  trainCount(()=>{ trainClock(true); trainPop(state.key, TRAIN_LV[lv].name); });
+  trainCount(()=>{ if(train.timed) trainClock(true); trainPop(state.key, TRAIN_LV[lv].name); });
 }
 /* v458 (demande) : CHRONO du mode d'entraînement — part à la fin du décompte, s'arrête quand la dernière tonalité est réussie.
    Meilleur temps par lick et par mode, seulement pour un mode réussi sans faute (localStorage 'gl-traintimes', sur l'appareil). */
 function trainMs(){ return train.t0? (train.tEnd||performance.now())-train.t0 : 0; }
-function trFmt(ms){ const d=Math.floor(ms/100), s=Math.floor(d/10); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'.'+(d%10); }
-function trainTick(){ const t=document.querySelector('#train-hud .th-time'); if(t) t.textContent=trFmt(trainMs()); }
+/* v460 : au centième (m:ss.cc) ; le chrono est dans la barre du bas, à droite du métronome (#train-clock) */
+function trFmt(ms){ const c=Math.floor(ms/10), s=Math.floor(c/100); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'.'+String(c%100).padStart(2,'0'); }
+function trainTick(){ const t=document.querySelector('#train-clock .tc-num'); if(t) t.textContent=trFmt(trainMs()); }
 function trainClock(go){ clearInterval(train.clk);
-  if(go){ train.t0=performance.now(); train.tEnd=0; train.clk=setInterval(trainTick,100); }
+  if(go){ train.t0=performance.now(); train.tEnd=0; train.clk=setInterval(trainTick,31); }
   trainTick(); }
 function trainClockStop(){ if(train.t0 && !train.tEnd) train.tEnd=performance.now(); clearInterval(train.clk); trainTick(); }
 const TT_KEY='gl-traintimes';
@@ -7443,7 +7463,7 @@ function trainStop(quiet){
   if(!train.on) return;
   train.on=false; train.tok=(train.tok||0)+1; clearTimeout(train.t); clearInterval(train.clk); trainBtn();
   document.documentElement.classList.remove('training');
-  $('train-hud').hidden=true; $('train-end').hidden=true;
+  $('train-hud').hidden=true; $('train-end').hidden=true; $('train-clock').hidden=true;
   { const sh=$('score').closest('.sheet'); if(sh) sh.querySelectorAll('.train-pop').forEach(x=>x.remove()); }
   if(train.prevKey){ state.key=train.prevKey; renderKeys(); }
   if(train.prevDisp) state.display=train.prevDisp;
@@ -7454,12 +7474,11 @@ function trainHud(){
   const k=keyObj(state.key);
   h.innerHTML='<span class="th-lv"></span><span class="th-lbl">Joue en</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
     +train.keys.map((_,j)=>'<i class="'+(j<train.i?'done':j===train.i?'cur':'')+'"></i>').join('')+'</span>'
-    +'<span class="th-time" aria-label="Chrono"></span>'
     +'<button type="button" aria-label="Arrêter l\'entraînement" title="Arrêter l\'entraînement">'+ICO_X+'</button>';
   h.querySelector('.th-lv').textContent=TRAIN_LV[train.lv].name;
   h.querySelector('.th-key').textContent=train.wait? '?' : k.label;
   h.querySelector('.th-n').textContent=Math.min(train.i+1,train.keys.length)+'/'+train.keys.length;
-  h.querySelector('.th-time').textContent=trFmt(trainMs());
+  { const c=document.getElementById('train-clock'); if(c){ c.hidden=!train.timed; trainTick(); } }
   h.querySelector('button').onclick=()=>trainStop();
   h.hidden=false;
 }
@@ -7496,8 +7515,9 @@ function trainWin(){
     if(train.errs){ trainEnd(false); return; }
     // v457 : mode réussi sans faute → étoile gagnée, puis retour au clavier des modes (l'étoile s'y allume)
     const id=train.id, lv=train.lv, had=trStars(id).includes(L.id); trStarAdd(id, lv);
-    const ms=trainMs(), b=trBestSet(id, lv, ms);
+    const ms=trainMs(), b=train.timed? trBestSet(id, lv, ms) : {rank:-1, first:true};
     chk.done=true; chk.fin=false;
+    if(!train.timed) chkMsg(L.name+' : sans faute ! ★','win'); else
     chkMsg(L.name+' : sans faute ! ★ en '+trFmt(ms)+(b.rank===0 && !b.first? ' · nouveau record !' : b.rank>0? ' · '+(b.rank+1)+'e meilleur temps' : (!b.first? ' (record '+trFmt(b.best)+')' : '')),'win');
     train.t=setTimeout(()=>{ if(!train.on || train.id!==id) return; trainStop(); trOpen(id, had? null : lv, b.rank>=0? {lv, rank:b.rank} : null); }, 1600);
     return;
@@ -7519,13 +7539,13 @@ function trainEnd(all){
   if(all){
     chkMsg('Tous les niveaux sans faute !','win');
     e.innerHTML='<div><h3>Bravo !</h3><p>Les 5 niveaux sans faute.</p><div class="te-btns"><button type="button" class="btn" id="te-again">Recommencer</button><button type="button" class="btn primary" id="te-done">Terminer</button></div></div>';
-    $('te-again').onclick=()=>trainStart(train.id, 0);
+    $('te-again').onclick=()=>trainStart(train.id, 0, train.timed);
   } else {
     chkMsg(L.name+' : '+n+' erreur'+(n>1?'s':''),'bad');
     e.innerHTML='<div><h3></h3><p></p><div class="te-btns"><button type="button" class="btn primary" id="te-again">Recommencer</button><button type="button" class="btn" id="te-done">Autre mode</button></div></div>';
     e.querySelector('h3').textContent=L.name+' : terminé';
-    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+' en '+trFmt(trainMs())+'. Réussis toutes les tonalités sans faute pour gagner l\'étoile (et un record de temps).';
-    const lv=train.lv, id=train.id; $('te-again').onclick=()=>trainStart(id, lv);
+    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+(train.timed? ' en '+trFmt(trainMs()) : '')+'. Réussis toutes les tonalités sans faute pour gagner l\'étoile (et un record de temps).';
+    const lv=train.lv, id=train.id, tm=train.timed; $('te-again').onclick=()=>trainStart(id, lv, tm);
     $('te-done').onclick=()=>{ trainStop(); trOpen(id); };
     e.hidden=false; return;
   }
@@ -7569,7 +7589,12 @@ function trOpen(id, fresh, recLv){
       b.setAttribute('aria-label', TR_NAMES[lv]+(got?' (étoile gagnée)':'')+(bt?' (record '+bt+')':'')+(lock?' (verrouillé)':''));
       b.addEventListener('click',e=>{ e.stopPropagation();
         if(lock){ toast('Gagne d\'abord les 4 étoiles (½ ton, ton, quarte, quinte) pour débloquer le hasard.'); return; }
-        trClose(()=>trainStart(id, lv)); });
+        // v459 (demande) : le texte de la case dézoome, la case se sépare en deux : horloge (chrono) / horloge barrée (sans chrono)
+        const h=e.target.closest && e.target.closest('.tr-half');
+        if(h){ const tm=h.dataset.tm==='1'; trClose(()=>trainStart(id, lv, tm)); return; }
+        if(!b.classList.contains('split')) trSplit(b); });
+      b.addEventListener('keydown',e=>{ const h=e.target.closest && e.target.closest('.tr-half');
+        if(h && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); e.stopPropagation(); h.click(); } });
       rw.appendChild(b);
       if(still && b.animate){ const dx=(ci-(row.length-1)/2)*80, dy=(ri-1)*70+260;
         b.animate([{transform:'translate('+dx+'px,'+dy+'px) rotate('+(ci%2?18:-18)+'deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],
@@ -7582,6 +7607,36 @@ function trOpen(id, fresh, recLv){
       n++; });
     kb.appendChild(rw); });
   document.body.appendChild(pop);
+}
+const ICO_CLOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.5l3 2M10 2.5h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICO_NOCLOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.5l3 2M10 2.5h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 4l16 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+let reduceM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } };
+/* remet une case séparée dans son état normal (quand on en choisit une autre) */
+function trUnsplit(b){
+  if(!b || !b.classList.contains('split')) return;
+  const sp=b.querySelector('.tr-split'); if(sp) sp.remove();
+  b.classList.remove('split');
+  [...b.children].forEach(c=>{ c.getAnimations && c.getAnimations().forEach(a=>a.cancel());
+    if(!reduceM() && c.animate) c.animate([{transform:'scale(.2)', opacity:0},{transform:'none', opacity:1}],{duration:160, easing:'ease-out'}); });
+}
+function trSplit(b){
+  if(trPop.el) trPop.el.querySelectorAll('.tr-key.split').forEach(x=>{ if(x!==b) trUnsplit(x); });
+  const kids=[...b.children], still=!reduceM();
+  const make=()=>{
+    b.classList.add('split');
+    const sp=document.createElement('span'); sp.className='tr-split';
+    sp.innerHTML='<span class="tr-half" role="button" tabindex="0" data-tm="1" aria-label="Avec chrono" title="Avec chrono">'+ICO_CLOCK+'</span>'
+      +'<span class="tr-half" role="button" tabindex="0" data-tm="0" aria-label="Sans chrono" title="Sans chrono">'+ICO_NOCLOCK+'</span>';
+    b.appendChild(sp);
+    if(still) sp.querySelectorAll('.tr-half').forEach((h,j)=>h.animate(
+      [{transform:'translateX('+(j?'-':'')+'50%) scaleX(.5)', opacity:.3},{transform:'none', opacity:1}],{duration:240, easing:'cubic-bezier(.2,1.2,.4,1)'}));
+    const f=sp.querySelector('.tr-half'); try{ f.focus({preventScroll:true}); }catch(_){}
+  };
+  if(!still){ make(); return; }
+  // le texte (nom, temps, étoile) dézoome vite jusqu'à disparaître, puis la case se sépare
+  kids.forEach(c=>c.animate([{transform:'none', opacity:1},{transform:'scale(.1)', opacity:0}],{duration:150, easing:'ease-in', fill:'forwards'}));
+  b.classList.add('splitting');
+  setTimeout(()=>{ b.classList.remove('splitting'); if(trPop.el && b.isConnected) make(); }, 150);
 }
 function trClose(cb){
   const el=trPop.el; if(!el) return; trPop.el=null;
