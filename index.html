@@ -390,8 +390,8 @@ h1 span{color:var(--green)}
 #listen-btn svg{width:12px; height:12px}
 #listen-btn:hover{transform:scale(1.1)}
 /* déchiffrage (vérification au micro) : bouton rond à gauche du camembert, bulle de suivi en haut à gauche de la portée */
-#read-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center}
-#read-btn svg{width:24px; height:24px}
+#read-btn,#train-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center}
+#read-btn svg,#train-btn svg{width:24px; height:24px}
 #read-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green)}
 #read-btn[aria-pressed="true"] svg{color:var(--green-ink)}
 #read-btn[aria-pressed="true"] .rd-note{animation:mic-pulse 1.2s ease-in-out infinite}
@@ -406,6 +406,25 @@ h1 span{color:var(--green)}
   padding:3px 11px; border-radius:999px; background:#EEF1EC; color:#2B3A33; font-variant-numeric:tabular-nums}
 .check-msg.bad{background:#FBE4E2; color:#9B1C1C}
 .check-msg.win{background:#1E8A4C; color:#fff}
+/* v454 : entraînement sur un lick */
+.train-hud{position:absolute; left:14px; bottom:10px; z-index:2; display:flex; align-items:center; gap:10px; padding:4px 5px 4px 14px; border-radius:999px;
+  background:rgba(18,14,40,.78); color:#fff; font-weight:700; box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.train-hud[hidden]{display:none}
+.train-hud .th-lbl{font-size:11px; opacity:.75; font-weight:600}
+.train-hud .th-key{font-family:var(--font-display); font-size:22px; line-height:1; color:#FFE15A; min-width:1.6em; text-align:center}
+.train-hud .th-n{font-size:12px; opacity:.85; font-variant-numeric:tabular-nums}
+.train-hud .th-dots{display:flex; gap:3px}
+.train-hud .th-dots i{width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.22)}
+.train-hud .th-dots i.done{background:#5CFF9E} .train-hud .th-dots i.cur{background:#FFE15A; box-shadow:0 0 6px #FFE15A}
+.train-hud button{width:26px; height:26px; padding:0; border-radius:50%; border:0; background:rgba(255,255,255,.12); color:#fff; cursor:pointer; display:grid; place-items:center}
+.train-hud button svg{width:13px; height:13px}
+.train-end{position:absolute; inset:0; z-index:4; display:grid; place-items:center; background:rgba(10,8,24,.8); border-radius:inherit; color:#fff; text-align:center; padding:12px}
+.train-end[hidden]{display:none}
+.train-end h3{margin:0 0 4px; font-family:var(--font-display); font-size:24px}
+.train-end p{margin:0 0 14px; opacity:.85}
+.train-end .te-btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html.training #disp-btn{visibility:hidden}
+html.training #pie{pointer-events:none}
 /* pouce levé du lick sans faute : logo rond vert, pouce jaune (animé par showThumb) */
 .thumb{position:absolute; left:50%; top:50%; width:110px; height:110px; margin:-55px 0 0 -55px; z-index:3; pointer-events:none; transform-origin:50% 50%}
 .thumb[hidden]{display:none}
@@ -1231,7 +1250,7 @@ body[data-view="play"] .bg-fx{opacity:1}
 /* tablette (portée + camembert côte à côte, colonne étroite) : boutons un peu plus petits pour tenir dans la barre */
 @media (min-width:821px) and (max-width:1100px){
   .play-btns{gap:4px; padding:5px 6px} .btn-grp{gap:2px}
-  #pause-btn,#prev-btn,#next-btn,#metro-btn,#clef-btn,#pie-btn,#read-btn{width:42px; height:42px}
+  #pause-btn,#prev-btn,#next-btn,#metro-btn,#clef-btn,#pie-btn,#read-btn,#train-btn{width:42px; height:42px}
   .play-btns>#disp-btn{width:52px; height:52px}
   #restart-btn{--rs-from:38px}
 }
@@ -1320,14 +1339,14 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
   .score{min-height:0}
   #listen-btn{top:8px; right:8px}
   .check-msg{top:8px; left:10px}
-  #read-btn{width:38px; height:38px}
+  #read-btn,#train-btn{width:38px; height:38px}
   #restart-btn{--rs-from:38px; width:28px; height:28px}
   #restart-btn svg{width:14px; height:14px}
-  #read-btn svg{width:21px; height:21px}
+  #read-btn svg,#train-btn svg{width:21px; height:21px}
   .play-btns{gap:4px; padding:4px 5px}
   .btn-grp{gap:3px}
   /* boutons de la barre un peu plus petits : le gros bouton du milieu tombe pile au centre de l'écran */
-  .play-btns #pause-btn,.play-btns #prev-btn,.play-btns #next-btn,.play-btns #metro-btn,.play-btns #clef-btn,.play-btns #pie-btn,.play-btns #read-btn{width:35px; height:35px}
+  .play-btns #pause-btn,.play-btns #prev-btn,.play-btns #next-btn,.play-btns #metro-btn,.play-btns #clef-btn,.play-btns #pie-btn,.play-btns #read-btn,.play-btns #train-btn{width:35px; height:35px}
   .play-btns #restart-btn{--rs-from:34px}
   .lick-title{min-height:0; padding:0 4px}
   #pause-btn,#prev-btn,#next-btn,#metro-btn,#clef-btn,#pie-btn{width:38px; height:38px}
@@ -1895,6 +1914,9 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       <div class="score-wrap"><div class="score" id="score" role="img" aria-label="Partition du lick"></div></div>
       <button class="disp-btn" id="listen-btn" aria-label="Écouter le lick" title="Écouter le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <div class="check-msg" id="check-msg" role="status" aria-live="polite" hidden></div>
+      <!-- v454 : entraînement sur un lick (tonalité demandée + progression) et écran de fin -->
+      <div class="train-hud" id="train-hud" hidden></div>
+      <div class="train-end" id="train-end" hidden></div>
       <!-- v339 : HUD du thème Arcade (caché dans les autres thèmes) -->
       <div class="arc-hud" aria-hidden="true"><span id="arc-hi">HI 000000</span><span id="arc-lives"><i></i><i></i><i></i></span></div>
       <div class="thumb" id="thumb" aria-hidden="true" hidden><svg viewBox="0 0 100 100"><defs><linearGradient id="thumb-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BA35E"/><stop offset="1" stop-color="#16703D"/></linearGradient><linearGradient id="thumb-nd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B1038"/><stop offset="1" stop-color="#2E1256"/></linearGradient><linearGradient id="thumb-nr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".55" stop-color="#FF5FC8"/><stop offset="1" stop-color="#B77BFF"/></linearGradient><linearGradient id="thumb-nh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE15A"/><stop offset=".5" stop-color="#FF8A6B"/><stop offset="1" stop-color="#FF5FC8"/></linearGradient></defs><rect class="tb-sq" x="8" y="8" width="84" height="84" fill="#FF3FC0" stroke="#16051F" stroke-width="5" shape-rendering="crispEdges"/><rect class="tb-sq tb-sq2" x="13" y="13" width="74" height="74" fill="none" stroke="#FF9BE3" stroke-width="3" shape-rendering="crispEdges"/><circle class="tb-disc" cx="50" cy="50" r="46" fill="url(#thumb-g)"/><circle class="tb-ring" cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><g transform="translate(23 21) scale(2.3)"><path class="tb-hand" d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" fill="#F2B600" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
@@ -1908,6 +1930,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       <button class="disp-btn" id="disp-btn" aria-pressed="false"></button>
       <div class="btn-grp">
       <button class="disp-btn" id="restart-btn" aria-label="Recommencer le lick depuis le début" title="Recommencer depuis le début" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3.5 3.5v4.8h4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="disp-btn" id="train-btn" aria-pressed="false" aria-label="S'entraîner sur ce lick (12 tonalités)" title="S'entraîner sur ce lick (12 tonalités)"></button>
       <button class="disp-btn" id="read-btn" aria-pressed="false"></button>
       <button class="disp-btn" id="pie-btn" aria-pressed="true" aria-label="Cacher le cercle des tonalités" title="Cacher le cercle des tonalités"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12 L9.41 2.34 A10 10 0 0 1 14.59 2.34 Z" fill="currentColor"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v20M2 12h20M7 3.34l10 17.32M17 3.34L7 20.66M3.34 7l17.32 10M3.34 17L20.66 7" stroke="currentColor" stroke-width="1" transform="rotate(15 12 12)"/><circle cx="12" cy="12" r="3.6" fill="var(--surface,#fff)" stroke="currentColor" stroke-width="1.4"/></svg></button>
       <div class="clef-wrap" id="clef-wrap">
@@ -2020,7 +2043,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 453</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 454</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2795,10 +2818,12 @@ function playLickOnce(){
 }
 
 let keyFor=null;
+/* v454 : entraînement sur un lick (voir trainStart) — var : lu par renderPlay dès le démarrage */
+var train={on:false, id:null, keys:[], i:0, errs:0, prevDisp:null};
 function renderPlay(){
   const ids=activeIds();
   $('rot-count').textContent=ids.length+' lick'+(ids.length>1?'s':'')+' en rotation';
-  if(!ids.length){
+  if(!ids.length && !(train.on && curLick())){
     stop(); vfNotes=[];
     // v232 : même sans lick coché, le bouton du milieu garde son symbole et le cercle des tonalités s'affiche
     drawPie(); metroPlace(); updateDispBtn();
@@ -2806,9 +2831,9 @@ function renderPlay(){
     $('empty-go').onclick=()=>go('licks');
     $('lick-name').textContent='Aucun lick'; $('lick-meta').textContent=''; $('tip').textContent=''; return;
   }
-  if(!ids.includes(state.cur)) state.cur=ids[Math.floor(Math.random()*ids.length)];
+  if(!ids.includes(state.cur) && !train.on) state.cur=ids[Math.floor(Math.random()*ids.length)];
   // lick à tonalité fixe (ex. une gamme) : sa tonalité est prise quand il apparaît, le cercle reste libre ensuite
-  { const lk=curLick(); if(lk && lk.key && keyFor!==state.cur){ state.key=lk.key; renderKeys(); } keyFor=state.cur; }
+  { const lk=curLick(); if(lk && lk.key && keyFor!==state.cur && !train.on){ state.key=lk.key; renderKeys(); } keyFor=state.cur; }
   const lick=curLick(), k=keyObj(state.key);
   drawPie(); // avant la portée : sa largeur dépend de la place prise par le camembert
   metroPlace(); // le panneau du métronome suit le camembert
@@ -3794,6 +3819,7 @@ function showLick(){
   restartIfPlaying(); resetTimer();
 }
 function nextLick(){
+  if(train.on) return;   // v454 : pendant l'entraînement, on reste sur le lick
   const ids=activeIds(); if(!ids.length) return;
   histSync();
   const act=ids; let j=-1;
@@ -3816,6 +3842,7 @@ function nextLick(){
   showLick();
 }
 function prevLick(){
+  if(train.on) return;
   histSync(); const i=prevIndex(); if(i<0) return;
   hpos=i; state.cur=hist[i]; showLick();
 }
@@ -3902,6 +3929,7 @@ document.addEventListener('keydown',e=>{
 function go(v){
   if(v==='licks' && state.view!=='licks') pieFly=true;   // v364 : le camembert arrive en volant
   peekHide(); try{ edChoose(false); }catch(_){}
+  if(v!=='play' && train.on) trainStop(true);   // v454 : quitter Jouer arrête l'entraînement
   if(mic && (mic.owner==='play'? v!=='play' : v!=='licks')) micStop();
   if(v!=='play'){ metroStop(); openMetro(false); }
   // en quittant Jouer, le changement automatique se met en pause (on relance avec ▶ au retour)
@@ -6746,7 +6774,8 @@ function chkSig(){ return state.cur+'|'+state.key+'|'+state.display; }
 function chkReset(){
   clearTimeout(chk.timer);
   // mode courbe = déchiffrage relatif : 1re note libre, puis seuls les écarts entre les notes comptent
-  chk.rel=state.display==='curve'; chk.ref=null;
+  // v454 : entraînement = vraies notes de la tonalité demandée (pas relatif), même sur la courbe
+  chk.rel=state.display==='curve' && !train.on; chk.ref=null;
   chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false; chk.fin=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
   chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
@@ -6878,7 +6907,7 @@ function chkMsg(txt,cls){
   if(!chk.on){ m.hidden=true; return; }
   const errs=chk.err? ' · '+chk.err+' erreur'+(chk.err>1?'s':'') : '';
   m.hidden=false; m.className='check-msg'+(cls?' '+cls:'');
-  m.textContent=txt || (chk.pos? chk.pos+' / '+chk.exp.length+errs : chk.rel? 'À toi : 1re note où tu veux, seuls les écarts comptent' : 'À toi, joue le lick');
+  m.textContent=txt || (chk.pos? chk.pos+' / '+chk.exp.length+errs : train.on? 'Joue le lick en '+keyObj(state.key).label : chk.rel? 'À toi : 1re note où tu veux, seuls les écarts comptent' : 'À toi, joue le lick');
 }
 /* tolérance du déchiffrage :
    - une note est juste si la hauteur (médiane des 5 dernières mesures, octave ignorée) est à moins de CHK_TOL demi-ton de la note attendue
@@ -6949,6 +6978,7 @@ const CHK_WRONG_FAST=3;
 /* faute : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début */
 function chkError(wp, why){
   try{ arcMiss(); }catch(_){}
+  if(train.on) train.errs++;
   const t=chk.exp[chk.pos], r=Math.round(wp);
   chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chk.att=new Set(); chkPaint();
   const wiv=chk.rel&&chk.pos>0? t.midi-chk.exp[chk.pos-1].midi : 0, siv=wiv+(mod(wp-(chk.ref||0)-wiv+6,12)-6); // écart chanté, ramené près de l'écart écrit
@@ -7307,7 +7337,73 @@ function sfx(kind){
     }
   }catch(_){}
 }
-function chkFinish(){  chk.done=true; chk.fin=true;
+/* ---------- v454 (demande de l'utilisateur) : ENTRAÎNEMENT SUR UN LICK — étape 1 ----------
+   Bouton sur la carte du lick → page Jouer en vue courbe, déchiffrage des VRAIES notes (pas relatif) dans les 12 tonalités
+   par demi-tons, en partant de la tonalité du lick (ou de celle du cercle). Lick réussi → tonalité suivante ; erreur → on
+   reprend la même tonalité (erreurs comptées). Pas de minuteur. Fin : écran « Terminé ». */
+const ICO_TRAIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
+/* v454 (demande) : le bouton d'entraînement est sur la page Jouer (lick affiché) ; il s'allume pendant l'entraînement, un clic l'arrête */
+{ const b=$('train-btn'); b.innerHTML=ICO_TRAIN;
+  b.onclick=()=>{ if(train.on){ trainStop(); return; } const l=curLick(); if(l && activeIds().length) trainStart(l.id); }; }
+function trainBtn(){ const b=document.getElementById('train-btn'); if(!b) return; b.setAttribute('aria-pressed',train.on);
+  const t=train.on? 'Arrêter l\'entraînement' : 'S\'entraîner sur ce lick (12 tonalités)'; b.title=t; b.setAttribute('aria-label',t); }
+function trainKeys(start){ const p0=keyObj(start).pc; return Array.from({length:12},(_,j)=>KEYS.find(k=>k.pc===(p0+j)%12).id); }
+async function trainStart(id){
+  const l=byId(id); if(!l) return;
+  if(!train.on) train.prevDisp=state.display;
+  Object.assign(train,{on:true, id, keys:trainKeys(l.key||state.key), i:0, errs:0});
+  state.cur=id; keyFor=id; state.key=train.keys[0]; state.display='curve';
+  if(!paused){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
+  document.documentElement.classList.add('training');
+  $('train-end').hidden=true; clearTimeout(train.t);
+  if(state.view!=='play') go('play'); else { stop(); renderPlay(); }
+  renderKeys(); trainHud(); trainBtn();
+  if(!chk.on) await micStart('play'); else chkReset();
+}
+function trainStop(quiet){
+  if(!train.on) return;
+  train.on=false; clearTimeout(train.t); trainBtn();
+  document.documentElement.classList.remove('training');
+  $('train-hud').hidden=true; $('train-end').hidden=true;
+  if(train.prevDisp) state.display=train.prevDisp;
+  if(!quiet && state.view==='play'){ renderPlay(); if(chk.on) chkReset(); }
+}
+function trainHud(){
+  const h=$('train-hud'); if(!train.on){ h.hidden=true; return; }
+  const k=keyObj(state.key);
+  h.innerHTML='<span class="th-lbl">Joue en</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
+    +train.keys.map((_,j)=>'<i class="'+(j<train.i?'done':j===train.i?'cur':'')+'"></i>').join('')+'</span>'
+    +'<button type="button" aria-label="Arrêter l\'entraînement" title="Arrêter l\'entraînement">'+ICO_X+'</button>';
+  h.querySelector('.th-key').textContent=k.label;
+  h.querySelector('.th-n').textContent=Math.min(train.i+1,train.keys.length)+'/'+train.keys.length;
+  h.querySelector('button').onclick=()=>trainStop();
+  h.hidden=false;
+}
+function trainWin(){
+  chk.done=true; chk.fin=false;   // fin=false : les notes jouées pendant la pause ne relancent pas la même tonalité
+  showThumb(); sfx('win');
+  const last=train.i>=train.keys.length-1;
+  chkMsg(last? 'Bravo, dernière tonalité réussie !' : 'Bravo ! Suivante : '+keyObj(train.keys[train.i+1]).label,'win');
+  clearTimeout(train.t);
+  train.t=setTimeout(()=>{
+    if(!train.on) return;
+    train.i++;
+    if(train.i>=train.keys.length){ trainEnd(); return; }
+    state.key=train.keys[train.i]; renderKeys(); renderPlay(); trainHud();
+    if(chk.on) chkReset();
+  }, 1200);
+}
+function trainEnd(){
+  trainHud(); chkMsg('Terminé !','win');
+  const e=$('train-end'), n=train.errs;
+  e.innerHTML='<div><h3>Terminé !</h3><p></p><div class="te-btns"><button type="button" class="btn" id="te-again">Recommencer</button><button type="button" class="btn primary" id="te-done">Terminer</button></div></div>';
+  e.querySelector('p').textContent='Les 12 tonalités par demi-tons · '+(n? n+' erreur'+(n>1?'s':'') : 'sans faute');
+  $('te-again').onclick=()=>trainStart(train.id);
+  $('te-done').onclick=()=>trainStop();
+  e.hidden=false; chk.done=true; chk.fin=false;
+}
+function chkFinish(){  if(train.on){ trainWin(); return; }
+  chk.done=true; chk.fin=true;
   chkMsg(chk.err? 'Lick fini avec '+chk.err+' erreur'+(chk.err>1?'s':'')+', rejoue-le !' : 'Bravo, sans faute !', chk.err?'bad':'win');
   if(!chk.err){ showThumb(); sfx('win'); }
   try{ arcPts(chk.err? 0 : 1000); }catch(_){}
