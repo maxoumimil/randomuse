@@ -769,7 +769,7 @@ button.crumb:hover{background:var(--green-soft)}
   transform:translate(var(--ox),var(--oy)); transition:transform .18s cubic-bezier(.2,.8,.3,1), fill-opacity .18s}
 .pie-part[data-st="on"] .pie-slice{fill-opacity:.5}
 .pie-part[data-st="some"] .pie-slice{fill-opacity:.32}
-.pie-slice:hover, .pie-slice:focus-visible{fill-opacity:.62; transform:translate(calc(var(--ox) * 3.5),calc(var(--oy) * 3.5))}
+.pie-part:hover .pie-slice, .pie-slice:focus-visible{fill-opacity:.62; transform:translate(calc(var(--ox) * 3.5),calc(var(--oy) * 3.5))}
 .pie-lbl{font-family:var(--font-display); font-weight:800; font-size:12.5px; fill:var(--ink); pointer-events:auto; cursor:pointer; user-select:none;
   transform:translate(var(--ox),var(--oy))}
 html.th-neon .pie-slice{filter:drop-shadow(0 0 5px color-mix(in srgb, var(--c) 60%, transparent))}
@@ -2150,7 +2150,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 469</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 470</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
