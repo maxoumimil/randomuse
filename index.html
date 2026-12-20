@@ -404,6 +404,14 @@ h1 span{color:var(--green)}
 /* v464 (demande) : l'œil est fusionné dans la cible (case « Libre ») */
 #read-btn{display:none !important}
 #train-btn{position:relative; z-index:2}
+/* v465 : interrupteur Tonalité / 1er accord (pastille cyan qui glisse) */
+.tr-pop .tr-cue{position:relative; display:grid; grid-template-columns:1fr 1fr; width:min(100%,300px); padding:3px; border-radius:999px; background:rgba(16,12,36,.92); border:1.5px solid rgba(92,242,255,.55); box-shadow:0 0 10px rgba(92,242,255,.25)}
+.tr-pop .tr-cue::before{content:""; position:absolute; top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border-radius:999px; background:#5CF2FF; box-shadow:0 0 12px rgba(92,242,255,.7); transition:transform .22s cubic-bezier(.3,1.2,.5,1)}
+.tr-pop .tr-cue[data-on="chord"]::before{transform:translateX(100%)}
+.tr-pop .tr-cue button{position:relative; z-index:1; border:0; background:none; padding:8px 6px; font:inherit; font-weight:700; font-size:14px; color:#DCDAF5; cursor:pointer; border-radius:999px; transition:color .2s}
+.tr-pop .tr-cue button[aria-pressed="true"]{color:#0A0918}
+.tr-pop .tr-cue-note{font-size:12px; font-weight:600; color:#DCDAF5; opacity:.8; text-align:center; margin-top:-4px}
+.tr-pop .tr-cue-note[hidden]{display:none}
 .tr-pop .tr-free .tr-sub{display:block; font-size:11px; font-weight:600; opacity:.7; margin-top:2px}
 @keyframes rs-in{0%{transform:translateX(var(--rs-from)) scale(.2); opacity:0} 25%{opacity:1} 100%{transform:translateX(0) scale(1); opacity:1}}
 .check-msg{position:absolute; top:12px; left:16px; z-index:2; max-width:calc(100% - 100px); font-size:13px; font-weight:600; line-height:1.3;
@@ -495,6 +503,7 @@ html.training .play-btns>.btn-grp:last-child{grid-column:1/-1; justify-self:end;
 @media (max-width:520px){ .train-hud{gap:7px; left:8px; bottom:8px; max-width:calc(100% - 16px)} .train-hud .th-lbl{display:none} .train-hud .th-dots{gap:2px} .train-hud .th-dots i{width:5px; height:5px} }
 .train-pop{position:absolute; left:50%; top:50%; z-index:3; pointer-events:none; text-align:center; color:#fff; transform:translate(-50%,-50%)}
 .train-pop b{display:block; font-family:var(--font-display); font-size:72px; line-height:1; color:#FFE15A; text-shadow:0 0 24px rgba(255,225,90,.6)}
+.train-pop.long b{font-size:52px; white-space:nowrap}
 .train-pop small{display:block; font-size:14px; font-weight:700; margin-bottom:4px; color:#5CF2FF; white-space:nowrap}
 html.training #pie{pointer-events:none}/* pouce levé du lick sans faute : logo rond vert, pouce jaune (animé par showThumb) */
 .thumb{position:absolute; left:50%; top:50%; width:110px; height:110px; margin:-55px 0 0 -55px; z-index:3; pointer-events:none; transform-origin:50% 50%}
@@ -2118,7 +2127,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 464</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 465</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2895,6 +2904,18 @@ function playLickOnce(){
 let keyFor=null;
 /* v454 : entraînement sur un lick (voir trainStart) — var : lu par renderPlay dès le démarrage */
 var train={on:false, id:null, keys:[], i:0, errs:0, prevDisp:null};
+/* v465 (demande) : ce qu'on annonce au joueur — la TONALITÉ ou le 1er ACCORD écrit dans l'éditeur (le plus tôt dans le lick).
+   Interrupteur dans le clavier des modes ; gardé dans localStorage 'gl-cue'. Lick sans accord → tonalité. */
+var cue=(function(){ try{ return localStorage.getItem('gl-cue')==='chord'? 'chord' : 'key'; }catch(_){ return 'key'; } })();
+function firstChord(l){ const a=(l && l.chords) || []; return a.length? a.slice().sort((x,y)=>x.p-y.p)[0] : null; }
+function cueIsChord(l){ if(l===undefined) l=byId(state.cur); return cue==='chord' && !!firstChord(l); }
+function cueLbl(keyId, l){ if(l===undefined) l=byId(state.cur); const c=cue==='chord' && firstChord(l); return c? chordName(keyObj(keyId), c) : keyObj(keyId).label; }
+function cueIn(keyId, l){ return (cueIsChord(l)? 'sur ' : 'en ')+cueLbl(keyId, l); }
+function lickMetaTxt(lick, k){
+  if(cueIsChord(lick)) return '1er accord '+cueLbl(k.id, lick);
+  const names=[...new Set((lick.chords||[]).map(c=>chordName(k,c)))];
+  return (names.length? names.join(' – ')+' · ' : '')+'Tonalité '+k.label;
+}
 function renderPlay(){
   const ids=activeIds();
   $('rot-count').textContent=ids.length+' lick'+(ids.length>1?'s':'')+' en rotation';
@@ -2918,7 +2939,7 @@ function renderPlay(){
   // nom du lick en grand + pastille tonalité ; petite animation seulement quand le lick ou la tonalité change
   const ttl=$('lick-title'), sig=lick.id+'|'+k.id;
   $('lick-name').textContent=lick.name;
-  $('lick-meta').textContent=(names.length?names.join(' – ')+' · ':'')+'Tonalité '+k.label;
+  $('lick-meta').textContent=lickMetaTxt(lick, k);
   if(ttl.dataset.sig && ttl.dataset.sig!==sig){ ttl.classList.remove('swap'); void ttl.offsetWidth; ttl.classList.add('swap'); }
   ttl.dataset.sig=sig;
   $('tip').textContent=lick.tip||'';
@@ -6983,7 +7004,7 @@ function chkMsg(txt,cls){
   if(!chk.on){ m.hidden=true; return; }
   const errs=chk.err? ' · '+chk.err+' erreur'+(chk.err>1?'s':'') : '';
   m.hidden=false; m.className='check-msg'+(cls?' '+cls:'');
-  m.textContent=txt || (chk.pos? chk.pos+' / '+chk.exp.length+errs : train.on? 'Joue le lick en '+keyObj(state.key).label+(chk.exp&&chk.exp[0]? ' · 1re note : '+chkName(chk.exp[0].midi) : '') : chk.rel? 'À toi : 1re note où tu veux, seuls les écarts comptent' : 'À toi, joue le lick');
+  m.textContent=txt || (chk.pos? chk.pos+' / '+chk.exp.length+errs : train.on? 'Joue le lick '+cueIn(state.key)+(chk.exp&&chk.exp[0]? ' · 1re note : '+chkName(chk.exp[0].midi) : '') : chk.rel? 'À toi : 1re note où tu veux, seuls les écarts comptent' : 'À toi, joue le lick');
 }
 /* tolérance du déchiffrage :
    - une note est juste si la hauteur (médiane des 5 dernières mesures, octave ignorée) est à moins de CHK_TOL demi-ton de la note attendue
@@ -7486,7 +7507,7 @@ function trBestSet(id, lv, ms){
 function trainCount(after){
   const tok=train.tok=(train.tok||0)+1, sheet=$('score').closest('.sheet'); let n=3;
   let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
-  chk.done=true; chkMsg('Prépare-toi : '+TRAIN_LV[train.lv].name.toLowerCase()+', en '+keyObj(state.key).label);
+  chk.done=true; chkMsg('Prépare-toi : '+TRAIN_LV[train.lv].name.toLowerCase()+', '+cueIn(state.key));
   const step=()=>{
     if(!train.on || train.tok!==tok) return;
     if(sheet) sheet.querySelectorAll('.train-pop').forEach(x=>x.remove());
@@ -7516,11 +7537,11 @@ function trainStop(quiet){
 function trainHud(){
   const h=$('train-hud'); if(!train.on){ h.hidden=true; return; }
   const k=keyObj(state.key);
-  h.innerHTML='<span class="th-lv"></span><span class="th-lbl">Joue en</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
+  h.innerHTML='<span class="th-lv"></span><span class="th-lbl">'+(cueIsChord()? 'Joue sur' : 'Joue en')+'</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
     +train.keys.map((_,j)=>'<i class="'+(j<train.i?'done':j===train.i?'cur':'')+'"></i>').join('')+'</span>'
     +'<button type="button" aria-label="Arrêter l\'entraînement" title="Arrêter l\'entraînement">'+ICO_X+'</button>';
   h.querySelector('.th-lv').textContent=TRAIN_LV[train.lv].name;
-  h.querySelector('.th-key').textContent=train.wait? '?' : k.label;
+  h.querySelector('.th-key').textContent=train.wait? '?' : cueLbl(k.id);
   h.querySelector('.th-n').textContent=Math.min(train.i+1,train.keys.length)+'/'+train.keys.length;
   { const c=document.getElementById('train-clock'); if(c){ c.hidden=!train.timed; trainTick(); } }
   h.querySelector('button').onclick=()=>trainStop();
@@ -7533,7 +7554,7 @@ function trainPop(key, sub){
   const p=document.createElement('div'); p.className='train-pop'; p.setAttribute('aria-hidden','true');
   p.innerHTML=(sub?'<small></small>':'')+'<b></b>';
   if(sub) p.querySelector('small').textContent=sub;
-  p.querySelector('b').textContent=keyObj(key).label;
+  { const t=cueLbl(key); p.querySelector('b').textContent=t; if(t.length>3) p.classList.add('long'); }
   sheet.appendChild(p);
   let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
   const D=sub? 1400 : 900;
@@ -7569,7 +7590,7 @@ function trainWin(){
   if(L.rand){ trainWait('Bravo ! Attends la tonalité…', train.i+1); return; }
   // cycle : la tonalité suivante est connue, on peut la jouer tout de suite
   trainGo(train.i+1);
-  chkMsg('Bravo ! Maintenant en '+keyObj(state.key).label,'win');
+  chkMsg('Bravo ! Maintenant '+cueIn(state.key),'win');
 }
 /* hasard : on n'écoute plus tant que la tonalité suivante n'est pas annoncée */
 function trainWait(msg, next, sub){
@@ -7614,12 +7635,26 @@ function trOpen(id, fresh, recLv){
   pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>'
     +'<div class="nm-box"><div class="tr-head"><span class="tr-sp" aria-hidden="true"></span><div class="nm-name tr-title"></div>'
     +'<button type="button" class="tr-chr" aria-pressed="false" aria-label="Voir mes chronos" title="Voir mes chronos">'+ICO_CLOCK+'</button></div>'
+    +'<div class="tr-cue" role="group" aria-label="Ce qui t\'est annoncé"><button type="button" data-cue="key">Tonalité</button><button type="button" data-cue="chord">1er accord</button></div>'
+    +'<div class="tr-cue-note" hidden></div>'
     +'<div class="nm-kb tr-kb" role="group" aria-label="Modes d\'entraînement"></div></div>';
   // v461 (demande) : plus le mot « Entraînement », juste le nom du lick ; à droite, bouton horloge = tableau des chronos
   pop.querySelector('.tr-title').textContent=l.name;
   pop.querySelector('.nm-back').addEventListener('click',e=>{ e.stopPropagation(); trClose(); });
   pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box')) trClose(); });
   const kb=pop.querySelector('.tr-kb'), still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // v465 : interrupteur Tonalité / 1er accord
+  { const sw=pop.querySelector('.tr-cue'), note=pop.querySelector('.tr-cue-note');
+    const upd=()=>{ sw.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.cue===cue));
+      sw.dataset.on=cue;
+      const fc=firstChord(l);
+      note.hidden=false;
+      note.textContent=cue==='chord'? (fc? 'On t\'annonce le 1er accord : '+chordName(keyObj(state.key), fc) : 'Ce lick n\'a pas d\'accord : on t\'annonce la tonalité.')
+        : 'On t\'annonce la tonalité : '+keyObj(state.key).label; };
+    sw.querySelectorAll('button').forEach(x=>x.addEventListener('click',e=>{ e.stopPropagation();
+      cue=x.dataset.cue; try{ localStorage.setItem('gl-cue', cue); }catch(_){}
+      upd(); const lk=byId(state.cur); if(lk) $('lick-meta').textContent=lickMetaTxt(lk, keyObj(state.key)); }));
+    upd(); }
   { const cb=pop.querySelector('.tr-chr');
     // v461 (demande) : le bouton ouvre une PAGE avec les 5 meilleurs chronos de chaque type d'entraînement
     cb.addEventListener('click',e=>{ e.stopPropagation(); cb.classList.remove('rec'); trTimesPage(id, recLv); });
