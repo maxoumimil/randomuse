@@ -424,8 +424,12 @@ h1 span{color:var(--green)}
 .train-end p{margin:0 0 14px; opacity:.85}
 .train-end .te-btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
 html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html.training #disp-btn{visibility:hidden}
-html.training #pie{pointer-events:none}
-/* pouce levé du lick sans faute : logo rond vert, pouce jaune (animé par showThumb) */
+.train-hud .th-lv{font-size:11px; font-weight:700; color:#5CF2FF; white-space:nowrap}
+@media (max-width:520px){ .train-hud{gap:7px; left:8px; bottom:8px; max-width:calc(100% - 16px)} .train-hud .th-lbl{display:none} .train-hud .th-dots{gap:2px} .train-hud .th-dots i{width:5px; height:5px} }
+.train-pop{position:absolute; left:50%; top:50%; z-index:3; pointer-events:none; text-align:center; color:#fff; transform:translate(-50%,-50%)}
+.train-pop b{display:block; font-family:var(--font-display); font-size:72px; line-height:1; color:#FFE15A; text-shadow:0 0 24px rgba(255,225,90,.6)}
+.train-pop small{display:block; font-size:14px; font-weight:700; margin-bottom:4px; color:#5CF2FF; white-space:nowrap}
+html.training #pie{pointer-events:none}/* pouce levé du lick sans faute : logo rond vert, pouce jaune (animé par showThumb) */
 .thumb{position:absolute; left:50%; top:50%; width:110px; height:110px; margin:-55px 0 0 -55px; z-index:3; pointer-events:none; transform-origin:50% 50%}
 .thumb[hidden]{display:none}
 .thumb svg{width:100%; height:100%; display:block; filter:drop-shadow(0 8px 14px rgba(16,24,22,.22))}
@@ -2043,7 +2047,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 454</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 455</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7347,11 +7351,26 @@ const ICO_TRAIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy=
   b.onclick=()=>{ if(train.on){ trainStop(); return; } const l=curLick(); if(l && activeIds().length) trainStart(l.id); }; }
 function trainBtn(){ const b=document.getElementById('train-btn'); if(!b) return; b.setAttribute('aria-pressed',train.on);
   const t=train.on? 'Arrêter l\'entraînement' : 'S\'entraîner sur ce lick (12 tonalités)'; b.title=t; b.setAttribute('aria-label',t); }
-function trainKeys(start){ const p0=keyObj(start).pc; return Array.from({length:12},(_,j)=>KEYS.find(k=>k.pc===(p0+j)%12).id); }
-async function trainStart(id){
+/* v455 (demande de l'utilisateur) : 5 NIVEAUX enchaînés — demi-tons, tons, quartes, quintes, hasard.
+   Un niveau terminé SANS FAUTE → niveau suivant tout de suite ; avec des fautes → écran pour le recommencer.
+   Niveaux « cycle » (prévisibles) : dès qu'une tonalité est finie, on peut jouer la suivante sans attendre.
+   Hasard : il faut attendre que la tonalité soit annoncée (les notes jouées avant ne comptent pas). */
+const TRAIN_LV=[{id:'semi', name:'Par demi-tons', step:1}, {id:'tons', name:'Par tons', step:2}, {id:'quartes', name:'Par quartes', step:5},
+  {id:'quintes', name:'Par quintes', step:7}, {id:'hasard', name:'Au hasard', rand:true}];
+const TRAIN_WAIT=900;   // hasard : temps avant d'annoncer la tonalité suivante (ms)
+function trainKeys(start, lv){
+  const p0=keyObj(start).pc, L=TRAIN_LV[lv]||TRAIN_LV[0], id=pc=>KEYS.find(k=>k.pc===mod(pc,12)).id;
+  if(L.rand){ const ks=KEYS.map(k=>k.id); for(let a=ks.length-1;a>0;a--){ const b=Math.floor(Math.random()*(a+1)); [ks[a],ks[b]]=[ks[b],ks[a]]; } return ks; }
+  // par tons : les 6 tonalités de la 1re gamme par tons, puis les 6 de l'autre (un demi-ton au-dessus)
+  if(L.step===2) return [0,2,4,6,8,10,1,3,5,7,9,11].map(j=>id(p0+j));
+  return Array.from({length:12},(_,j)=>id(p0+j*L.step));
+}
+async function trainStart(id, lv){
   const l=byId(id); if(!l) return;
   if(!train.on) train.prevDisp=state.display;
-  Object.assign(train,{on:true, id, keys:trainKeys(l.key||state.key), i:0, errs:0});
+  lv=lv||0;
+  const start=train.on && train.id===id && train.start? train.start : (l.key||state.key);
+  Object.assign(train,{on:true, id, start, lv, keys:trainKeys(start, lv), i:0, errs:0, wait:false});
   state.cur=id; keyFor=id; state.key=train.keys[0]; state.display='curve';
   if(!paused){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
   document.documentElement.classList.add('training');
@@ -7359,6 +7378,7 @@ async function trainStart(id){
   if(state.view!=='play') go('play'); else { stop(); renderPlay(); }
   renderKeys(); trainHud(); trainBtn();
   if(!chk.on) await micStart('play'); else chkReset();
+  trainPop(state.key, TRAIN_LV[lv].name);
 }
 function trainStop(quiet){
   if(!train.on) return;
@@ -7371,36 +7391,81 @@ function trainStop(quiet){
 function trainHud(){
   const h=$('train-hud'); if(!train.on){ h.hidden=true; return; }
   const k=keyObj(state.key);
-  h.innerHTML='<span class="th-lbl">Joue en</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
+  h.innerHTML='<span class="th-lv"></span><span class="th-lbl">Joue en</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
     +train.keys.map((_,j)=>'<i class="'+(j<train.i?'done':j===train.i?'cur':'')+'"></i>').join('')+'</span>'
     +'<button type="button" aria-label="Arrêter l\'entraînement" title="Arrêter l\'entraînement">'+ICO_X+'</button>';
-  h.querySelector('.th-key').textContent=k.label;
+  h.querySelector('.th-lv').textContent=(train.lv+1)+'/'+TRAIN_LV.length+' · '+TRAIN_LV[train.lv].name;
+  h.querySelector('.th-key').textContent=train.wait? '?' : k.label;
   h.querySelector('.th-n').textContent=Math.min(train.i+1,train.keys.length)+'/'+train.keys.length;
   h.querySelector('button').onclick=()=>trainStop();
   h.hidden=false;
 }
-function trainWin(){
-  chk.done=true; chk.fin=false;   // fin=false : les notes jouées pendant la pause ne relancent pas la même tonalité
-  showThumb(); sfx('win');
-  const last=train.i>=train.keys.length-1;
-  chkMsg(last? 'Bravo, dernière tonalité réussie !' : 'Bravo ! Suivante : '+keyObj(train.keys[train.i+1]).label,'win');
-  clearTimeout(train.t);
-  train.t=setTimeout(()=>{
-    if(!train.on) return;
-    train.i++;
-    if(train.i>=train.keys.length){ trainEnd(); return; }
-    state.key=train.keys[train.i]; renderKeys(); renderPlay(); trainHud();
-    if(chk.on) chkReset();
-  }, 1200);
+/* grosse annonce au centre de la courbe : la tonalité (et le niveau au début d'un niveau) */
+function trainPop(key, sub){
+  const sheet=$('score').closest('.sheet'); if(!sheet) return;
+  sheet.querySelectorAll('.train-pop').forEach(x=>x.remove());
+  const p=document.createElement('div'); p.className='train-pop'; p.setAttribute('aria-hidden','true');
+  p.innerHTML=(sub?'<small></small>':'')+'<b></b>';
+  if(sub) p.querySelector('small').textContent=sub;
+  p.querySelector('b').textContent=keyObj(key).label;
+  sheet.appendChild(p);
+  let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
+  const D=sub? 1400 : 900;
+  if(reduce || !p.animate){ setTimeout(()=>p.remove(), D); return; }
+  const a=p.animate([{opacity:0, transform:'translate(-50%,-50%) scale(.4)'},{opacity:1, transform:'translate(-50%,-50%) scale(1.08)', offset:.18},
+    {opacity:1, transform:'translate(-50%,-50%) scale(1)', offset:.3},{opacity:1, offset:.75},{opacity:0, transform:'translate(-50%,-50%) scale(1.15)'}],
+    {duration:D, easing:'ease-out', fill:'forwards'});
+  a.onfinish=()=>p.remove();
 }
-function trainEnd(){
-  trainHud(); chkMsg('Terminé !','win');
-  const e=$('train-end'), n=train.errs;
-  e.innerHTML='<div><h3>Terminé !</h3><p></p><div class="te-btns"><button type="button" class="btn" id="te-again">Recommencer</button><button type="button" class="btn primary" id="te-done">Terminer</button></div></div>';
-  e.querySelector('p').textContent='Les 12 tonalités par demi-tons · '+(n? n+' erreur'+(n>1?'s':'') : 'sans faute');
-  $('te-again').onclick=()=>trainStart(train.id);
+/* passe à la tonalité i du niveau en cours (les notes comptent dès maintenant) */
+function trainGo(i, sub){
+  train.i=i; train.wait=false;
+  state.key=train.keys[i]; renderKeys(); renderPlay(); trainHud();
+  if(chk.on) chkReset();
+  trainPop(state.key, sub);
+}
+function trainWin(){
+  showThumb(); sfx('win');
+  clearTimeout(train.t);
+  const L=TRAIN_LV[train.lv], last=train.i>=train.keys.length-1;
+  if(last){
+    if(train.errs){ trainEnd(false); return; }
+    if(train.lv>=TRAIN_LV.length-1){ trainEnd(true); return; }
+    // niveau sans faute → niveau suivant
+    const lv=train.lv+1, N=TRAIN_LV[lv];
+    Object.assign(train,{lv, keys:trainKeys(train.start, lv), i:0, errs:0});
+    if(N.rand){ trainWait('Sans faute ! Niveau '+(lv+1)+' : '+N.name.toLowerCase()+'…', 0, N.name); return; }
+    trainGo(0, 'Niveau '+(lv+1)+' · '+N.name);
+    chkMsg('Sans faute ! Niveau '+(lv+1)+' : '+N.name.toLowerCase()+', joue en '+keyObj(state.key).label,'win');
+    return;
+  }
+  if(L.rand){ trainWait('Bravo ! Attends la tonalité…', train.i+1); return; }
+  // cycle : la tonalité suivante est connue, on peut la jouer tout de suite
+  trainGo(train.i+1);
+  chkMsg('Bravo ! Maintenant en '+keyObj(state.key).label,'win');
+}
+/* hasard : on n'écoute plus tant que la tonalité suivante n'est pas annoncée */
+function trainWait(msg, next, sub){
+  chk.done=true; chk.fin=false; train.wait=true; trainHud();
+  chkMsg(msg,'win');
+  train.t=setTimeout(()=>{ if(!train.on) return; trainGo(next, sub? 'Niveau '+(train.lv+1)+' · '+sub : null); }, sub? TRAIN_WAIT+600 : TRAIN_WAIT);
+}
+function trainEnd(all){
+  chk.done=true; chk.fin=false; trainHud();
+  const e=$('train-end'), n=train.errs, L=TRAIN_LV[train.lv];
+  if(all){
+    chkMsg('Tous les niveaux sans faute !','win');
+    e.innerHTML='<div><h3>Bravo !</h3><p>Les 5 niveaux sans faute.</p><div class="te-btns"><button type="button" class="btn" id="te-again">Recommencer</button><button type="button" class="btn primary" id="te-done">Terminer</button></div></div>';
+    $('te-again').onclick=()=>trainStart(train.id, 0);
+  } else {
+    chkMsg(L.name+' : '+n+' erreur'+(n>1?'s':''),'bad');
+    e.innerHTML='<div><h3></h3><p></p><div class="te-btns"><button type="button" class="btn primary" id="te-again">Recommencer le niveau</button><button type="button" class="btn" id="te-done">Arrêter</button></div></div>';
+    e.querySelector('h3').textContent='Niveau '+(train.lv+1)+' terminé';
+    e.querySelector('p').textContent=L.name+' : '+n+' erreur'+(n>1?'s':'')+'. Réussis-le sans faute pour passer au niveau suivant.';
+    const lv=train.lv; $('te-again').onclick=()=>trainStart(train.id, lv);
+  }
   $('te-done').onclick=()=>trainStop();
-  e.hidden=false; chk.done=true; chk.fin=false;
+  e.hidden=false;
 }
 function chkFinish(){  if(train.on){ trainWin(); return; }
   chk.done=true; chk.fin=true;
