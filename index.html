@@ -2150,7 +2150,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 468</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 469</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2395,8 +2395,12 @@ const KEYS_X=[{id:'C#',pc:1,letter:0,label:'C♯'},{id:'G#',pc:8,letter:4,label:
 function keyObj(id){ return KEYS.find(k=>k.id===id)||KEYS_X.find(k=>k.id===id)||KEYS[0]; }
 function shiftFor(k){ const p=k.pc; return p<=7?p:p-12; }
 function spell(k, midi, semi, deg){
-  const d=deg||DEGDEF[mod(semi,12)], li=(k.letter+d-1)%7, nat=NAT[li];
-  const diff=mod(mod(midi,12)-nat+6,12)-6, oct=Math.floor((midi-diff)/12)-1;
+  const d=deg||DEGDEF[mod(semi,12)];
+  let li=(k.letter+d-1)%7, diff=mod(mod(midi,12)-NAT[li]+6,12)-6;
+  // v469 (demande) : jamais de double dièse / double bémol après transposition → la lettre voisine
+  // (F𝄪 → G, B𝄫 → A) : note naturelle, avec un bécarre si une altération précède ou si l'armure l'exige
+  if(Math.abs(diff)>=2){ const l2=(li+(diff>0?1:6))%7, d2=mod(mod(midi,12)-NAT[l2]+6,12)-6; if(Math.abs(d2)<=1){ li=l2; diff=d2; } }
+  const oct=Math.floor((midi-diff)/12)-1;
   return {vf:LET[li]+ACC[diff]+'/'+oct, name:LET[li].toUpperCase()+ACCSYM[diff]};
 }
 function chordName(k,c){ return spell(k, 60+shiftFor(k)+c.r, c.r).name+SUF[c.q]; }
