@@ -458,6 +458,40 @@ html.training .play-btns>.btn-grp:last-child{grid-column:1/-1; justify-self:end;
 .tr-pop .tr-half:hover, .tr-pop .tr-half:focus-visible{background:color-mix(in srgb, var(--c) 48%, rgba(20,16,44,.9)); box-shadow:0 0 14px color-mix(in srgb, var(--c) 60%, transparent)}
 .tr-pop .tr-half svg{width:30px; height:30px}
 .tr-pop .tr-title{color:#fff; font-weight:700}
+/* v461 : clavier recentré au milieu de l'écran ; titre = nom du lick, bouton chronos à droite (centré verticalement) */
+.tr-pop .nm-box{top:0; align-content:center; box-sizing:border-box; padding:calc(60px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom))}
+.tr-pop .nm-kb{box-sizing:border-box; margin:0 auto}
+.tr-pop .tr-head{width:min(100%,520px); display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:10px}
+.tr-pop .tr-head .nm-name{max-width:none; min-width:0; justify-self:center}
+.tr-pop .tr-chr{width:44px; height:44px; padding:0; border-radius:50%; display:grid; place-items:center; cursor:pointer; color:#5CF2FF;
+  background:rgba(16,12,36,.92); border:2px solid #5CF2FF; box-shadow:0 0 10px rgba(92,242,255,.5), inset 0 0 8px rgba(92,242,255,.2)}
+.tr-pop .tr-chr svg{width:24px; height:24px; filter:drop-shadow(0 0 3px rgba(92,242,255,.8))}
+.tr-pop .tr-chr[aria-pressed="true"]{background:#5CF2FF; color:#0A0918}
+.tr-pop .tr-chr[aria-pressed="true"] svg{filter:none}
+.tr-pop .tr-chr.rec:not([aria-pressed="true"]){border-color:#FFE15A; color:#FFE15A; box-shadow:0 0 14px rgba(255,225,90,.6)}
+/* v461 : page Chronos (5 meilleurs temps par type d'entraînement) */
+.tr-page{position:fixed; inset:0; z-index:160; overflow-y:auto; color:#fff; background:radial-gradient(120% 80% at 50% 0%, #241a4a 0%, #0c0a1c 60%, #07060f 100%);
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); box-sizing:border-box; transition:opacity .2s}
+.tr-page.out{opacity:0; pointer-events:none}
+.tr-page .tp-head{max-width:760px; margin:0 auto 18px; display:grid; grid-template-columns:44px 1fr 44px; align-items:center; gap:10px}
+.tr-page .tp-back{position:static}
+.tr-page .tp-tt{text-align:center; min-width:0}
+.tr-page .tp-tt h2{margin:0; display:inline-flex; align-items:center; gap:10px; font-family:var(--font-display); font-size:26px; color:#5CF2FF; text-shadow:0 0 10px rgba(92,242,255,.6)}
+.tr-page .tp-tt h2 svg{width:26px; height:26px; filter:drop-shadow(0 0 4px rgba(92,242,255,.8))}
+.tr-page .tp-tt p{margin:4px 0 0; opacity:.75; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tr-page .tp-grid{max-width:760px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:12px}
+@media (max-width:520px){ .tr-page .tp-grid{grid-template-columns:1fr} .tr-page .tp-tt h2{font-size:22px} }
+.tr-page .tp-card{border-radius:16px; border:1.5px solid var(--c); background:color-mix(in srgb, var(--c) 14%, rgba(16,12,36,.92)); padding:12px 14px;
+  box-shadow:0 0 14px color-mix(in srgb, var(--c) 30%, transparent)}
+.tr-page .tp-card h3{margin:0 0 8px; display:flex; justify-content:space-between; align-items:center; font-size:16px}
+.tr-page .tp-card h3 b{font-size:20px; color:rgba(255,255,255,.35)}
+.tr-page .tp-card.got h3 b{color:#FFE15A; text-shadow:0 0 8px rgba(255,225,90,.8)}
+.tr-page .tp-card ol{list-style:none; margin:0; padding:0; display:grid; gap:4px}
+.tr-page .tp-card li{display:flex; justify-content:space-between; align-items:center; padding:5px 10px; border-radius:9px; background:rgba(255,255,255,.05);
+  font-variant-numeric:tabular-nums; font-weight:700; font-size:15px}
+.tr-page .tp-card li .tp-rk{min-width:1.6em; opacity:.9}
+.tr-page .tp-card li.none{opacity:.35}
+.tr-page .tp-card li.new{color:#FFE15A; background:rgba(255,225,90,.12); box-shadow:inset 0 0 0 1px rgba(255,225,90,.5); text-shadow:0 0 8px rgba(255,225,90,.6)}
 .train-pop.tr-cd b{font-size:96px; color:#fff; text-shadow:0 0 30px rgba(92,242,255,.7)}
 @media (max-width:520px){ .train-hud{gap:7px; left:8px; bottom:8px; max-width:calc(100% - 16px)} .train-hud .th-lbl{display:none} .train-hud .th-dots{gap:2px} .train-hud .th-dots i{width:5px; height:5px} }
 .train-pop{position:absolute; left:50%; top:50%; z-index:3; pointer-events:none; text-align:center; color:#fff; transform:translate(-50%,-50%)}
@@ -2082,7 +2116,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 460</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 461</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7432,7 +7466,7 @@ function trainClock(go){ clearInterval(train.clk);
 function trainClockStop(){ if(train.t0 && !train.tEnd) train.tEnd=performance.now(); clearInterval(train.clk); trainTick(); }
 const TT_KEY='gl-traintimes';
 /* les 3 meilleurs temps par lick et par mode : {lickId:{modeId:[ms,ms,ms]}} triés */
-function trTop(v){ return (Array.isArray(v)? v : [v]).filter(x=>x>0).sort((a,b)=>a-b).slice(0,3); }
+function trTop(v){ return (Array.isArray(v)? v : [v]).filter(x=>x>0).sort((a,b)=>a-b).slice(0,5); }   // v461 : 5 meilleurs temps gardés
 function trTimes(id){ try{ const o=JSON.parse(localStorage.getItem(TT_KEY)||'{}'), t=(o&&o[id]&&typeof o[id]==='object')? o[id] : {}, r={};
   for(const k in t) r[k]=trTop(t[k]); return r; }catch(_){ return {}; } }
 function trBestSet(id, lv, ms){
@@ -7568,24 +7602,28 @@ function trOpen(id, fresh, recLv){
   const st=trStars(id), four=TRAIN_LV.slice(0,4).every(L=>st.includes(L.id));
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
   pop.innerHTML='<div class="nm-top"><button class="nm-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>'
-    +'<div class="nm-box"><div class="nm-name tr-title"></div><div class="nm-kb" role="group" aria-label="Modes d\'entraînement"></div></div>';
-  pop.querySelector('.tr-title').textContent='Entraînement · '+l.name;
+    +'<div class="nm-box"><div class="tr-head"><span class="tr-sp" aria-hidden="true"></span><div class="nm-name tr-title"></div>'
+    +'<button type="button" class="tr-chr" aria-pressed="false" aria-label="Voir mes chronos" title="Voir mes chronos">'+ICO_CLOCK+'</button></div>'
+    +'<div class="nm-kb tr-kb" role="group" aria-label="Modes d\'entraînement"></div></div>';
+  // v461 (demande) : plus le mot « Entraînement », juste le nom du lick ; à droite, bouton horloge = tableau des chronos
+  pop.querySelector('.tr-title').textContent=l.name;
   pop.querySelector('.nm-back').addEventListener('click',e=>{ e.stopPropagation(); trClose(); });
   pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box')) trClose(); });
-  const kb=pop.querySelector('.nm-kb'), still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const kb=pop.querySelector('.tr-kb'), still=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  { const cb=pop.querySelector('.tr-chr');
+    // v461 (demande) : le bouton ouvre une PAGE avec les 5 meilleurs chronos de chaque type d'entraînement
+    cb.addEventListener('click',e=>{ e.stopPropagation(); cb.classList.remove('rec'); trTimesPage(id, recLv); });
+    // nouveau temps dans le top 3 : le bouton chrono pulse pour le signaler
+    if(recLv){ cb.classList.add('rec'); if(still && cb.animate) setTimeout(()=>cb.animate([{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:500, iterations:3}), 700); } }
   let n=0;
   [[0,1],[2,3],[4]].forEach((row,ri)=>{ const rw=document.createElement('div'); rw.className='nm-row';
     row.forEach((lv,ci)=>{
       const L=TRAIN_LV[lv], lock=L.rand && !four, got=st.includes(L.id);
       const b=document.createElement('button'); b.type='button'; b.className='nm-key tr-key'+(lock?' locked':'')+(got?' got':'');
       b.style.setProperty('--c', kbCol(lv/4));
-      b.innerHTML='<span class="tr-txt"><span class="tr-nm"></span><small class="tr-best"></small></span><span class="tr-star" aria-hidden="true">'+(got?'★':'☆')+'</span>';
+      b.innerHTML='<span class="tr-txt"><span class="tr-nm"></span></span><span class="tr-star" aria-hidden="true">'+(got?'★':'☆')+'</span>';
       b.querySelector('.tr-nm').textContent=(lock?'🔒 ':'')+TR_NAMES[lv];
       const top=tt[L.id]||[], bt=top.length? trFmt(top[0]) : '';
-      if(top.length){ const be=b.querySelector('.tr-best');
-        top.forEach((t,j)=>{ const s=document.createElement('span'); s.textContent=['🥇','🥈','🥉'][j]+' '+trFmt(t); be.appendChild(s);
-          if(recLv && recLv.lv===lv && recLv.rank===j){ s.classList.add('new');
-            if(s.animate) setTimeout(()=>s.animate([{transform:'scale(1)'},{transform:'scale(1.5)', offset:.5},{transform:'scale(1)'}],{duration:700, easing:'ease-out'}), 600); } }); }
       b.setAttribute('aria-label', TR_NAMES[lv]+(got?' (étoile gagnée)':'')+(bt?' (record '+bt+')':'')+(lock?' (verrouillé)':''));
       b.addEventListener('click',e=>{ e.stopPropagation();
         if(lock){ toast('Gagne d\'abord les 4 étoiles (½ ton, ton, quarte, quinte) pour débloquer le hasard.'); return; }
@@ -7637,6 +7675,36 @@ function trSplit(b){
   kids.forEach(c=>c.animate([{transform:'none', opacity:1},{transform:'scale(.1)', opacity:0}],{duration:150, easing:'ease-in', fill:'forwards'}));
   b.classList.add('splitting');
   setTimeout(()=>{ b.classList.remove('splitting'); if(trPop.el && b.isConnected) make(); }, 150);
+}
+/* v461 : page « Chronos » d'un lick — une carte par type d'entraînement avec ses 5 meilleurs temps (le nouveau en jaune) */
+function trTimesPage(id, recLv){
+  const l=byId(id); if(!l || document.querySelector('.tr-page')) return;
+  const tt=trTimes(id), st=trStars(id), pg=document.createElement('div');
+  pg.className='tr-page'; pg.setAttribute('role','dialog'); pg.setAttribute('aria-label','Mes chronos');
+  pg.innerHTML='<div class="tp-head"><button type="button" class="nm-back tp-back" aria-label="Retour" title="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+    +'<div class="tp-tt"><h2>'+ICO_CLOCK+'<span>Chronos</span></h2><p></p></div><span aria-hidden="true"></span></div><div class="tp-grid"></div>';
+  pg.querySelector('.tp-tt p').textContent=l.name;
+  const g=pg.querySelector('.tp-grid');
+  TRAIN_LV.forEach((L,lv)=>{ const top=tt[L.id]||[], c=document.createElement('section'); c.className='tp-card'; c.style.setProperty('--c', kbCol(lv/4));
+    c.innerHTML='<h3><span></span><b aria-hidden="true">'+(st.includes(L.id)?'★':'☆')+'</b></h3><ol></ol>';
+    c.querySelector('h3 span').textContent=TR_NAMES[lv];
+    if(st.includes(L.id)) c.classList.add('got');
+    const ol=c.querySelector('ol');
+    for(let j=0;j<5;j++){ const li=document.createElement('li');
+      li.innerHTML='<span class="tp-rk"></span><span class="tp-t"></span>';
+      li.querySelector('.tp-rk').textContent=j<3? ['🥇','🥈','🥉'][j] : (j+1)+'.';
+      li.querySelector('.tp-t').textContent=top[j]? trFmt(top[j]) : '–:––.––';
+      if(!top[j]) li.classList.add('none');
+      if(recLv && recLv.lv===lv && recLv.rank===j) li.classList.add('new');
+      ol.appendChild(li); }
+    g.appendChild(c); });
+  const close=()=>{ pg.classList.add('out'); setTimeout(()=>pg.remove(), 220); document.removeEventListener('keydown', esc, true); };
+  const esc=e=>{ if(e.key==='Escape'){ e.stopPropagation(); close(); } };
+  pg.querySelector('.tp-back').addEventListener('click',e=>{ e.stopPropagation(); close(); });
+  pg.addEventListener('click',e=>e.stopPropagation());
+  document.addEventListener('keydown', esc, true);
+  document.body.appendChild(pg);
+  if(!reduceM() && pg.animate) pg.animate([{opacity:0, transform:'scale(.96)'},{opacity:1, transform:'none'}],{duration:220, easing:'ease-out'});
 }
 function trClose(cb){
   const el=trPop.el; if(!el) return; trPop.el=null;
