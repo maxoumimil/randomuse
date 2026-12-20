@@ -817,6 +817,39 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 .fp-acts{position:absolute; z-index:5; transform:translate(-50%, calc(-100% - 8px)); display:flex; gap:6px; padding:6px; border-radius:14px; background:var(--surface); box-shadow:var(--shadow-2); white-space:nowrap}
 .fp-name{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; width:min(84%, 260px); padding:8px; border-radius:14px; background:var(--surface); box-shadow:var(--shadow-2)}
 .fp-name .name-input{width:100%; box-sizing:border-box}
+/* v473 : carrousel 3D des sous-dossiers */
+#fold-pie .c3-field{position:relative; pointer-events:auto; max-width:none; flex:none; perspective-origin:50% 22%; outline:none; touch-action:none; -webkit-user-select:none; user-select:none; cursor:grab}
+#fold-pie .c3-field.dragging{cursor:grabbing}
+#fold-pie .c3-field.c3-old{position:absolute; pointer-events:none}
+#fold-pie .c3-field .fp-acts{z-index:30}
+#fold-pie .c3-field .fp-name{z-index:31}
+.c3-ring{position:absolute; inset:0; transform-style:preserve-3d; pointer-events:none}
+.c3-card{position:absolute; left:50%; top:46%; width:var(--cw); height:var(--ch); margin:calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
+  transform-style:preserve-3d; will-change:transform; pointer-events:auto; cursor:pointer}
+.c3-face, .c3-back{backface-visibility:hidden; -webkit-backface-visibility:hidden}
+.c3-back{position:absolute; inset:0; border-radius:20px; transform:rotateY(180deg); pointer-events:none;
+  background:linear-gradient(200deg, color-mix(in srgb, var(--c) 22%, #14112A) 0%, #0E0C20 80%); border:2px solid color-mix(in srgb, var(--c) 55%, transparent); box-shadow:0 0 14px color-mix(in srgb, var(--c) 25%, transparent)}
+.c3-add .c3-back{border-style:dashed; background:rgba(92,242,255,.04)}
+.c3-field.dragging .c3-card{cursor:grabbing}
+.c3-face{position:absolute; inset:0; box-sizing:border-box; border-radius:20px; overflow:hidden; display:flex; align-items:center; justify-content:center; text-align:center; padding:14px;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--c) 26%, #17142E) 0%, #120F26 72%);
+  border:2px solid color-mix(in srgb, var(--c) 82%, #fff);
+  box-shadow:0 0 18px color-mix(in srgb, var(--c) 42%, transparent), inset 0 0 22px color-mix(in srgb, var(--c) 22%, transparent);
+  -webkit-box-reflect:below 10px linear-gradient(transparent 64%, rgba(255,255,255,.15)); transition:box-shadow .25s}
+.c3-face::before{content:""; position:absolute; inset:0; background:linear-gradient(115deg, rgba(255,255,255,.16) 0, rgba(255,255,255,0) 42%); pointer-events:none}
+.c3-card[data-st="some"] .c3-face{background:linear-gradient(160deg, color-mix(in srgb, var(--c) 40%, #17142E) 0%, color-mix(in srgb, var(--c) 12%, #120F26) 72%)}
+.c3-card[data-st="on"] .c3-face{background:linear-gradient(160deg, color-mix(in srgb, var(--c) 62%, #17142E) 0%, color-mix(in srgb, var(--c) 28%, #120F26) 72%)}
+.c3-card.front:hover .c3-face, .c3-field:focus-visible .c3-card.front .c3-face{box-shadow:0 0 30px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 26px color-mix(in srgb, var(--c) 32%, transparent)}
+.c3-field:focus-visible .c3-card.front .c3-face{outline:2px solid #fff; outline-offset:3px}
+.c3-name{position:relative; z-index:1; font-family:var(--font-display); font-weight:800; font-size:var(--fs,16px); line-height:1.1; color:#fff;
+  text-shadow:0 1px 4px rgba(0,0,0,.6); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; pointer-events:none}
+.c3-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none}
+.c3-card.has-img .c3-face::after{content:""; position:absolute; inset:0; background:linear-gradient(transparent 30%, rgba(0,0,0,.55)); pointer-events:none}
+.c3-shade{position:absolute; inset:0; z-index:2; background:#07061A; opacity:0; pointer-events:none}
+.c3-add .c3-face{background:rgba(92,242,255,.05); border:2px dashed rgba(92,242,255,.75); box-shadow:none}
+.c3-add .c3-face svg{width:38%; height:38%; fill:none; stroke:#5CF2FF; stroke-width:2.4; stroke-linecap:round}
+:root.th-arcade:not(#_):not(#__):not(#___) .c3-face, :root.th-arcade:not(#_):not(#__):not(#___) .c3-shade, :root.th-arcade:not(#_):not(#__):not(#___) .c3-back{border-radius:0}
+:root.th-arcade:not(#_):not(#__):not(#___) .c3-name{font-family:"Silkscreen",monospace; font-size:calc(var(--fs,16px) * .72); text-transform:uppercase}
 .fcard.cat .card-open{flex-direction:column; gap:10px}
 .fcard.cat .card-name{font-family:var(--font-display); font-size:clamp(17px, 2.6vw, 24px); font-weight:800; line-height:1.15}
 .fcard.cat .cat-ico{display:grid; place-items:center; width:54px; height:54px; border-radius:16px; background:var(--green); color:#fff}
@@ -2150,7 +2183,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 472</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 473</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4872,7 +4905,7 @@ function renderList(){
     // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
     const canAdd=!f.virtual && !folderLicks(f.id).length;
     // v432 : dossiers en camembert ; v438 : aussi en rangement (on range les parts dans le camembert)
-    fpRender(f, subs, canAdd); renderFolderLicks(box, subs.length>0||canAdd, true);
+    (c3On()? c3Render : fpRender)(f, subs, canAdd); renderFolderLicks(box, subs.length>0||canAdd, true);   // v473 : carrousel 3D (rangement / images : camembert)
     updSel(); sortUI(f, subs.length, folderLicks(f.id).length); imgUI(f, subs);
     $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+' dans « '+f.name+' »';
   } else {
@@ -5078,11 +5111,13 @@ function fpLines(s, max){ const out=[]; let cur='';
   if(cur) out.push(cur); return out.length? out : ['']; }
 function fpActsHide(){ clearTimeout(fp.hT); document.querySelectorAll('#fold-pie .fp-acts').forEach(b=>b.remove()); fp.actsId=null; }
 function fpActs(sf, pt){
-  const w=$('fold-pie'), inner=w && w.querySelector('.fp-in'), svg=inner && inner.querySelector('svg'); if(!svg) return;
+  const w=$('fold-pie'), inner=w && w.querySelector('.fp-in:not(.c3-old)'), svg=inner && inner.querySelector('svg'); if(!inner || (!svg && !(pt && pt.c3))) return;
   fpActsHide(); fp.actsId=sf.id;
-  const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/216;
   const b=document.createElement('div'); b.className='fp-acts';
-  b.style.left=(sr.left-ir.left+(pt.x+108)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+108)*k).toFixed(1)+'px';
+  // v473 : carrousel → pt = position dans le carrousel (haut de la carte de devant)
+  if(pt.c3){ b.style.left=pt.x.toFixed(1)+'px'; b.style.top=pt.y.toFixed(1)+'px'; }
+  else { const sr=svg.getBoundingClientRect(), ir=inner.getBoundingClientRect(), k=sr.width/216;
+    b.style.left=(sr.left-ir.left+(pt.x+108)*k).toFixed(1)+'px'; b.style.top=(sr.top-ir.top+(pt.y+108)*k).toFixed(1)+'px'; }
   if(pendingFolderDel===sf.id){
     const nl=treeLicks(sf.id).length, nd=descIds(sf.id).length-1, what=[nd?plural(nd,'sous-dossier'):'', nl?plural(nl,'lick'):''].filter(Boolean).join(' et ');
     b.classList.add('confirm');
@@ -5309,6 +5344,182 @@ function fpSlide(anim){
   G.style.transform='translateX('+(-fp.page*(fp.span||300)).toFixed(1)+'px)';
   document.querySelectorAll('#fold-pie .fp-dots button').forEach((b,i)=>b.setAttribute('aria-current', i===fp.page?'true':'false'));
 }
+/* ---------- v473 (demande de l'utilisateur) : CARROUSEL 3D des sous-dossiers ----------
+   Cartes posées sur un cylindre vu en perspective (vrai cercle qui tourne à l'infini de 5 à 12 dossiers, arc sinon).
+   Glisser = tourner (élan puis la carte la plus proche se cale), toucher la carte de devant = ouvrir, une carte de côté = elle vient devant.
+   À chaque image seuls transform / opacity changent (fluide), et la boucle s'arrête quand tout est immobile.
+   Rangement (⇅) et images des dossiers gardent l'ancien camembert. */
+const c3={field:null, ring:null, items:[], map:new Map(), pos:0, vel:0, target:0, drag:null, raf:0, last:0, fid:undefined, W:0, H:0, cw:0, ch:0, wacc:0};
+function c3On(){ return !sortMode && !(imgMode && imgFolder===state.folder); }
+function c3RM(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } }
+function c3Geo(){ const n=c3.items.length, ring=n>=5 && n<=12, step=ring? 360/n : 34;
+  return {n, ring, step, R: ring? (c3.cw*.72)/Math.tan(step*Math.PI/360) : c3.cw*1.75}; }
+function c3Front(){ const n=c3.items.length; if(!n) return null; const g=c3Geo(), r=Math.round(c3.pos);
+  return c3.items[g.ring? ((r%n)+n)%n : Math.max(0, Math.min(n-1, r))]; }
+function c3Fs(c){ const lw=Math.max(1, ...String(c.name||'').split(/\s+/).map(s=>s.length)), fs=Math.max(13, Math.min(24, c3.cw*.13));
+  return Math.max(10, Math.min(fs, (c3.cw-30)/(lw*.62))); }
+function c3Paint(c, sf, col, st, img, n){
+  c.el.style.setProperty('--c', col); c.el.dataset.st=st; c.name=sf.name;
+  c.el.setAttribute('aria-label','Ouvrir « '+sf.name+' »'); c.el.title=sf.name+' · '+plural(n,'lick');
+  c.face.innerHTML=''; c.face.appendChild(c.sh);
+  if(img){ const im=document.createElement('img'); im.className='c3-img'; im.alt=''; im.draggable=false; im.src=img; const cm=fimgCrop()[sf.id];
+    if(cm && cm.fx!=null){ const op=(cm.fx*100).toFixed(1)+'% '+(cm.fy*100).toFixed(1)+'%'; im.style.objectPosition=op; if(cm.z>1){ im.style.transformOrigin=op; im.style.transform='scale('+cm.z+')'; } }
+    c.face.appendChild(im); }
+  c.el.classList.toggle('has-img', !!img);
+  const nm=document.createElement('span'); nm.className='c3-name'; nm.textContent=sf.name; c.face.appendChild(nm);
+  c.el.style.setProperty('--fs', c3Fs(c).toFixed(1)+'px');
+}
+function c3Make(ring, add){
+  const el=document.createElement('div'); el.className='c3-card'+(add? ' c3-add' : ''); el.setAttribute('role','listitem');
+  const face=document.createElement('div'); face.className='c3-face'; const sh=document.createElement('div'); sh.className='c3-shade';
+  const back=document.createElement('div'); back.className='c3-back';   // dos de la carte : on voit tout le cercle derrière
+  el.append(face, back); ring.appendChild(el);
+  if(add){ el.style.setProperty('--c','#5CF2FF'); el.setAttribute('aria-label','Nouveau sous-dossier'); el.title='Nouveau sous-dossier';
+    face.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; face.appendChild(sh); }
+  const c={el, face, back, sh, add:!!add, ci:0};
+  el._c3=c;
+  el.addEventListener('contextmenu',e=>{ e.preventDefault(); if(c.sf && !c.sf.virtual && !c.sf.cat && c3Front()===c) c3Acts(c); });
+  el.addEventListener('pointerenter',e=>{ if(e.pointerType!=='mouse' || !canHover.matches || c3.drag) return; clearTimeout(fp.hT);
+    fp.hT=setTimeout(()=>{ if(c3Front()===c && c.sf && !c.sf.virtual && !c.sf.cat && !c3.drag && fp.actsId!==c.sf.id && !pendingFolderDel && !renaming && el.matches(':hover')) c3Acts(c); },350); });
+  el.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') clearTimeout(fp.hT); });
+  return c;
+}
+function c3Acts(c){ const s=1.06; fpActs(c.sf, {c3:true, x:c3.W/2, y:c3.H/2-c3.ch*s/2-2}); }
+function c3Open(c){
+  if(performance.now()-fp.noClick<350) return; fpActsHide();
+  if(c.add){ if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
+    const f=c.f; nmOpen({ph:'Nouveau dossier', back:'Annuler', done:async txt=>{ try{ const id=await createFolder(txt||'Nouveau dossier', f.id); fp.focusId=id; renderList(); }catch(err){ writeErr(err); } }}); return; }
+  pieEnter(c.el, c.sf.id);
+}
+// aller à la carte c (par le chemin le plus court sur le cercle)
+function c3GoTo(c){ const n=c3.items.length, g=c3Geo(); let d=c.ci-c3.pos; if(g.ring) d-=n*Math.round(d/n); c3.target=Math.round(c3.pos+d); c3Kick(); }
+function c3Step(k){ const g=c3Geo(), n=c3.items.length; let t=Math.round(c3.target)+k; if(!g.ring) t=Math.max(0, Math.min(n-1, t)); c3.target=t; fpActsHide(); c3Kick(); }
+function c3Kick(){ if(!c3.raf){ c3.last=0; c3.raf=requestAnimationFrame(c3Tick); } }
+function c3Bind(F){
+  F.addEventListener('pointerdown',e=>{
+    if((e.pointerType==='mouse' && e.button!==0) || (e.target.closest && e.target.closest('.fp-acts, .fp-name'))) return;
+    const card=e.target.closest && e.target.closest('.c3-card'), c=card && card._c3;
+    c3.drag={id:e.pointerId, x0:e.clientX, y0:e.clientY, p0:c3.pos, on:false, lx:e.clientX, lt:performance.now(), v:0, c, lp:false};
+    if(e.pointerType!=='mouse' && c && c.sf && !c.sf.virtual && !c.sf.cat && c3Front()===c){ const d=c3.drag;
+      clearTimeout(fp.lpT); fp.lpT=setTimeout(()=>{ if(c3.drag!==d || d.on) return; d.lp=true; fp.noClick=performance.now()+400; c3Acts(c);
+        try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} },450); }
+  });
+  const move=e=>{ const d=c3.drag; if(!d || e.pointerId!==d.id) return;
+    const dx=e.clientX-d.x0, dy=e.clientY-d.y0, now=performance.now();
+    if(!d.on){ if(d.lp || Math.abs(dx)<7 || Math.abs(dx)<Math.abs(dy)) return;
+      d.on=true; d.x0=e.clientX; d.p0=c3.pos; clearTimeout(fp.lpT); clearTimeout(fp.hT); fpActsHide(); try{ F.setPointerCapture(d.id); }catch(_){} F.classList.add('dragging'); }
+    const sp=Math.max(60, c3.cw*.85), g=c3Geo(), n=c3.items.length;
+    let p=d.p0-(e.clientX-d.x0)/sp;
+    if(!g.ring){ if(p<0) p=-Math.pow(-p, .7)*.5; else if(p>n-1) p=n-1+Math.pow(p-(n-1), .7)*.5; }   // élastique au bout
+    const dt=Math.max(1, now-d.lt); d.v=d.v*.6+(-(e.clientX-d.lx)/sp/(dt/1000))*.4; d.lx=e.clientX; d.lt=now;
+    c3.pos=p; c3.target=null; c3.vel=0; c3Kick(); };
+  const up=e=>{ const d=c3.drag; if(!d || e.pointerId!==d.id) return; c3.drag=null; clearTimeout(fp.lpT); F.classList.remove('dragging');
+    if(d.on){ fp.noClick=performance.now(); const g=c3Geo(), n=c3.items.length, v=performance.now()-d.lt>120? 0 : d.v;
+      let t=Math.round(c3.pos+Math.max(-6, Math.min(6, v*.3))); if(!g.ring) t=Math.max(0, Math.min(n-1, t));
+      c3.vel=v; c3.target=t; c3Kick(); return; }
+    if(d.lp || e.type==='pointercancel') return;
+    if(d.c){ if(c3Front()===d.c) c3Open(d.c); else c3GoTo(d.c); } };
+  addEventListener('pointermove',move,{passive:true}); addEventListener('pointerup',up); addEventListener('pointercancel',up);
+  F.addEventListener('wheel',e=>{ const v=Math.abs(e.deltaX)>Math.abs(e.deltaY)? e.deltaX : e.deltaY; if(!v) return; e.preventDefault();
+    c3.wacc+=v; if(Math.abs(c3.wacc)>=40){ c3Step(c3.wacc>0? 1 : -1); c3.wacc=0; } },{passive:false});
+  F.addEventListener('keydown',e=>{ if(e.target!==F) return;
+    if(e.key==='ArrowRight'){ e.preventDefault(); c3Step(1); } else if(e.key==='ArrowLeft'){ e.preventDefault(); c3Step(-1); }
+    else if(e.key==='Enter' || e.key===' '){ e.preventDefault(); const c=c3Front(); if(c) c3Open(c); } });
+}
+function c3Render(f, subs, canAdd){
+  const w=$('fold-pie'); if(!w) return;
+  if(!subs.length && !canAdd){ fpHide(); return; }
+  const RM=c3RM(), entering=c3.fid!==f.id || !c3.field || !c3.field.isConnected;
+  fp.fid=f.id; fp.pts=null; fp.page=0; fp.pages=1; fp.args=[f, subs, canAdd];
+  const focusId=fp.focusId; fp.focusId=null;
+  const hasLicks=folderLicks(f.id).length>0;
+  w.hidden=false; w.classList.remove('multi','sorting','imaging','land'); w.classList.toggle('with-licks', hasLicks);
+  w.style.minHeight=''; w.style.marginTop=''; w.style.justifyContent=''; w.style.removeProperty('--fp-s');
+  // ancien contenu : camembert retiré ; carrousel d'un autre dossier = il s'éloigne en s'effaçant
+  [...w.children].forEach(x=>{
+    if(x===c3.field && !entering) return;
+    if(x.classList.contains('c3-old')) return;
+    if(x.classList.contains('c3-field') && !RM && x.animate){
+      x.style.left=x.offsetLeft+'px'; x.style.top=x.offsetTop+'px'; x.classList.add('c3-old');
+      x.animate([{opacity:1, transform:'scale(1)'},{opacity:0, transform:'scale(.82)'}],{duration:230, easing:'cubic-bezier(.5,0,.8,.4)', fill:'forwards'});
+      setTimeout(()=>x.remove(), 260); }
+    else x.remove(); });
+  let F=c3.field;
+  if(entering){ F=document.createElement('div'); F.className='fp-in c3-field'; F.tabIndex=0; F.setAttribute('role','list'); F.setAttribute('aria-label','Dossiers (flèches gauche / droite pour tourner)');
+    const ring=document.createElement('div'); ring.className='c3-ring'; F.appendChild(ring); w.appendChild(F);
+    c3.field=F; c3.ring=ring; c3.map=new Map(); c3.items=[]; c3.fid=f.id; c3.vel=0; c3.drag=null; c3Bind(F); }
+  F.querySelectorAll('.fp-acts, .fp-name').forEach(x=>x.remove()); fp.actsId=null;
+  // place : toute la largeur de l'écran ; hauteur libre (moitié s'il y a des licks dessous)
+  const de=document.documentElement, dw=de.clientWidth||innerWidth, vv=(window.visualViewport && visualViewport.height)||innerHeight;
+  const vh=Math.min(TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight, innerHeight, vv);
+  const pr=w.parentElement.getBoundingClientRect(); w.style.marginLeft=(-pr.left)+'px'; w.style.marginRight=(-(dw-pr.right))+'px';
+  const top=F.getBoundingClientRect().top;
+  const W=Math.min(dw, 1000), H=Math.round(hasLicks? Math.max(200, Math.min(330, (vh-top)*.5)) : Math.max(190, vh-top-20));
+  let cw=Math.max(110, Math.min(230, W*.36)), ch=cw*1.25; if(ch>H*.7){ ch=Math.max(120, H*.7); cw=ch/1.25; }
+  c3.W=W; c3.H=H; c3.cw=cw; c3.ch=ch;
+  F.style.width=W+'px'; F.style.height=H+'px'; F.style.setProperty('--cw', cw.toFixed(1)+'px'); F.style.setProperty('--ch', ch.toFixed(1)+'px');
+  F.style.perspective=Math.round(Math.max(900, cw*5))+'px';
+  // cartes (gardées d'un rendu à l'autre : rien ne saute)
+  const act=activeIds(), n=subs.length, oldFront=c3Front(), oldFi=oldFront? c3.items.indexOf(oldFront) : -1, list=[], seen=new Set(), born=[];
+  subs.forEach((sf,i)=>{ const key='f:'+sf.id; seen.add(key); let c=c3.map.get(key);
+    const ls=treeLicks(sf.id), on=ls.filter(l=>act.includes(l.id)).length, st=ls.length && on===ls.length? 'on' : on? 'some' : '';
+    const col=kbCol((i+.5)/Math.max(1,n)), img=fimg.urls.get(sf.id)||'', sig=[sf.name, col, st, img, ls.length, JSON.stringify(fimgCrop()[sf.id]||0), cw.toFixed(0)].join('|');
+    if(!c || c.gone){ c=c3Make(c3.ring, false); c3.map.set(key,c); born.push(c); }
+    c.sf=sf; if(c.sig!==sig){ c.sig=sig; c3Paint(c, sf, col, st, img, ls.length); }
+    list.push(c); });
+  if(canAdd){ seen.add('+'); let c=c3.map.get('+'); if(!c || c.gone){ c=c3Make(c3.ring, true); c3.map.set('+',c); born.push(c); } c.f=f; list.push(c); }
+  c3.map.forEach((c,key)=>{ if(seen.has(key) || c.gone) return; c.gone=true; c.el.style.pointerEvents='none';
+    const done=()=>{ c.el.remove(); if(c3.map.get(key)===c) c3.map.delete(key); };
+    if(c.face.animate && !RM){ const a=c.face.animate([{opacity:1, transform:'scale(1)'},{opacity:0, transform:'scale(.5) translateY(30px)'}],{duration:280, easing:'ease-in', fill:'forwards'}); a.onfinish=done; setTimeout(done, 500); } else done(); });
+  // la carte de devant reste devant
+  const nf=oldFront? list.indexOf(oldFront) : -1, dl=(!entering && oldFi>=0 && nf>=0)? nf-oldFi : 0;
+  if(dl){ c3.pos+=dl; if(c3.target!=null) c3.target+=dl; list.forEach(c=>{ if(!born.includes(c)) c.ci+=dl; }); }
+  list.forEach((c,i)=>{ if(born.includes(c) || entering) c.ci=i; });
+  c3.items=list;
+  const g=c3Geo();
+  if(entering){ c3.target=0; c3.pos=RM? 0 : -1.4; c3.vel=0; }
+  if(!g.ring){ const m=list.length-1; if(c3.target!=null) c3.target=Math.max(0, Math.min(m, c3.target)); if(!c3.drag) c3.pos=Math.max(-1.4, Math.min(m+1, c3.pos)); }
+  if(focusId){ const c=c3.map.get('f:'+focusId); if(c){ c3GoTo(c);
+    if(c.face.animate && !RM) c.face.animate([{boxShadow:'0 0 0 0 var(--c)'},{boxShadow:'0 0 40px 10px var(--c)', offset:.4},{boxShadow:'0 0 18px 0 transparent'}],{duration:1300, delay:250}); } }
+  if(!RM) born.forEach(c=>{ if(entering || !c.face.animate) return; c.face.animate([{opacity:0, transform:'scale(.4)'},{opacity:1, transform:'scale(1)'}],{duration:420, easing:'cubic-bezier(.2,1.4,.4,1)', fill:'backwards'}); });
+  if(entering && !RM && F.animate) F.animate([{opacity:0},{opacity:1}],{duration:260, delay:fp.enterWait||0, fill:'backwards'});
+  fp.enterWait=0;
+  // renommage : champ au centre ; suppression à confirmer : boutons sur la carte de devant
+  const rn=renaming && subs.find(s=>s.id===renaming);
+  if(rn){ const nb=document.createElement('div'); nb.className='fp-name'; nb.appendChild(nameInput(rn)); F.appendChild(nb); const c=c3.map.get('f:'+rn.id); if(c) c3GoTo(c); }
+  const pd=pendingFolderDel && c3.map.get('f:'+pendingFolderDel);
+  if(pd) requestAnimationFrame(()=>{ if(pendingFolderDel===pd.sf.id) c3Acts(pd); });
+  c3Draw(); c3Kick();
+}
+function c3Draw(){
+  const g=c3Geo(), n=g.n, R=g.R;
+  c3.items.forEach(c=>{
+    let d=c.ci-c3.pos; if(g.ring) d-=n*Math.round(d/n);
+    const th=d*g.step, a=Math.abs(th), lim=g.ring? 181 : 118;
+    let o=a<=90? 1-a/90*.3 : Math.max(g.ring? .28 : 0, .7-(a-90)/(lim-90)*.7);
+    if(!g.ring && a>lim) o=0;
+    const s=1+.06*Math.max(0, 1-Math.abs(d));
+    c.el.style.transform='translateZ('+(-R).toFixed(1)+'px) rotateY('+th.toFixed(3)+'deg) translateZ('+R.toFixed(1)+'px) scale('+s.toFixed(4)+')';
+    // opacité sur les faces (sur la carte elle-même, elle aplatirait la 3D)
+    c.face.style.opacity=o.toFixed(3); c.back.style.opacity=(o*.8).toFixed(3);
+    c.el.style.visibility=o<.02? 'hidden' : '';
+    c.sh.style.opacity=Math.min(.72, a/90*.5).toFixed(3);
+    c.el.classList.toggle('front', Math.abs(d)<.5); });
+  const fa=fp.actsId && c3.map.get('f:'+fp.actsId), ae=fa && c3.field && c3.field.querySelector('.fp-acts');
+  if(ae && c3Front()!==fa) fpActsHide();
+}
+function c3Tick(t){
+  c3.raf=0; if(!c3.field || !c3.field.isConnected){ c3.last=0; return; }
+  const dt=c3.last? Math.min(.05, (t-c3.last)/1000) : 1/60; c3.last=t;
+  let busy=!!c3.drag;
+  if(!c3.drag && c3.target!=null){ const k=70, cc=2*Math.sqrt(k)*.88;
+    c3.vel+=((c3.target-c3.pos)*k-c3.vel*cc)*dt; c3.pos+=c3.vel*dt;
+    if(Math.abs(c3.target-c3.pos)<.0008 && Math.abs(c3.vel)<.002){ c3.pos=c3.target; c3.vel=0; } else busy=true; }
+  c3.items.forEach((c,i)=>{ const e=i-c.ci; if(Math.abs(e)>.001){ c.ci+=e*Math.min(1, dt*9); busy=true; } else c.ci=i; });
+  c3Draw();
+  if(busy) c3.raf=requestAnimationFrame(c3Tick); else c3.last=0;
+}
+addEventListener('resize',()=>{ clearTimeout(c3.rz); c3.rz=setTimeout(()=>{ if(c3.field && c3.field.isConnected && fp.args && c3On() && state.folder===fp.args[0].id) c3Render(...fp.args); },160); });
 function fpRender(f, subs, canAdd){
   const w=$('fold-pie'); if(!w) return;
   if(!subs.length && !canAdd){ fpHide(); return; }
