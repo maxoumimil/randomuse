@@ -853,6 +853,8 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 /* v475 : contour aux couleurs de l'image (dégradé conique --brd calculé depuis l'image) */
 /* v476 (essai demandé) : l'image prend toute la carte, plus de bord (la lueur garde la couleur moyenne de l'image) */
 .c3-card.has-img .c3-face{border:0; background:#120F26}
+/* v477 (demande de l'utilisateur) : souvent une tête sur l'image → le nom descend d'un quart de la hauteur de la carte */
+.c3-card.has-img .c3-name{transform:translateY(calc(var(--ch) * .25))}
 .c3-card.has-img .c3-back{border-color:var(--c)}
 /* v474 (demande de l'utilisateur) : mode images → le carrousel s'illumine, le bouton image bat */
 .c3-field::before{content:""; position:absolute; left:8%; right:8%; top:6%; bottom:2%; border-radius:50%; pointer-events:none; opacity:0; transition:opacity .35s ease;
@@ -2200,7 +2202,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 476</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 477</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
