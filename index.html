@@ -872,6 +872,14 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 @media (prefers-reduced-motion: reduce){ .c3-art .c3-float{animation:none} }
 .c3-art .c3-wv{fill:none; stroke-width:2.6; stroke-linecap:round; opacity:.25; animation:c3wave 2.4s ease-in-out infinite; animation-delay:calc(var(--k) * .35s)}
 @keyframes c3wave{0%,100%{opacity:.18} 45%{opacity:.85}}
+/* v496 : logos des catégories — égaliseur (Grooves), flèche qui avance + maison qui pulse (Cadences) */
+.c3-art .c3-eq{transform-box:fill-box; transform-origin:50% 100%; animation:c3eq 1.6s cubic-bezier(.45,0,.55,1) infinite; animation-delay:calc(var(--k) * -.37s)}
+@keyframes c3eq{0%,100%{transform:scaleY(1)} 30%{transform:scaleY(.62)} 60%{transform:scaleY(.88)}}
+.c3-art .c3-arc{animation:c3arc 1.4s linear infinite}
+@keyframes c3arc{to{stroke-dashoffset:-15}}
+.c3-art .c3-home{transform-box:fill-box; transform-origin:50% 50%; animation:c3home 2.4s ease-in-out infinite}
+@keyframes c3home{0%,100%{transform:scale(1); opacity:.85} 50%{transform:scale(1.12); opacity:1}}
+@media (prefers-reduced-motion: reduce){ .c3-art .c3-eq, .c3-art .c3-arc, .c3-art .c3-home{animation:none} }
 @media (prefers-reduced-motion: reduce){ .c3-art .c3-wv{animation:none; opacity:.5} }
 .c3-card.has-art .c3-name{transform:translateY(calc(var(--ch) * .34)); text-shadow:0 2px 10px rgba(20,8,50,.9)}dégradé conique --brd calculé depuis l'image) */
 /* v476 (essai demandé) : l'image prend toute la carte, plus de bord (la lueur garde la couleur moyenne de l'image) */
@@ -2235,7 +2243,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 495</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 496</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5476,6 +5484,84 @@ const C3_ART={'cat-int':(()=>{
    +'<path d="M51.3 23.2 V7.5" stroke="url(#c3p-n)" stroke-width="1.8" stroke-linecap="round"/>'
    +'<path d="M51.3 7.5 C53 11.5 58.5 12 57.2 18.5" fill="none" stroke="url(#c3p-n)" stroke-width="1.8" stroke-linecap="round"/></g>'
    +'</svg>'; })()};
+/* v496 (demande de l'utilisateur) : un logo du même style (volumes en dégradé, halo, petite animation) pour les 4 autres cartes */
+(()=>{
+  const P=a=>a.map(v=>(+v).toFixed(2)).join(' ');
+  // boîte isométrique : dessus en losange (demi-largeur a, demi-hauteur b), côtés de hauteur h ; dégradés <id>-t / -l / -r
+  const box=(x,y,a,b,h,id)=>'<g>'
+    +'<path d="M'+P([x-a,y+b])+' L'+P([x,y+2*b])+' L'+P([x,y+2*b+h])+' L'+P([x-a,y+b+h])+'Z" fill="url(#'+id+'-l)"/>'
+    +'<path d="M'+P([x,y+2*b])+' L'+P([x+a,y+b])+' L'+P([x+a,y+b+h])+' L'+P([x,y+2*b+h])+'Z" fill="url(#'+id+'-r)"/>'
+    +'<path d="M'+P([x,y])+' L'+P([x+a,y+b])+' L'+P([x,y+2*b])+' L'+P([x-a,y+b])+'Z" fill="url(#'+id+'-t)"/>'
+    +'<path d="M'+P([x-a,y+b])+' L'+P([x,y])+' L'+P([x+a,y+b])+'" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7" stroke-linejoin="round"/>'
+    +'<path d="M'+P([x,y+2*b])+' L'+P([x,y+2*b+h])+'" stroke="#fff" stroke-opacity=".22" stroke-width=".6"/></g>';
+  const grads=(id,t0,t1,l0,l1,r0,r1)=>'<linearGradient id="'+id+'-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+t0+'"/><stop offset="1" stop-color="'+t1+'"/></linearGradient>'
+    +'<linearGradient id="'+id+'-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+l0+'"/><stop offset="1" stop-color="'+l1+'"/></linearGradient>'
+    +'<linearGradient id="'+id+'-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+r0+'"/><stop offset="1" stop-color="'+r1+'"/></linearGradient>';
+  const halo=(id,c,c2)=>'<radialGradient id="'+id+'-glow" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="'+c+'" stop-opacity=".4"/><stop offset=".6" stop-color="'+c2+'" stop-opacity=".12"/><stop offset="1" stop-color="'+c2+'" stop-opacity="0"/></radialGradient>'
+    +'<radialGradient id="'+id+'-base" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="'+c+'" stop-opacity=".55"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>';
+  const note=(x,y,id)=>'<g class="c3-float"><ellipse cx="'+x+'" cy="'+y+'" rx="5.2" ry="3.7" transform="rotate(-22 '+x+' '+y+')" fill="url(#'+id+'-n)"/>'
+    +'<path d="M'+(x+4.8)+' '+(y-1.3)+' V'+(y-17)+'" stroke="url(#'+id+'-n)" stroke-width="1.8" stroke-linecap="round"/>'
+    +'<path d="M'+(x+4.8)+' '+(y-17)+' C'+(x+6.5)+' '+(y-13)+' '+(x+12)+' '+(y-12.5)+' '+(x+10.7)+' '+(y-6)+'" fill="none" stroke="url(#'+id+'-n)" stroke-width="1.8" stroke-linecap="round"/></g>';
+  const noteGrad=(id,c,y0,y1)=>'<linearGradient id="'+id+'-n" gradientUnits="userSpaceOnUse" x1="0" y1="'+y0+'" x2="0" y2="'+y1+'"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="'+c+'"/></linearGradient>';
+  const svg=(defs,body)=>'<svg class="c3-art" viewBox="0 0 100 125" aria-hidden="true"><defs>'+defs+'</defs>'+body+'</svg>';
+
+  // MÉLODIES : un ruban mélodique qui monte, des notes (perles) posées dessus
+  C3_ART['cat-mel']=(()=>{
+    const fy=t=>84-44*t-7*Math.sin(t*Math.PI*2.2), fx=t=>12+76*t;
+    let d=''; for(let i=0;i<=40;i++){ const t=i/40; d+=(i?' L':'M')+P([fx(t),fy(t)]); }
+    const pearls=[.1,.36,.62,.88].map((t,k)=>'<g class="c3-float" style="animation-delay:'+(k*.4)+'s"><circle cx="'+fx(t).toFixed(2)+'" cy="'+(fy(t)-5.2).toFixed(2)+'" r="4.6" fill="url(#c3m-o)"/><circle cx="'+(fx(t)-1.4).toFixed(2)+'" cy="'+(fy(t)-6.8).toFixed(2)+'" r="1.4" fill="#fff" fill-opacity=".85"/></g>').join('');
+    return svg(halo('c3m','#5CF2FF','#0A6E8C')
+      +'<linearGradient id="c3m-rb" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="88" y2="0"><stop offset="0" stop-color="#0D7FA0"/><stop offset=".55" stop-color="#5CF2FF"/><stop offset="1" stop-color="#E6FEFF"/></linearGradient>'
+      +'<radialGradient id="c3m-o" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#9AF7FF"/><stop offset="1" stop-color="#1A9CC0"/></radialGradient>'
+      +noteGrad('c3m','#9AF7FF',6,30),
+      '<rect width="100" height="125" fill="url(#c3m-glow)"/>'
+      +'<ellipse cx="50" cy="94" rx="44" ry="7" fill="url(#c3m-base)"/>'
+      +'<path d="'+d+'" fill="none" stroke="#02131C" stroke-opacity=".35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 4)"/>'
+      +'<path d="'+d+'" fill="none" stroke="url(#c3m-rb)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      +'<path d="'+d+'" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -1.8)"/>'
+      +pearls+note(74,22,'c3m'));
+  })();
+
+  // ACCORDS : trois plaques superposées (les notes empilées d'un accord), une note posée sur chacune
+  C3_ART['cat-acc']=(()=>{
+    const a=26, b=a*.5, h=5.5, ys=[66,49,32];
+    const slabs=ys.map((y,k)=>'<g class="c3-float" style="animation-delay:'+(k*.5)+'s">'+box(50,y,a,b,h,'c3a')
+      +'<ellipse cx="50" cy="'+(y+b)+'" rx="7.2" ry="3.6" fill="url(#c3a-o)"/><ellipse cx="48" cy="'+(y+b-1.2)+'" rx="2.4" ry="1" fill="#fff" fill-opacity=".8"/></g>').join('');
+    return svg(halo('c3a','#FF5FC8','#8C0F5E')+grads('c3a','#FFE6F6','#FF8CD9','#FF5FC8','#C42690','#B21F80','#6A0E4C')
+      +'<radialGradient id="c3a-o" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FF4FB8"/></radialGradient>',
+      '<rect width="100" height="125" fill="url(#c3a-glow)"/>'
+      +'<ellipse cx="50" cy="'+(ys[0]+2*b+h+6)+'" rx="44" ry="7" fill="url(#c3a-base)"/>'
+      +'<path d="M50 '+(ys[2]+b)+' V'+(ys[0]+2*b+h+4)+'" stroke="#FFD1EE" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="2 3"/>'
+      +slabs);
+  })();
+
+  // GROOVES : colonnes d'égaliseur en volume qui battent en rythme
+  C3_ART['cat-grv']=(()=>{
+    const a=6.6, b=a*.5, base=92, hs=[22,40,54,34,46], xs=[18,34,50,66,82];
+    const cols=xs.map((x,k)=>'<g class="c3-eq" style="--k:'+k+'">'+box(x, base-hs[k]-2*b, a, b, hs[k], 'c3g')+'</g>').join('');
+    return svg(halo('c3g','#5CFF9E','#0C7A45')+grads('c3g','#EAFFF2','#8DFFC0','#5CFF9E','#1DB863','#18A458','#0B5A30')+noteGrad('c3g','#A8FFD0',8,32),
+      '<rect width="100" height="125" fill="url(#c3g-glow)"/>'
+      +'<ellipse cx="50" cy="'+(base+2)+'" rx="46" ry="7" fill="url(#c3g-base)"/>'
+      +cols+note(44,24,'c3g'));
+  })();
+
+  // CADENCES : un escalier qui descend vers une plateforme lumineuse (la résolution), flèche qui y mène
+  C3_ART['cat-cad']=(()=>{
+    const S=13, a=S*Math.cos(Math.PI/6), b=S/2, x0=31, Y=50;
+    let cubes=''; [3,2,1].forEach((n,k)=>{ const x=x0+k*a, y=Y+k*b; for(let l=0;l<n;l++) cubes+=box(x, y-l*S, a, b, S, 'c3c'); });
+    const dx=x0+3*a, dy=Y+3*b+b+S;
+    return svg(halo('c3c','#FF9F43','#9A4A06')+grads('c3c','#FFF0DF','#FFC07E','#FF9F43','#D9690F','#C85E0C','#7A3505')
+      +'<radialGradient id="c3c-home" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFD29A"/><stop offset="1" stop-color="#FF9F43" stop-opacity="0"/></radialGradient>'
+      +'<linearGradient id="c3c-ar" gradientUnits="userSpaceOnUse" x1="'+x0+'" y1="0" x2="'+dx+'" y2="0"><stop offset="0" stop-color="#FFD7A8" stop-opacity=".5"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>',
+      '<rect width="100" height="125" fill="url(#c3c-glow)"/>'
+      +'<ellipse cx="'+(dx-8).toFixed(2)+'" cy="'+(dy+2).toFixed(2)+'" rx="44" ry="7" fill="url(#c3c-base)"/>'
+      +cubes
+      +'<g class="c3-home"><ellipse cx="'+dx.toFixed(2)+'" cy="'+dy.toFixed(2)+'" rx="'+(a*1.5).toFixed(2)+'" ry="'+(b*1.5).toFixed(2)+'" fill="url(#c3c-home)"/>'
+      +'<ellipse cx="'+dx.toFixed(2)+'" cy="'+dy.toFixed(2)+'" rx="'+(a*.85).toFixed(2)+'" ry="'+(b*.85).toFixed(2)+'" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".9"/></g>'
+      +'<path class="c3-arc" d="M'+P([x0-2, Y-2*S-4])+' C'+P([x0+18, Y-2*S-26])+' '+P([dx+14, dy-46])+' '+P([dx+2, dy-9])+'" fill="none" stroke="url(#c3c-ar)" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3.5"/>'
+      +'<path d="M'+P([dx-2.6, dy-14])+' L'+P([dx+1.6, dy-8])+' L'+P([dx+5.8, dy-14.6])+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
+  })();
+})();
 function c3Paint(c, sf, col, st, img, n){  c.el.style.setProperty('--c', col); c.el.dataset.st=st; c.name=sf.name;
   c.el.setAttribute('aria-label','Ouvrir « '+sf.name+' »'); c.el.title=sf.name+' · '+plural(n,'lick');
   c.face.innerHTML=''; c.face.appendChild(c.sh);
@@ -5560,7 +5646,7 @@ function c3GridLay(){
   const n=c3.items.length, W=c3.W, H=c3.H, cw=c3.cw, ch=c3.ch, gp=1.1;
   let best={s:0, cols:1};
   for(let cols=1; cols<=Math.max(1,n); cols++){ const rows=Math.ceil(n/cols), s=Math.min(1, (W-32)/(cols*cw*gp), (H-70)/(rows*ch*gp)); if(s>best.s+1e-6) best={s, cols}; }
-  const cols=best.cols, rows=Math.ceil(n/cols), oy=H*.10-18;   // centré au-dessus du bouton (v495 : cartes à 40 % de la hauteur, avant 46 %)
+  const cols=best.cols, rows=Math.ceil(n/cols), oy=c3.fixed? H*.10 : H*.10-18;   // centré au-dessus du bouton (v496 : page fixe sans bouton = centrée dans la hauteur) (v495 : cartes à 40 % de la hauteur, avant 46 %)
   c3.gs=best.s;
   c3.gp=c3.items.map((c,i)=>{ const r=Math.floor(i/cols), k=i%cols, inRow=Math.min(cols, n-r*cols);
     return {x:(k-(inRow-1)/2)*cw*best.s*gp, y:(r-(rows-1)/2)*ch*best.s*gp+oy}; });
