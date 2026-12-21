@@ -822,7 +822,7 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 #fold-pie .c3-field.dragging{cursor:grabbing}
 #fold-pie .c3-field.c3-old{position:absolute; pointer-events:none}
 #fold-pie .c3-field .fp-acts{z-index:30}
-#fold-pie .c3-field .fp-name{z-index:31}
+#fold-pie .c3-field .fp-name{z-index:31; top:10px; transform:translate(-50%,0)}   /* v480 : en haut, au-dessus du clavier du téléphone */
 .c3-ring{position:absolute; inset:0; transform-style:preserve-3d; pointer-events:none}
 .c3-card{position:absolute; left:50%; top:46%; width:var(--cw); height:var(--ch); margin:calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
   transform-style:preserve-3d; will-change:transform; pointer-events:auto; cursor:pointer}
@@ -2213,7 +2213,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 479</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 480</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5075,7 +5075,7 @@ if(TOUCH){
   vp.addEventListener('touchcancel',()=>end(true),{passive:true});
   // après un glissement, le doigt levé ne doit pas cocher / ouvrir la carte dessous
   vp.addEventListener('click',e=>{ if(performance.now()-pgNoClick<350){ e.preventDefault(); e.stopPropagation(); } },true);
-  let rzT=0; addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(state.view==='licks' && $('list-vp').classList.contains('paged')) renderList(); },200); });
+  let rzT=0; addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(!renaming && state.view==='licks' && $('list-vp').classList.contains('paged')) renderList(); },200); });
 }
 /* ---------- présentation en cartes (dossiers et licks) ---------- */
 const ICO_NOTE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.2V5.6l11-2.1v12.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.4" cy="18.3" rx="2.9" ry="2.3" fill="currentColor"/><ellipse cx="17.4" cy="15.8" rx="2.9" ry="2.3" fill="currentColor"/></svg>';
@@ -5570,7 +5570,8 @@ function c3Render(f, subs, canAdd){
     const ring=document.createElement('div'); ring.className='c3-ring'; F.appendChild(ring); w.appendChild(F);
     c3.field=F; c3.ring=ring; c3.map=new Map(); c3.items=[]; c3.fid=f.id; c3.vel=0; c3.drag=null; c3.grid=false; c3.gu=0; c3.gA=null; c3Bind(F);
     const gb=document.createElement('button'); gb.type='button'; gb.className='c3-gbtn'; gb.onclick=e=>{ e.stopPropagation(); c3SetGrid(!c3.grid); }; F.appendChild(gb); }
-  F.querySelectorAll('.fp-acts, .fp-name').forEach(x=>x.remove()); fp.actsId=null;
+  // v480 : le champ de renommage en cours est GARDÉ d'un rendu à l'autre (sinon le clavier du téléphone se ferme)
+  F.querySelectorAll('.fp-acts').forEach(x=>x.remove()); F.querySelectorAll('.fp-name').forEach(x=>{ if(!renaming || x.dataset.id!==renaming) x.remove(); }); fp.actsId=null;
   F.classList.toggle('c3-imaging', !!imgMode);
   // place : toute la largeur de l'écran ; hauteur libre (moitié s'il y a des licks dessous)
   const de=document.documentElement, dw=de.clientWidth||innerWidth, vv=(window.visualViewport && visualViewport.height)||innerHeight;
@@ -5609,7 +5610,7 @@ function c3Render(f, subs, canAdd){
   fp.enterWait=0;
   // renommage : champ au centre ; suppression à confirmer : boutons sur la carte de devant
   const rn=renaming && subs.find(s=>s.id===renaming);
-  if(rn){ const nb=document.createElement('div'); nb.className='fp-name'; nb.appendChild(nameInput(rn)); F.appendChild(nb); const c=c3.map.get('f:'+rn.id); if(c) c3GoTo(c); }
+  if(rn && !F.querySelector('.fp-name')){ const nb=document.createElement('div'); nb.className='fp-name'; nb.dataset.id=rn.id; nb.appendChild(nameInput(rn)); F.appendChild(nb); const c=c3.map.get('f:'+rn.id); if(c) c3GoTo(c); }
   const pd=pendingFolderDel && c3.map.get('f:'+pendingFolderDel);
   if(pd) requestAnimationFrame(()=>{ if(pendingFolderDel===pd.sf.id) c3Acts(pd); });
   c3GridLay(); c3GBtn(); c3Draw(); c3Kick();
@@ -5647,7 +5648,8 @@ function c3Tick(t){
   c3Draw();
   if(busy) c3.raf=requestAnimationFrame(c3Tick); else c3.last=0;
 }
-addEventListener('resize',()=>{ clearTimeout(c3.rz); c3.rz=setTimeout(()=>{ if(c3.field && c3.field.isConnected && fp.args && c3On() && state.folder===fp.args[0].id) c3Render(...fp.args); },160); });
+addEventListener('resize',()=>{ clearTimeout(c3.rz); c3.rz=setTimeout(()=>{ if(renaming) return;   // v480 : clavier du téléphone ouvert pour renommer → on ne redessine pas
+  if(c3.field && c3.field.isConnected && fp.args && c3On() && (state.folder==null? '__root' : state.folder)===fp.args[0].id) c3Render(...fp.args); },160); });
 function fpRender(f, subs, canAdd){
   const w=$('fold-pie'); if(!w) return;
   if(!subs.length && !canAdd){ fpHide(); return; }
