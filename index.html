@@ -2247,7 +2247,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 498</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 499</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5566,28 +5566,29 @@ const C3_ART={'cat-int':(()=>{
       +'<path d="M'+P([dx-2.6, dy-14])+' L'+P([dx+1.6, dy-8])+' L'+P([dx+5.8, dy-14.6])+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
   })();
 })();
+const C3_GCLEF='M75.6 102.8C75.5 102.3,75.6 102.3,75.8 102C80.3 97.8,83.7 92.6,83.7 86.2C83.7 82.6,82.7 79,81 76.5C80.4 75.6,79.3 74.5,78.9 74.5C78.3 74.5,77 75.5,76.2 76.5C73.1 79.9,72.1 85,72.1 89.4C72.1 91.7,72.4 94.5,72.7 96.2C72.8 96.6,72.8 96.7,72.3 97.2C66.3 102.1,60 108,60 116.4C60 123.6,64.9 130.5,75.1 130.5C76 130.5,77.1 130.4,78 130.2C78.4 130.1,78.5 130.1,78.6 130.6C79.1 133.4,79.7 137,79.7 138.9C79.7 145.1,75.6 145.8,73.1 145.8C70.9 145.8,69.8 145.1,69.8 144.6C69.8 144.3,70.2 144.2,71.1 143.9C72.4 143.5,73.9 142.4,73.9 140C73.9 137.7,72.4 135.8,69.9 135.8C67.1 135.8,65.5 138,65.5 140.5C65.5 143.2,67.1 147.3,73.4 147.3C76.1 147.3,81.5 146,81.5 139C81.5 136.6,80.8 132.7,80.3 130.1C80.2 129.6,80.3 129.7,80.9 129.4C85.1 127.7,87.8 124.2,87.8 119.5C87.8 114.2,83.9 109.5,77.8 109.5C76.8 109.5,76.8 109.5,76.6 108.8M79.5 80.9C80.9 80.9,82 82,82 84.3C82 88.9,78 92.6,74.8 95.5C74.5 95.8,74.3 95.7,74.2 95.1C74.1 94.1,74 92.7,74 91.3C74 84.9,77 80.9,79.5 80.9M75 109.1C75.1 109.9,75.1 109.9,74.3 110.1C70.7 111.4,68.3 114.6,68.3 118.2C68.3 121.9,70.3 124.6,73.1 125.5C73.4 125.6,73.9 125.8,74.2 125.8C74.5 125.8,74.7 125.6,74.7 125.3C74.7 125,74.4 124.9,74.1 124.8C72.4 124,71.1 122.2,71.1 120.3C71.1 118,72.7 116.2,75.3 115.5C75.9 115.3,76 115.4,76.1 115.8L78.2 128.2C78.3 128.6,78.2 128.6,77.6 128.8C76.9 128.9,76.1 129,75.3 129C68 129,63.3 124.9,63.3 119.2C63.3 116.7,63.7 113.4,67.2 109.5C69.7 106.8,71.6 105.2,73.5 103.7C73.9 103.3,74 103.4,74.1 103.8M77.8 115.7C77.7 115.2,77.8 115.1,78.3 115.2C81.7 115.4,84.4 118.3,84.4 121.9C84.4 124.5,82.8 126.6,80.5 127.8C80 128,80 128,79.9 127.5';   // v499 : clé de sol (VexFlow, taille 40, posée en 60,120)
 /* v497 (demande de l'utilisateur) : petit symbole pour les sous-dossiers Triades / Septième / Neuvième (repérés par leur nom) :
    des notes empilées en tierces sur une petite portée (3, 4 ou 5 notes) + le chiffre de l'accord, dans la couleur de la carte. */
 function c3SubArt(name){
   const k=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/s$/,'');
   const n={triade:3, septieme:4, neuvieme:5}[k]; if(!n) return '';
-  // v498 (demande : « plus moderne », pas de 3 pour les triades) : capsule de verre teintée, les notes = perles lumineuses empilées, chiffre en exposant
-  const lab={3:'', 4:'7', 5:'9'}[n], gap=11.5, cy=50, x=48, f=v=>v.toFixed(2);
-  const hh=(n-1)*gap+20, ty=cy-hh/2;
-  let dots='';
-  for(let i=0;i<n;i++){ const y=cy+(n-1)*gap/2-i*gap;
-    dots+='<g class="c3-pearl" style="--k:'+i+'"><circle cx="'+x+'" cy="'+f(y)+'" r="5" style="fill:var(--c)"/>'
-      +'<circle cx="'+x+'" cy="'+f(y)+'" r="5" fill="url(#c3s-sh)"/>'
-      +'<circle cx="'+(x-1.7)+'" cy="'+f(y-1.8)+'" r="1.5" fill="#fff" fill-opacity=".9"/></g>'; }
-  return '<svg class="c3-art c3-sub" viewBox="0 0 100 125" aria-hidden="true"><defs>'
-    +'<radialGradient id="c3s-sh" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>'
-    +'<linearGradient id="c3s-gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient></defs>'
-    +'<rect x="'+(x-11)+'" y="'+f(ty)+'" width="22" height="'+f(hh)+'" rx="11" style="fill:var(--c)" fill-opacity=".14"/>'
-    +'<rect x="'+(x-11)+'" y="'+f(ty)+'" width="22" height="'+f(hh)+'" rx="11" fill="url(#c3s-gl)" style="stroke:var(--c)" stroke-opacity=".75" stroke-width="1.2"/>'
-    +dots
-    +(lab? '<text x="'+(x+15)+'" y="'+f(ty+9)+'" font-size="17" font-weight="300" font-family="inherit" fill="#fff" fill-opacity=".95">'+lab+'</text>' : '')
-    +'</svg>';
-}
+  // v499 (demande : « des portées réalistes en gardant le code couleur ») : vraie portée (5 lignes, clé de sol de VexFlow, barres),
+  // l'accord en rondes empilées depuis le do (ligne supplémentaire), le tout dans la couleur de la carte.
+  const sp=6.5, yT=32, yE=yT+4*sp, f=v=>v.toFixed(2), x=60, rx=sp*.78, ry=sp*.52;
+  const steps=[-2,0,2,4,6].slice(0,n);   // do, mi, sol, si, ré (en demi-interlignes au-dessus du mi du bas)
+  let lines=''; for(let i=0;i<5;i++) lines+='<line x1="14" x2="86" y1="'+f(yT+i*sp)+'" y2="'+f(yT+i*sp)+'"/>';
+  const ring=(cx,cy)=>{ let p='M'+f(cx-rx)+' '+f(cy)+' a'+f(rx)+' '+f(ry)+' 0 1 0 '+f(2*rx)+' 0 a'+f(rx)+' '+f(ry)+' 0 1 0 '+f(-2*rx)+' 0Z';
+    const ix=rx*.48, iy=ry*.62, t=-1.05; let q='';   // trou de la ronde, penché
+    for(let k=0;k<=20;k++){ const a=k/20*Math.PI*2, u=ix*Math.cos(a), v=iy*Math.sin(a); q+=(k?' L':' M')+f(cx+u*Math.cos(t)-v*Math.sin(t))+' '+f(cy+u*Math.sin(t)+v*Math.cos(t)); }
+    return '<path d="'+p+q+'Z" fill-rule="evenodd" style="fill:var(--c)"/>'; };
+  const heads=steps.map(st=>ring(x, yE-st*sp/2)).join('');
+  return '<svg class="c3-art c3-sub" viewBox="0 0 100 125" aria-hidden="true">'
+    +'<g style="stroke:var(--c)" stroke-opacity=".7" stroke-width=".8">'+lines
+    +'<line x1="14" x2="14" y1="'+yT+'" y2="'+f(yE)+'"/><line x1="83.2" x2="83.2" y1="'+yT+'" y2="'+f(yE)+'"/></g>'
+    +'<line x1="85.4" x2="85.4" y1="'+yT+'" y2="'+f(yE)+'" style="stroke:var(--c)" stroke-width="2.4"/>'
+    +'<line x1="'+f(x-rx-3)+'" x2="'+f(x+rx+3)+'" y1="'+f(yE+sp)+'" y2="'+f(yE+sp)+'" style="stroke:var(--c)" stroke-width=".9"/>'
+    +'<path d="'+C3_GCLEF+'" transform="translate(19 '+f(yE-sp)+') scale('+(sp/10)+') translate(-60 -120)" style="fill:var(--c)"/>'
+    +heads+'</svg>';}
 function c3Paint(c, sf, col, st, img, n){  c.el.style.setProperty('--c', col); c.el.dataset.st=st; c.name=sf.name;
   c.el.setAttribute('aria-label','Ouvrir « '+sf.name+' »'); c.el.title=sf.name+' · '+plural(n,'lick');
   c.face.innerHTML=''; c.face.appendChild(c.sh);
