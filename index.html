@@ -2247,7 +2247,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 504</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 505</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2455,6 +2455,29 @@ SEED_PC.licks.push(...[['C majeur',[[0,1],[4,3],[7,5]]],['C mineur',[[0,1],[3,3]
       SEED_PC.licks.push({id:fid+'-'+i, name, folder:fid, tip:'', key:null, chords:[], ts:'none', notes});
     });
   });
+})();
+
+/* v505 (demande de l'utilisateur) : dossier « Shell voicings » dans Accords et cadences › Accords
+   — fondamentale + tierce + septième (sans quinte), sur do, en rondes ; deux positions + des II-V-I en shells.
+   (Cm7♭5 = même coquille que Cm7, et Cm6 = même coquille que C°7 : pas répétés.) */
+(()=>{
+  const SH='pc505-sh', P1='pc505-p1', P2='pc505-p2', P25='pc505-25';
+  SEED_PC.folders.push({id:SH, name:'Shell voicings', parent:'pc488-fmxk7qf4gmb5'},
+    {id:P1, name:'Position 1-3-7', parent:SH}, {id:P2, name:'Position 1-7-3', parent:SH}, {id:P25, name:'II-V-I en shells', parent:SH});
+  const ch=(q,i)=>({s:q[0][0], d:8, g:q[0][1], x:q.slice(1).map(([s,g])=>({s,g}))});
+  // [nom, tierce [s,g], septième (ou sixte) [s,g]]
+  const Q=[['Cmaj7',[4,3],[11,7]],['C7',[4,3],[10,7]],['Cm7',[3,3],[10,7]],['C°7',[3,3],[9,6]],['Cm(maj7)',[3,3],[11,7]],['C6',[4,3],[9,6]]];
+  Q.forEach(([n,t,s7],i)=>{
+    SEED_PC.licks.push({id:P1+'-'+i, name:n+' (1-3-7)', folder:P1, tip:'', key:null, chords:[], notes:[ch([[0,1],t,s7])]});
+    SEED_PC.licks.push({id:P2+'-'+i, name:n+' (1-7-3)', folder:P2, tip:'', key:null, chords:[], notes:[ch([[0,1],s7,[t[0]+12,t[1]]])]});
+  });
+  const IIVI=[
+    ['II-V-I majeur (1-3-7 → 1-7-3 → 1-3-7)', [[[2,2],[5,4],[12,1]], [[-5,5],[5,4],[11,7]], [[0,1],[4,3],[11,7]]], ['m7','7','maj7']],
+    ['II-V-I majeur (1-7-3 → 1-3-7 → 1-7-3)', [[[2,2],[12,1],[17,4]], [[7,5],[11,7],[17,4]], [[0,1],[11,7],[16,3]]], ['m7','7','maj7']],
+    ['II-V-I mineur (1-3-7 → 1-7-3 → 1-3-6)', [[[2,2],[5,4],[12,1]], [[-5,5],[5,4],[11,7]], [[0,1],[3,3],[9,6]]], ['m7b5','7','m6']],
+    ['II-V-I mineur (1-7-3 → 1-3-7 → 1-6-3)', [[[2,2],[12,1],[17,4]], [[7,5],[11,7],[17,4]], [[0,1],[9,6],[15,3]]], ['m7b5','7','m6']]];
+  IIVI.forEach(([n,cs,qs],i)=>SEED_PC.licks.push({id:P25+'-'+i, name:n, folder:P25, tip:'', key:null,
+    chords:qs.map((q,k)=>({p:8*k, r:[2,7,0][k], q})), notes:cs.map(ch)}));
 })();
 
 /* v504 (demande de l'utilisateur) : Triades, Septième et Neuvième (avec tout leur contenu) vont dans « Accords et cadences » › Accords */
@@ -5638,8 +5661,25 @@ const C3_ART={'cat-int':(()=>{
 const C3_GCLEF='M75.6 102.8C75.5 102.3,75.6 102.3,75.8 102C80.3 97.8,83.7 92.6,83.7 86.2C83.7 82.6,82.7 79,81 76.5C80.4 75.6,79.3 74.5,78.9 74.5C78.3 74.5,77 75.5,76.2 76.5C73.1 79.9,72.1 85,72.1 89.4C72.1 91.7,72.4 94.5,72.7 96.2C72.8 96.6,72.8 96.7,72.3 97.2C66.3 102.1,60 108,60 116.4C60 123.6,64.9 130.5,75.1 130.5C76 130.5,77.1 130.4,78 130.2C78.4 130.1,78.5 130.1,78.6 130.6C79.1 133.4,79.7 137,79.7 138.9C79.7 145.1,75.6 145.8,73.1 145.8C70.9 145.8,69.8 145.1,69.8 144.6C69.8 144.3,70.2 144.2,71.1 143.9C72.4 143.5,73.9 142.4,73.9 140C73.9 137.7,72.4 135.8,69.9 135.8C67.1 135.8,65.5 138,65.5 140.5C65.5 143.2,67.1 147.3,73.4 147.3C76.1 147.3,81.5 146,81.5 139C81.5 136.6,80.8 132.7,80.3 130.1C80.2 129.6,80.3 129.7,80.9 129.4C85.1 127.7,87.8 124.2,87.8 119.5C87.8 114.2,83.9 109.5,77.8 109.5C76.8 109.5,76.8 109.5,76.6 108.8M79.5 80.9C80.9 80.9,82 82,82 84.3C82 88.9,78 92.6,74.8 95.5C74.5 95.8,74.3 95.7,74.2 95.1C74.1 94.1,74 92.7,74 91.3C74 84.9,77 80.9,79.5 80.9M75 109.1C75.1 109.9,75.1 109.9,74.3 110.1C70.7 111.4,68.3 114.6,68.3 118.2C68.3 121.9,70.3 124.6,73.1 125.5C73.4 125.6,73.9 125.8,74.2 125.8C74.5 125.8,74.7 125.6,74.7 125.3C74.7 125,74.4 124.9,74.1 124.8C72.4 124,71.1 122.2,71.1 120.3C71.1 118,72.7 116.2,75.3 115.5C75.9 115.3,76 115.4,76.1 115.8L78.2 128.2C78.3 128.6,78.2 128.6,77.6 128.8C76.9 128.9,76.1 129,75.3 129C68 129,63.3 124.9,63.3 119.2C63.3 116.7,63.7 113.4,67.2 109.5C69.7 106.8,71.6 105.2,73.5 103.7C73.9 103.3,74 103.4,74.1 103.8M77.8 115.7C77.7 115.2,77.8 115.1,78.3 115.2C81.7 115.4,84.4 118.3,84.4 121.9C84.4 124.5,82.8 126.6,80.5 127.8C80 128,80 128,79.9 127.5';   // v499 : clé de sol (VexFlow, taille 40, posée en 60,120)
 /* v497 (demande de l'utilisateur) : petit symbole pour les sous-dossiers Triades / Septième / Neuvième (repérés par leur nom) :
    des notes empilées en tierces sur une petite portée (3, 4 ou 5 notes) + le chiffre de l'accord, dans la couleur de la carte. */
+/* v505 : symbole « Shell voicings » = une coquille de nautile (shell = coquille), dans la couleur de la carte */
+function c3ShellArt(){
+  const cx=54, cy=46, f=v=>v.toFixed(2), b=Math.log(1.9)/(Math.PI/2), a=.68, T=3.05*Math.PI;   // spirale logarithmique (×1,9 par quart de tour)
+  const R=t=>a*Math.exp(b*t), pt=t=>[cx+R(t)*Math.cos(t+Math.PI*.15), cy+R(t)*Math.sin(t+Math.PI*.15)];
+  let d=''; for(let i=0;i<=90;i++){ const t=T*i/90, p=pt(t); d+=(i?' L':'M')+f(p[0])+' '+f(p[1]); }
+  // bord extérieur : de l'extrémité de la spirale, on revient sur le tour d'avant (ouverture de la coquille)
+  const o=pt(T), back=pt(T-2*Math.PI);
+  let ch=''; for(let k=1;k<=9;k++){ const t=T-k*.62; if(t<2*Math.PI*.35) break; const p=pt(t), q=pt(t-2*Math.PI); ch+='<line x1="'+f(p[0])+'" y1="'+f(p[1])+'" x2="'+f(q[0])+'" y2="'+f(q[1])+'"/>'; }
+  return '<svg class="c3-art c3-sub" viewBox="0 0 100 125" aria-hidden="true">'
+    +'<path d="'+d+' L'+f(back[0])+' '+f(back[1])+'" style="fill:var(--c)" fill-opacity=".16"/>'
+    +'<g style="stroke:var(--c)" stroke-opacity=".55" stroke-width="1" stroke-linecap="round">'+ch+'</g>'
+    +'<path d="'+d+'" fill="none" style="stroke:var(--c)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    +'<line x1="'+f(o[0])+'" y1="'+f(o[1])+'" x2="'+f(back[0])+'" y2="'+f(back[1])+'" style="stroke:var(--c)" stroke-width="2.6" stroke-linecap="round"/>'
+    +'<path d="'+d+'" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".8" stroke-linecap="round" transform="translate(-.6 -.8)"/>'
+    +'</svg>';
+}
 function c3SubArt(name){
   const k=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/s$/,'');
+  if(k==='shell voicing') return c3ShellArt();
   const n={triade:3, septieme:4, neuvieme:5}[k]; if(!n) return '';
   // v499 (demande : « des portées réalistes en gardant le code couleur ») : vraie portée (5 lignes, clé de sol de VexFlow, barres),
   // l'accord en rondes empilées depuis le do (ligne supplémentaire), le tout dans la couleur de la carte.
