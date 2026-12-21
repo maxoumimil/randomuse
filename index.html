@@ -850,6 +850,19 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 .c3-add .c3-face svg{width:38%; height:38%; fill:none; stroke:#5CF2FF; stroke-width:2.4; stroke-linecap:round}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-face, :root.th-arcade:not(#_):not(#__):not(#___) .c3-shade, :root.th-arcade:not(#_):not(#__):not(#___) .c3-back{border-radius:0}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-name{font-family:"Silkscreen",monospace; font-size:calc(var(--fs,16px) * .72); text-transform:uppercase}
+/* v474 (demande de l'utilisateur) : mode images → le carrousel s'illumine, le bouton image bat */
+.c3-field::before{content:""; position:absolute; left:8%; right:8%; top:6%; bottom:2%; border-radius:50%; pointer-events:none; opacity:0; transition:opacity .35s ease;
+  background:radial-gradient(closest-side, rgba(92,242,255,.30), rgba(92,242,255,.10) 55%, transparent)}
+.c3-field.c3-imaging::before{opacity:1}
+.c3-face{transition:box-shadow .3s ease, filter .3s ease}
+.c3-field.c3-imaging .c3-face{filter:brightness(1.18) saturate(1.15); box-shadow:0 0 0 2px rgba(255,255,255,.8), 0 0 26px color-mix(in srgb, var(--c) 80%, transparent)}
+.c3-field.c3-imaging .c3-card.front .c3-face{box-shadow:0 0 0 3px #fff, 0 0 40px color-mix(in srgb, var(--c) 95%, transparent), 0 0 70px rgba(92,242,255,.45)}
+#img-btn{position:relative}
+#img-btn[aria-pressed="true"]{animation:imgBeat 1.15s cubic-bezier(.45,0,.55,1) infinite}
+#img-btn[aria-pressed="true"]::after{content:""; position:absolute; inset:-2px; border-radius:50%; border:2px solid var(--green); pointer-events:none; animation:imgRing 1.15s ease-out infinite}
+@keyframes imgBeat{0%,100%{transform:scale(1)} 50%{transform:scale(1.13)}}
+@keyframes imgRing{0%{transform:scale(1); opacity:.8} 70%,100%{transform:scale(1.6); opacity:0}}
+@media (prefers-reduced-motion: reduce){ #img-btn[aria-pressed="true"], #img-btn[aria-pressed="true"]::after{animation:none} }
 .fcard.cat .card-open{flex-direction:column; gap:10px}
 .fcard.cat .card-name{font-family:var(--font-display); font-size:clamp(17px, 2.6vw, 24px); font-weight:800; line-height:1.15}
 .fcard.cat .cat-ico{display:grid; place-items:center; width:54px; height:54px; border-radius:16px; background:var(--green); color:#fff}
@@ -2183,7 +2196,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 473</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 474</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5217,14 +5230,15 @@ function fimgRect(b, m){ const s0=Math.max(b[2]/m.iw, b[3]/m.ih), s=s0*Math.max(
   const fx=Math.min(1-b[2]/(2*IW), Math.max(b[2]/(2*IW), m.fx)), fy=Math.min(1-b[3]/(2*IH), Math.max(b[3]/(2*IH), m.fy));
   return {x:b[0]+b[2]/2-fx*IW, y:b[1]+b[3]/2-fy*IH, w:IW, h:IH, fx, fy}; }
 /* écran de recadrage : la part (sa vraie forme) en grand, l'image dedans ; 1 doigt = déplacer, 2 doigts = zoomer (molette à la souris) */
-function fcOpen(sf, url, meta, onDone, onCancel){
-  const NS='http://www.w3.org/2000/svg', R=100, RI=30;
+function fcOpen(sf, url, meta, onDone, onCancel, shape){
+  const NS='http://www.w3.org/2000/svg', R=100, RI=30, card=shape==='card';
   const part=document.querySelector('#fold-pie .fp-g .pie-part[data-id="'+CSS.escape(sf.id)+'"]'), A=(part && part._a)? part._a : {a0:-120, a1:-60};
-  const span=A.a1-A.a0, ring=span>=359.5, rad=a=>a*Math.PI/180, P=(r,a)=>(r*Math.cos(rad(a))).toFixed(2)+' '+(r*Math.sin(rad(a))).toFixed(2);
-  const d=ring? 'M0 '+(-R)+' A'+R+' '+R+' 0 1 1 0 '+R+' A'+R+' '+R+' 0 1 1 0 '+(-R)+' Z M0 '+(-RI)+' A'+RI+' '+RI+' 0 1 0 0 '+RI+' A'+RI+' '+RI+' 0 1 0 0 '+(-RI)+' Z'
+  const span=A.a1-A.a0, ring=!card && span>=359.5, rad=a=>a*Math.PI/180, P=(r,a)=>(r*Math.cos(rad(a))).toFixed(2)+' '+(r*Math.sin(rad(a))).toFixed(2);
+  // v474 : carte du carrousel = rectangle arrondi 100 × 125
+  const d=card? 'M10 0H90A10 10 0 0 1 100 10V115A10 10 0 0 1 90 125H10A10 10 0 0 1 0 115V10A10 10 0 0 1 10 0Z' : ring? 'M0 '+(-R)+' A'+R+' '+R+' 0 1 1 0 '+R+' A'+R+' '+R+' 0 1 1 0 '+(-R)+' Z M0 '+(-RI)+' A'+RI+' '+RI+' 0 1 0 0 '+RI+' A'+RI+' '+RI+' 0 1 0 0 '+(-RI)+' Z'
     : 'M'+P(RI,A.a0)+' L'+P(R,A.a0)+' A'+R+' '+R+' 0 '+(span>180?1:0)+' 1 '+P(R,A.a1)+' L'+P(RI,A.a1)+' A'+RI+' '+RI+' 0 '+(span>180?1:0)+' 0 '+P(RI,A.a0)+' Z';
-  let bb=[-R,-R,2*R,2*R];
-  if(!ring){ const xs=[], ys=[]; for(let k=0;k<=24;k++){ const a=rad(A.a0+span*k/24); xs.push(R*Math.cos(a)); ys.push(R*Math.sin(a)); }
+  let bb=card? [0,0,100,125] : [-R,-R,2*R,2*R];
+  if(!ring && !card){ const xs=[], ys=[]; for(let k=0;k<=24;k++){ const a=rad(A.a0+span*k/24); xs.push(R*Math.cos(a)); ys.push(R*Math.sin(a)); }
     [A.a0,A.a1].forEach(a=>{ xs.push(RI*Math.cos(rad(a))); ys.push(RI*Math.sin(rad(a))); });
     const x0=Math.min(...xs), y0=Math.min(...ys); bb=[x0, y0, Math.max(...xs)-x0, Math.max(...ys)-y0]; }
   const mg=Math.max(bb[2],bb[3])*0.12;
@@ -5266,22 +5280,22 @@ function imgUI(f, subs){
   b.hidden=!can; b.setAttribute('aria-pressed', imgMode);
   const tl=imgMode? 'Terminer (images)' : 'Images des dossiers'; b.setAttribute('aria-label',tl); b.title=tl;
 }
-$('img-btn').onclick=()=>{ imgMode=!imgMode; if(imgMode){ sortMode=false; toast('Touche un dossier pour lui choisir une image.'); } fpActsHide(); renderList(); };
+$('img-btn').onclick=()=>{ imgMode=!imgMode; if(imgMode){ sortMode=false; toast(c3On()? 'Tourne le carrousel et touche la carte de devant pour lui mettre une image.' : 'Touche un dossier pour lui choisir une image.'); } fpActsHide(); renderList(); };
 // réduit l'image (640 px max) en JPEG
 function fimgShrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image();
   im.onload=()=>{ const M=640, k=Math.min(1, M/Math.max(im.naturalWidth, im.naturalHeight)), w=Math.max(1,Math.round(im.naturalWidth*k)), h=Math.max(1,Math.round(im.naturalHeight*k));
     const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h); URL.revokeObjectURL(u);
     cv.toBlob(b=>b? res({blob:b, w, h}) : rej(new Error('blob')), 'image/jpeg', .82); };
   im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src=u; }); }
-function fpImgPick(sf){
+function fpImgPick(sf, shape){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.style.display='none'; document.body.appendChild(inp);
   inp.onchange=async()=>{ const file=inp.files && inp.files[0]; inp.remove(); if(!file) return;
     let sh; try{ sh=await fimgShrink(file); }catch(_){ toast("Cette image n'a pas pu être ouverte."); return; }
     // v448 : on cadre d'abord l'image dans la part ; Terminer = image gardée, ← = rien n'est changé
     const tmp=URL.createObjectURL(sh.blob);
     fcOpen(sf, tmp, {fx:.5, fy:.5, z:1, iw:sh.w, ih:sh.h}, meta=>{ URL.revokeObjectURL(tmp);
-      fimgCropSet(sf.id, meta); const sv=fimgPut(sf.id, sh.blob); imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
-      sv.catch(()=>toast("L'image n'a pas pu être enregistrée sur l'appareil.")); }, ()=>URL.revokeObjectURL(tmp)); };
+      fimgCropSet(sf.id, meta); const sv=fimgPut(sf.id, sh.blob); if(!shape) imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
+      sv.catch(()=>toast("L'image n'a pas pu être enregistrée sur l'appareil.")); }, ()=>URL.revokeObjectURL(tmp), shape); };
   inp.click(); setTimeout(()=>{ if(inp.isConnected && !inp.files.length) inp.remove(); }, 60000);
 }
 function fpImgTap(sf, pt){
@@ -5350,7 +5364,7 @@ function fpSlide(anim){
    À chaque image seuls transform / opacity changent (fluide), et la boucle s'arrête quand tout est immobile.
    Rangement (⇅) et images des dossiers gardent l'ancien camembert. */
 const c3={field:null, ring:null, items:[], map:new Map(), pos:0, vel:0, target:0, drag:null, raf:0, last:0, fid:undefined, W:0, H:0, cw:0, ch:0, wacc:0};
-function c3On(){ return !sortMode && !(imgMode && imgFolder===state.folder); }
+function c3On(){ return !sortMode; }   // v474 : le mode images reste dans le carrousel
 function c3RM(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } }
 function c3Geo(){ const n=c3.items.length, ring=n>=5 && n<=12, step=ring? 360/n : 34;
   return {n, ring, step, R: ring? (c3.cw*.72)/Math.tan(step*Math.PI/360) : c3.cw*1.75}; }
@@ -5363,7 +5377,9 @@ function c3Paint(c, sf, col, st, img, n){
   c.el.setAttribute('aria-label','Ouvrir « '+sf.name+' »'); c.el.title=sf.name+' · '+plural(n,'lick');
   c.face.innerHTML=''; c.face.appendChild(c.sh);
   if(img){ const im=document.createElement('img'); im.className='c3-img'; im.alt=''; im.draggable=false; im.src=img; const cm=fimgCrop()[sf.id];
-    if(cm && cm.fx!=null){ const op=(cm.fx*100).toFixed(1)+'% '+(cm.fy*100).toFixed(1)+'%'; im.style.objectPosition=op; if(cm.z>1){ im.style.transformOrigin=op; im.style.transform='scale('+cm.z+')'; } }
+    if(cm && cm.fx!=null && cm.iw && cm.ih){   // v474 : même cadrage exact que l'écran de recadrage (carte 100 × 125)
+      const r=fimgRect([0,0,100,125], cm); Object.assign(im.style, {inset:'auto', objectFit:'fill', left:r.x.toFixed(2)+'%', top:(r.y/1.25).toFixed(2)+'%', width:r.w.toFixed(2)+'%', height:(r.h/1.25).toFixed(2)+'%'}); }
+    else if(cm && cm.fx!=null){ const op=(cm.fx*100).toFixed(1)+'% '+(cm.fy*100).toFixed(1)+'%'; im.style.objectPosition=op; if(cm.z>1){ im.style.transformOrigin=op; im.style.transform='scale('+cm.z+')'; } }
     c.face.appendChild(im); }
   c.el.classList.toggle('has-img', !!img);
   const nm=document.createElement('span'); nm.className='c3-name'; nm.textContent=sf.name; c.face.appendChild(nm);
@@ -5384,9 +5400,26 @@ function c3Make(ring, add){
   el.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') clearTimeout(fp.hT); });
   return c;
 }
-function c3Acts(c){ const s=1.06; fpActs(c.sf, {c3:true, x:c3.W/2, y:c3.H/2-c3.ch*s/2-2}); }
+function c3Acts(c){ if(imgMode) return; const s=1.06; fpActs(c.sf, {c3:true, x:c3.W/2, y:c3.H/2-c3.ch*s/2-2}); }
+/* v474 (demande de l'utilisateur) : mode images dans le carrousel — toucher la carte de devant = choisir une image sur l'ordi / le téléphone ;
+   carte qui a déjà une image : Recadrer / Changer / Retirer au-dessus de la carte. Le mode reste actif (on peut en mettre plusieurs). */
+function c3ImgTap(c){
+  const sf=c.sf; if(!sf || sf.virtual || sf.cat) return;
+  if(!fimg.urls.has(sf.id)){ fpImgPick(sf, 'card'); return; }
+  fpActsHide(); fp.actsId=sf.id;
+  const b=document.createElement('div'); b.className='fp-acts';
+  b.style.left=(c3.W/2).toFixed(1)+'px'; b.style.top=(c3.H/2-c3.ch*1.06/2-2).toFixed(1)+'px';
+  const cr=document.createElement('button'); cr.className='btn small'; cr.textContent='Recadrer';
+  cr.onclick=()=>{ fpActsHide(); fcOpen(sf, fimg.urls.get(sf.id), Object.assign({fx:.5, fy:.5, z:1}, fimgCrop()[sf.id]||{}), meta=>{ fimgCropSet(sf.id, meta); renderList(); }, null, 'card'); };
+  const ch=document.createElement('button'); ch.className='btn small'; ch.textContent='Changer'; ch.onclick=()=>{ fpActsHide(); fpImgPick(sf, 'card'); };
+  const rm=document.createElement('button'); rm.className='btn small card-yes'; rm.textContent='Retirer';
+  rm.onclick=()=>{ fpActsHide(); fimgDel(sf.id).catch(()=>{}); fimgCropSet(sf.id, null); toast('Image retirée'); renderList(); };
+  b.append(cr, ch, rm); c3.field.appendChild(b);
+  if(b.animate && !c3RM()) b.animate([{opacity:0, scale:.6},{opacity:1, scale:1}],{duration:160, easing:'cubic-bezier(.2,1.3,.4,1)'});
+}
 function c3Open(c){
   if(performance.now()-fp.noClick<350) return; fpActsHide();
+  if(imgMode){ if(!c.add) c3ImgTap(c); return; }
   if(c.add){ if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
     const f=c.f; nmOpen({ph:'Nouveau dossier', back:'Annuler', done:async txt=>{ try{ const id=await createFolder(txt||'Nouveau dossier', f.id); fp.focusId=id; renderList(); }catch(err){ writeErr(err); } }}); return; }
   pieEnter(c.el, c.sf.id);
@@ -5400,7 +5433,7 @@ function c3Bind(F){
     if((e.pointerType==='mouse' && e.button!==0) || (e.target.closest && e.target.closest('.fp-acts, .fp-name'))) return;
     const card=e.target.closest && e.target.closest('.c3-card'), c=card && card._c3;
     c3.drag={id:e.pointerId, x0:e.clientX, y0:e.clientY, p0:c3.pos, on:false, lx:e.clientX, lt:performance.now(), v:0, c, lp:false};
-    if(e.pointerType!=='mouse' && c && c.sf && !c.sf.virtual && !c.sf.cat && c3Front()===c){ const d=c3.drag;
+    if(e.pointerType!=='mouse' && !imgMode && c && c.sf && !c.sf.virtual && !c.sf.cat && c3Front()===c){ const d=c3.drag;
       clearTimeout(fp.lpT); fp.lpT=setTimeout(()=>{ if(c3.drag!==d || d.on) return; d.lp=true; fp.noClick=performance.now()+400; c3Acts(c);
         try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} },450); }
   });
@@ -5434,6 +5467,7 @@ function c3Render(f, subs, canAdd){
   const focusId=fp.focusId; fp.focusId=null;
   const hasLicks=folderLicks(f.id).length>0;
   w.hidden=false; w.classList.remove('multi','sorting','imaging','land'); w.classList.toggle('with-licks', hasLicks);
+  if(imgMode) canAdd=false;   // v474 : pas de carte « + » en mode images
   w.style.minHeight=''; w.style.marginTop=''; w.style.justifyContent=''; w.style.removeProperty('--fp-s');
   // ancien contenu : camembert retiré ; carrousel d'un autre dossier = il s'éloigne en s'effaçant
   [...w.children].forEach(x=>{
@@ -5449,6 +5483,7 @@ function c3Render(f, subs, canAdd){
     const ring=document.createElement('div'); ring.className='c3-ring'; F.appendChild(ring); w.appendChild(F);
     c3.field=F; c3.ring=ring; c3.map=new Map(); c3.items=[]; c3.fid=f.id; c3.vel=0; c3.drag=null; c3Bind(F); }
   F.querySelectorAll('.fp-acts, .fp-name').forEach(x=>x.remove()); fp.actsId=null;
+  F.classList.toggle('c3-imaging', !!imgMode);
   // place : toute la largeur de l'écran ; hauteur libre (moitié s'il y a des licks dessous)
   const de=document.documentElement, dw=de.clientWidth||innerWidth, vv=(window.visualViewport && visualViewport.height)||innerHeight;
   const vh=Math.min(TOUCH? (parseFloat(getComputedStyle(de).getPropertyValue('--vh0'))||innerHeight) : innerHeight, innerHeight, vv);
