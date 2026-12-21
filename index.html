@@ -2221,7 +2221,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 485</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 486</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2414,16 +2414,16 @@ const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
    Rien n'est changé dans les données : à l'affichage, le dossier « Gammes » de Mélodies est remplacé par la part Gammes
    (ses sous-dossiers y vont directement), « Intervalles » de Mélodies devient « Mélodiques » et « Intervalles » de
    l'ancien « Accords et intervalles » devient « Harmoniques », tous deux dans la part Intervalles. */
-const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Fondamentaux', cat:true}, {id:'cat-gam', name:'Gammes', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}, {id:'cat-cad', name:'Cadences', cat:true}];   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences ; v481 (demande) : Intervalles → Fondamentaux
+const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Fondamentaux', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}, {id:'cat-cad', name:'Cadences', cat:true}];   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences ; v481 (demande) : Intervalles → Fondamentaux ; v486 (demande) : Gammes retirée (son contenu est dans Mélodies)
 const normN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function catView(fs){
   const ids=new Set(fs.map(f=>f.id)), top=f=>!f.parent || !ids.has(f.parent) && !CATS.some(c=>c.id===f.parent);
-  const hub=fs.find(f=>top(f) && normN(f.name)==='gammes');
-  const hubKeep=hub && custom.some(l=>l.folder===hub.id);   // le dossier Gammes a ses propres licks : on le garde (dans la part Gammes)
+  // v486 (demande de l'utilisateur) : plus de catégorie « Gammes » à l'entrée de Mes licks. Le dossier « Gammes » (et ses sous-dossiers)
+  // reste simplement dans Mélodies ; ce qui avait été rangé directement dans la catégorie Gammes va dans ce dossier (ou dans Mélodies s'il n'existe pas).
+  const hub=fs.find(f=>f.parent!=='cat-gam' && top(f) && normN(f.name)==='gammes');
   const out=[];
   fs.forEach(f=>{
-    if(hub && f.id===hub.id){ if(hubKeep) out.push({...f, parent:'cat-gam'}); return; }
-    if(hub && f.parent===hub.id){ out.push({...f, parent:'cat-gam'}); return; }
+    if(f.parent==='cat-gam'){ out.push({...f, parent:hub? hub.id : null}); return; }
     if(top(f) && ['intervalles','melodiques'].includes(normN(f.name))){ out.push({...f, parent:'cat-int', name:'Mélodiques', realName:f.name}); return; }
     if(f.parent==='cat-acc' && ['intervalles','harmoniques'].includes(normN(f.name))){ out.push({...f, parent:'cat-int', name:'Harmoniques', realName:f.name}); return; }
     out.push(f);
