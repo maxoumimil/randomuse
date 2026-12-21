@@ -2213,7 +2213,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 481</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 482</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4365,8 +4365,11 @@ async function renameFolder(f,name){
   if(f.builtin){ config.builtinName=name; saveConfig(); return; }
   // v364 : on garde le VRAI parent du dossier (l'affichage du camembert en change certains)
   const raw=folders.find(y=>y.id===f.id)||f;
-  if(db) await db.collection('folders').doc(f.id).set({name, createdAt:raw.createdAt||Date.now(), parent:raw.parent||null});
-  else { const x=folders.find(y=>y.id===f.id); if(x) x.name=name; LS.set('gl-folders',folders); }
+  // v482 (bug signalé par l'utilisateur) : certains dossiers sont rangés d'après leur NOM (ex. « Mélodiques » / « Harmoniques » → Fondamentaux).
+  // Renommés, ils retournaient à leur ancienne place et semblaient disparaître : on enregistre donc la place où ils sont affichés.
+  const par=(f.parent||null)!==(raw.parent||null)? (f.parent||null) : (raw.parent||null);
+  if(db) await db.collection('folders').doc(f.id).set({name, createdAt:raw.createdAt||Date.now(), parent:par});
+  else { const x=folders.find(y=>y.id===f.id); if(x){ x.name=name; x.parent=par; } LS.set('gl-folders',folders); }
 }
 async function deleteFolder(f){   // supprime aussi les sous-dossiers et leurs licks
   const fl=folderList(), all=descIds(f.id,fl).reverse(), ids=[];
