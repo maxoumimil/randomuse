@@ -824,7 +824,7 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 #fold-pie .c3-field .fp-acts{z-index:30}
 #fold-pie .c3-field .fp-name{z-index:31; top:10px; transform:translate(-50%,0)}   /* v480 : en haut, au-dessus du clavier du téléphone */
 .c3-ring{position:absolute; inset:0; transform-style:preserve-3d; pointer-events:none}
-.c3-card{position:absolute; left:50%; top:46%; width:var(--cw); height:var(--ch); margin:calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
+.c3-card{position:absolute; left:50%; top:40%; width:var(--cw); height:var(--ch); margin:calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
   transform-style:preserve-3d; will-change:transform; pointer-events:auto; cursor:pointer}
 .c3-face, .c3-back{backface-visibility:hidden; -webkit-backface-visibility:hidden}
 .c3-back{position:absolute; inset:0; border-radius:20px; transform:rotateY(180deg); pointer-events:none;
@@ -858,6 +858,10 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 .c3-gbtn svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round}
 .c3-gbtn[aria-pressed="true"]{background:#5CF2FF; color:#120F26}
 .c3-field.c3-grid{cursor:default}
+.c3-field.c3-sorting .c3-card{cursor:grab}
+.c3-field.c3-sorting .c3-card:not(.c3-lift) .c3-face{outline:2px dashed rgba(255,255,255,.4); outline-offset:4px}
+.c3-field.c3-sorting .c3-card.c3-lift{cursor:grabbing}
+.c3-field.c3-sorting .c3-card.c3-lift .c3-face{box-shadow:0 18px 40px rgba(0,0,0,.55), 0 0 30px color-mix(in srgb, var(--c) 70%, transparent)}
 .c3-field.c3-grid .c3-face{-webkit-box-reflect:below 0 linear-gradient(transparent, transparent)}
 .c3-field.c3-grid .c3-card:hover .c3-face{box-shadow:0 0 30px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 26px color-mix(in srgb, var(--c) 32%, transparent)}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-gbtn{border-radius:0}
@@ -906,6 +910,16 @@ html.pg-lock, html.pg-lock body{overflow:hidden}
 html.touch #list-vp:has(> #list.cat-grid){margin-left:-13px; margin-right:-13px}
 /* v237 : chemin + bouton ✓ sur la même ligne */
 .crumb-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.lk-bar{display:flex; align-items:center; gap:10px; margin-left:auto}
+.lk-bar:not(:has(> :not([hidden]))){display:none}
+/* v495 (demande de l'utilisateur) : sur téléphone, les boutons (écrire, ranger, images, tout cocher) montent sur la ligne du logo RandoMuse, à droite */
+html.touch .lk-bar{position:fixed; z-index:44; top:calc(12px + env(safe-area-inset-top, 0px)); right:calc(16px + env(safe-area-inset-right, 0px)); height:38px; gap:6px; margin:0; max-width:calc(100vw - 222px); transition:opacity .2s}
+html.touch body.show-top .lk-bar{opacity:0; pointer-events:none}
+html.touch #lk-bar #fold-tools{gap:6px; margin:0}
+html.touch #lk-bar .disp-btn{--lkb:clamp(30px, calc((100vw - 200px) / 4.6), 40px); width:var(--lkb); height:var(--lkb); min-width:0; min-height:0; padding:0; flex:0 1 auto; margin:0}
+html.touch #lk-bar .disp-btn svg{width:58%; height:58%}
+@media (max-width:399px){ html.touch body.v-licks .brand-fix{transform:scale(.85); transform-origin:left center} html.touch .lk-bar{max-width:calc(100vw - 196px)} }
+@media (max-width:349px){ html.touch body.v-licks .brand-fix{transform:scale(.75)} html.touch .lk-bar{max-width:calc(100vw - 172px)} }
 .crumb-row #sel-toggle{flex:none; margin-left:auto}   /* tout à droite */
 .crumb-row #sel-toggle[hidden]{display:none}
 html.touch #list-vp:has(> #list.cat-grid.paged)>#list>.lpage{padding:4px 4px}
@@ -2221,13 +2235,13 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 494</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 495</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
   <div id="view-licks" class="wrap" style="max-width:none" hidden>
     <section class="group">
-      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav><button class="disp-btn" id="sort-btn" aria-pressed="false" aria-label="Ranger : changer l'ordre des cartes" title="Ranger : changer l'ordre des cartes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="disp-btn" id="img-btn" aria-pressed="false" aria-label="Images des dossiers" title="Images des dossiers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4.5 17.5l5-5 3.5 3.5 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav><span class="lk-bar" id="lk-bar"><button class="disp-btn" id="sort-btn" aria-pressed="false" aria-label="Ranger : changer l'ordre des cartes" title="Ranger : changer l'ordre des cartes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="disp-btn" id="img-btn" aria-pressed="false" aria-label="Images des dossiers" title="Images des dossiers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4.5 17.5l5-5 3.5 3.5 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div>
       <div class="section-head">
         <div id="fold-head" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"></div>
         <span class="sync" id="sync">Chargement de tes licks…</span>
@@ -4148,7 +4162,7 @@ function go(v){
   const topWas=document.body.classList.contains('show-top');
   // écran tactile : le bandeau est le même (flottant en haut) sur toutes les pages, donc il ne change jamais de place ;
   // sur Communauté et Réglages il reste affiché en permanence
-  document.body.classList.toggle('on-play',v==='play'||v==='licks'||TOUCH); document.body.classList.remove('show-top');
+  document.body.classList.toggle('on-play',v==='play'||v==='licks'||TOUCH); document.body.classList.toggle('v-licks',v==='licks'); document.body.classList.remove('show-top');
   // toutes les pages : en arrivant par un onglet, le bandeau reste 3 s puis remonte tout seul
   if(topWas && showTopFn) showTopFn(true,false);
   if(TOUCH){ const tp=document.querySelector('.top'); if(tp) document.documentElement.style.setProperty('--top-h', tp.offsetHeight+'px'); }
@@ -4950,7 +4964,7 @@ function renderList(){
   if(!f) state.folder=null;
   const head=$('fold-head'); head.innerHTML='';
   // v237 : le bouton « tout cocher » (✓) est à côté du chemin, en haut
-  { const st=$('sel-toggle'), row=document.querySelector('.crumb-row'); if(row && st.parentElement!==row) row.appendChild(st); st.hidden=!f;
+  { const st=$('sel-toggle'), row=document.getElementById('lk-bar'); if(row && st.parentElement!==row) row.appendChild(st); st.hidden=!f;
     // v367 (demande de l'utilisateur) : écrire / renommer / poubelle EN HAUT, sur la ligne du chemin, vers le centre
     const ft=$('fold-tools'); if(row && ft.parentElement!==row) row.insertBefore(ft, $('sort-btn')); }
   $('crumbs').hidden=!f; $('fold-tools').hidden=!f; $('fold-help').hidden=true; $('fold-create').hidden=!!f;
@@ -5427,7 +5441,7 @@ function fpSlide(anim){
    Rangement (⇅) et images des dossiers gardent l'ancien camembert. */
 const c3={field:null, ring:null, items:[], map:new Map(), pos:0, vel:0, target:0, drag:null, raf:0, last:0, fid:undefined, W:0, H:0, cw:0, ch:0, wacc:0};
 const C3_ROOT={id:'__root', name:'Mes licks', virtual:true, fixed:true};   // v485 (demande) : première page FIXE = cartes en grille, pas de carrousel   // v478 : « dossier » racine du carrousel
-function c3On(){ return !sortMode; }   // v474 : le mode images reste dans le carrousel
+function c3On(){ return true; }   // v474 : le mode images reste dans le carrousel ; v495 : le rangement aussi (en grille)
 function c3RM(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } }
 function c3Geo(){ const n=c3.items.length, ring=n>=5 && n<=12, step=ring? 360/n : 34;
   return {n, ring, step, R: ring? (c3.cw*.72)/Math.tan(step*Math.PI/360) : c3.cw*1.75}; }
@@ -5520,7 +5534,7 @@ function c3Make(ring, add){
   el.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') clearTimeout(fp.hT); });
   return c;
 }
-function c3Acts(c){ if(imgMode || c3.grid) return; const s=1.06; fpActs(c.sf, {c3:true, x:c3.W/2, y:c3.H/2-c3.ch*s/2-2}); }
+function c3Acts(c){ if(imgMode || c3.grid) return; const s=1.06; fpActs(c.sf, {c3:true, x:c3.W/2, y:c3.H*.4-c3.ch*s/2-2}); }
 /* v474 (demande de l'utilisateur) : mode images dans le carrousel — toucher la carte de devant = choisir une image sur l'ordi / le téléphone ;
    carte qui a déjà une image : Recadrer / Changer / Retirer au-dessus de la carte. v475 : le mode s'arrête une fois l'image mise (ou recadrée / retirée). */
 function c3ImgTap(c){
@@ -5528,7 +5542,7 @@ function c3ImgTap(c){
   if(!fimg.urls.has(sf.id)){ fpImgPick(sf, 'card'); return; }
   fpActsHide(); fp.actsId=sf.id;
   const b=document.createElement('div'); b.className='fp-acts';
-  b.style.left=(c3.W/2).toFixed(1)+'px'; b.style.top=(c3.H/2-c3.ch*1.06/2-2).toFixed(1)+'px';
+  b.style.left=(c3.W/2).toFixed(1)+'px'; b.style.top=(c3.H*.4-c3.ch*1.06/2-2).toFixed(1)+'px';
   const cr=document.createElement('button'); cr.className='btn small'; cr.textContent='Recadrer';
   cr.onclick=()=>{ fpActsHide(); fcOpen(sf, fimg.urls.get(sf.id), Object.assign({fx:.5, fy:.5, z:1}, fimgCrop()[sf.id]||{}), meta=>{ fimgCropSet(sf.id, meta); imgMode=false; renderList(); }, null, 'card'); };
   const ch=document.createElement('button'); ch.className='btn small'; ch.textContent='Changer'; ch.onclick=()=>{ fpActsHide(); fpImgPick(sf, 'card'); };
@@ -5546,7 +5560,7 @@ function c3GridLay(){
   const n=c3.items.length, W=c3.W, H=c3.H, cw=c3.cw, ch=c3.ch, gp=1.1;
   let best={s:0, cols:1};
   for(let cols=1; cols<=Math.max(1,n); cols++){ const rows=Math.ceil(n/cols), s=Math.min(1, (W-32)/(cols*cw*gp), (H-70)/(rows*ch*gp)); if(s>best.s+1e-6) best={s, cols}; }
-  const cols=best.cols, rows=Math.ceil(n/cols), oy=H*.04-18;   // centré au-dessus du bouton
+  const cols=best.cols, rows=Math.ceil(n/cols), oy=H*.10-18;   // centré au-dessus du bouton (v495 : cartes à 40 % de la hauteur, avant 46 %)
   c3.gs=best.s;
   c3.gp=c3.items.map((c,i)=>{ const r=Math.floor(i/cols), k=i%cols, inRow=Math.min(cols, n-r*cols);
     return {x:(k-(inRow-1)/2)*cw*best.s*gp, y:(r-(rows-1)/2)*ch*best.s*gp+oy}; });
@@ -5554,7 +5568,7 @@ function c3GridLay(){
 function c3GBtn(){ const b=c3.field && c3.field.querySelector('.c3-gbtn'); if(!b) return;
   b.innerHTML=c3.grid? C3_ICO_RING : C3_ICO_GRID; b.setAttribute('aria-pressed', c3.grid? 'true' : 'false');
   const tl=c3.grid? 'Revenir au carrousel' : "Vue d'ensemble"; b.setAttribute('aria-label', tl); b.title=tl;
-  b.hidden=c3.fixed || (c3.items.length<2 && !c3.grid); }
+  b.hidden=c3.fixed || c3.sorting || (c3.items.length<2 && !c3.grid); }
 function c3SetGrid(on, c){
   if(!c3.field || c3.fixed) return; on=!!on; if(on===!!c3.grid && !c) return;
   c3.grid=on; clearTimeout(fp.hT); clearTimeout(fp.lpT); fpActsHide(); c3.vel=0;
@@ -5578,13 +5592,13 @@ function c3Bind(F){
   F.addEventListener('pointerdown',e=>{
     if((e.pointerType==='mouse' && e.button!==0) || (e.target.closest && e.target.closest('.fp-acts, .fp-name, .c3-gbtn'))) return;
     const card=e.target.closest && e.target.closest('.c3-card'), c=card && card._c3;
-    c3.drag={id:e.pointerId, x0:e.clientX, y0:e.clientY, p0:c3.pos, on:false, lx:e.clientX, lt:performance.now(), v:0, c, lp:false};
+    c3.drag={id:e.pointerId, x0:e.clientX, y0:e.clientY, p0:c3.pos, on:false, lx:e.clientX, lt:performance.now(), v:0, c, lp:false, sort:!!(c3.sorting && c && !c.add)};
     if(e.pointerType!=='mouse' && !imgMode && !c3.grid && c && c.sf && !c.sf.virtual && !c.sf.cat && c3Front()===c){ const d=c3.drag;
       clearTimeout(fp.lpT); fp.lpT=setTimeout(()=>{ if(c3.drag!==d || d.on) return; d.lp=true; fp.noClick=performance.now()+400; c3Acts(c);
         try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} },450); }
   });
   const move=e=>{ const d=c3.drag; if(!d || e.pointerId!==d.id) return;
-    if(c3.grid) return;   // v479 : en grille, pas de rotation
+    if(c3.grid){ if(d.sort) c3SortMove(d, e, F); return; }   // v479 : en grille, pas de rotation ; v495 : rangement
     const dx=e.clientX-d.x0, dy=e.clientY-d.y0, now=performance.now();
     if(!d.on){ if(d.lp || Math.abs(dx)<7 || Math.abs(dx)<Math.abs(dy)) return;
       d.on=true; d.x0=e.clientX; d.p0=c3.pos; clearTimeout(fp.lpT); clearTimeout(fp.hT); fpActsHide(); try{ F.setPointerCapture(d.id); }catch(_){} F.classList.add('dragging'); }
@@ -5594,6 +5608,7 @@ function c3Bind(F){
     const dt=Math.max(1, now-d.lt); d.v=d.v*.6+(-(e.clientX-d.lx)/sp/(dt/1000))*.4; d.lx=e.clientX; d.lt=now;
     c3.pos=p; c3.target=null; c3.vel=0; c3Kick(); };
   const up=e=>{ const d=c3.drag; if(!d || e.pointerId!==d.id) return; c3.drag=null; clearTimeout(fp.lpT); F.classList.remove('dragging');
+    if(c3.sorting){ if(d.sort) c3SortEnd(d); return; }   // v495 : en rangement, toucher une carte ne l'ouvre pas
     if(d.on){ fp.noClick=performance.now(); const g=c3Geo(), n=c3.items.length, v=performance.now()-d.lt>120? 0 : d.v;
       let t=Math.round(c3.pos+Math.max(-6, Math.min(6, v*.3))); if(!g.ring) t=Math.max(0, Math.min(n-1, t));
       c3.vel=v; c3.target=t; c3Kick(); return; }
@@ -5618,6 +5633,29 @@ function c3Bind(F){
     if(e.key==='ArrowRight'){ e.preventDefault(); c3Step(1); } else if(e.key==='ArrowLeft'){ e.preventDefault(); c3Step(-1); }
     else if(e.key==='Enter' || e.key===' '){ e.preventDefault(); const c=c3Front(); if(c) c3Open(c); } });
 }
+/* v495 (l'utilisateur : « l'outil ranger les cartes ne fonctionne plus ») : rangement DANS le carrousel.
+   ⇅ → les cartes passent en grille ; on en fait glisser une, les autres lui font de la place ; l'ordre est gardé (config.order). */
+function c3SortMove(d, e, F){
+  const c=d.c;
+  if(!d.on){ if(Math.hypot(e.clientX-d.x0, e.clientY-d.y0)<6) return; d.on=true; try{ F.setPointerCapture(d.id); }catch(_){}
+    const i=c3.items.indexOf(c), p=c._gx!=null? {x:c._gx, y:c._gy} : (c3.gp[i]||{x:0,y:0}); d.g0=p; c.el.classList.add('c3-lift');
+    try{ navigator.vibrate && navigator.vibrate(10); }catch(_){} }
+  c._dx=d.g0.x+(e.clientX-d.x0); c._dy=d.g0.y+(e.clientY-d.y0);
+  const nF=c3.items.filter(x=>!x.add).length; let best=0, bd=1e18;
+  for(let k=0;k<nF;k++){ const p=c3.gp[k]; if(!p) continue; const dd=(p.x-c._dx)**2+(p.y-c._dy)**2; if(dd<bd){ bd=dd; best=k; } }
+  const cur=c3.items.indexOf(c);
+  if(best!==cur){ c3.items.splice(cur,1); c3.items.splice(best,0,c); c3.items.forEach((x,i)=>{ x.ci=i; }); }
+  c3Kick();
+}
+function c3SortEnd(d){
+  const c=d.c; if(!c) return;
+  if(c._dx!=null){ c._gx=c._dx; c._gy=c._dy; }
+  c._dx=c._dy=undefined; c.el.classList.remove('c3-lift'); c3Kick();
+  if(!d.on) return;
+  fp.noClick=performance.now();
+  const ids=c3.items.filter(x=>!x.add && x.sf).map(x=>x.sf.id), key='f:'+c3.fid, old=config.order && config.order[key];
+  if(!old || old.join()!==ids.join()){ config.order={...(config.order||{}), [key]:ids}; saveConfig(); }
+}
 function c3Render(f, subs, canAdd){
   const w=$('fold-pie'); if(!w) return;
   if(!subs.length && !canAdd){ fpHide(); return; }
@@ -5626,7 +5664,8 @@ function c3Render(f, subs, canAdd){
   const focusId=fp.focusId; fp.focusId=null;
   const hasLicks=folderLicks(f.id).length>0;
   w.hidden=false; w.classList.remove('multi','sorting','imaging','land'); w.classList.toggle('with-licks', hasLicks);
-  if(imgMode) canAdd=false;   // v474 : pas de carte « + » en mode images
+  const sorting=!!sortMode && sortFolder===state.folder && !f.fixed;   // v495 : rangement = cartes en grille, on les fait glisser
+  if(imgMode || sorting) canAdd=false;   // v474 : pas de carte « + » en mode images (ni en rangement)
   w.style.minHeight=''; w.style.marginTop=''; w.style.justifyContent=''; w.style.removeProperty('--fp-s');
   // ancien contenu : camembert retiré ; carrousel d'un autre dossier = il s'éloigne en s'effaçant
   [...w.children].forEach(x=>{
@@ -5640,7 +5679,7 @@ function c3Render(f, subs, canAdd){
   let F=c3.field;
   if(entering){ F=document.createElement('div'); F.className='fp-in c3-field'; F.tabIndex=0; F.setAttribute('role','list'); F.setAttribute('aria-label','Dossiers (flèches gauche / droite pour tourner)');
     const ring=document.createElement('div'); ring.className='c3-ring'; F.appendChild(ring); w.appendChild(F);
-    c3.field=F; c3.ring=ring; c3.map=new Map(); c3.items=[]; c3.fid=f.id; c3.vel=0; c3.drag=null; c3.grid=false; c3.gu=0; c3.gA=null; c3Bind(F);
+    c3.field=F; c3.ring=ring; c3.map=new Map(); c3.items=[]; c3.fid=f.id; c3.vel=0; c3.drag=null; c3.grid=false; c3.sorting=false; c3.gu=0; c3.gA=null; c3Bind(F);
     const gb=document.createElement('button'); gb.type='button'; gb.className='c3-gbtn'; gb.onclick=e=>{ e.stopPropagation(); c3SetGrid(!c3.grid); }; F.appendChild(gb); }
   // v480 : le champ de renommage en cours est GARDÉ d'un rendu à l'autre (sinon le clavier du téléphone se ferme)
   F.querySelectorAll('.fp-acts').forEach(x=>x.remove()); F.querySelectorAll('.fp-name').forEach(x=>{ if(!renaming || x.dataset.id!==renaming) x.remove(); }); fp.actsId=null;
@@ -5651,7 +5690,7 @@ function c3Render(f, subs, canAdd){
   const pr=w.parentElement.getBoundingClientRect(); w.style.marginLeft=(-pr.left)+'px'; w.style.marginRight=(-(dw-pr.right))+'px';
   const top=F.getBoundingClientRect().top;
   const W=Math.min(dw, 1000), H=Math.round(hasLicks? Math.max(200, Math.min(330, (vh-top)*.5)) : Math.max(190, vh-top-20));
-  let cw=Math.max(110, Math.min(230, W*.36)), ch=cw*1.25; if(ch>H*.7){ ch=Math.max(120, H*.7); cw=ch/1.25; }
+  let cw=Math.max(110, Math.min(250, W*.44)), ch=cw*1.25;   /* v495 : cartes plus grandes (avant W*.36) */ if(ch>H*.7){ ch=Math.max(120, H*.7); cw=ch/1.25; }
   c3.W=W; c3.H=H; c3.cw=cw; c3.ch=ch;
   F.style.width=W+'px'; F.style.height=H+'px'; F.style.setProperty('--cw', cw.toFixed(1)+'px'); F.style.setProperty('--ch', ch.toFixed(1)+'px');
   F.style.perspective=Math.round(Math.max(900, cw*5))+'px';
@@ -5674,6 +5713,9 @@ function c3Render(f, subs, canAdd){
   c3.items=list;
   c3.fixed=!!f.fixed;
   if(c3.fixed){ c3.grid=true; c3.gu=1; c3.gA=null; F.classList.add('c3-grid','c3-fixed'); } else F.classList.remove('c3-fixed');
+  c3GridLay();
+  if(sorting && !c3.sorting){ c3.sorting=true; F.classList.add('c3-sorting'); if(!c3.grid) c3SetGrid(true); }
+  else if(!sorting && c3.sorting){ c3.sorting=false; F.classList.remove('c3-sorting'); if(c3.grid) c3SetGrid(false); }
   const g=c3Geo();
   if(entering){ c3.target=0; c3.pos=RM? 0 : -1.4; c3.vel=0; }
   if(!g.ring){ const m=list.length-1; if(c3.target!=null) c3.target=Math.max(0, Math.min(m, c3.target)); if(!c3.drag) c3.pos=Math.max(-1.4, Math.min(m+1, c3.pos)); }
@@ -5697,8 +5739,9 @@ function c3Draw(){
     let o=a<=90? 1-a/90*.3 : Math.max(g.ring? .28 : 0, .7-(a-90)/(lim-90)*.7);
     if(!g.ring && a>lim) o=0;
     const s=1+.06*Math.max(0, 1-Math.abs(d)), u=c3.gu||0;
-    if(u>.0005){ const v=1-u, gp=(c3.gp && c3.gp[i]) || {x:0, y:0};   // v479 : mélange cercle → grille
-      c.el.style.transform='translate3d('+(gp.x*u).toFixed(1)+'px,'+(gp.y*u).toFixed(1)+'px,0) translateZ('+(-R*v).toFixed(1)+'px) rotateY('+(th*v).toFixed(3)+'deg) translateZ('+(R*v).toFixed(1)+'px) scale('+(s*v+(c3.gs||1)*u).toFixed(4)+')';
+    if(u>.0005){ const v=1-u, tg=(c3.gp && c3.gp[i]) || {x:0, y:0}, lift=c._dx!=null;   // v479 : mélange cercle → grille
+      const gp=lift? {x:c._dx, y:c._dy} : c._gx!=null? {x:c._gx, y:c._gy} : tg;   // v495 : glissement doux vers sa place (rangement)
+      c.el.style.transform='translate3d('+(gp.x*u).toFixed(1)+'px,'+(gp.y*u).toFixed(1)+'px,'+(lift? 60 : 0)+'px) translateZ('+(-R*v).toFixed(1)+'px) rotateY('+(th*v).toFixed(3)+'deg) translateZ('+(R*v).toFixed(1)+'px) scale('+((s*v+(c3.gs||1)*u)*(lift? 1.06 : 1)).toFixed(4)+')';
       o=o*v+u; }
     else c.el.style.transform='translateZ('+(-R).toFixed(1)+'px) rotateY('+th.toFixed(3)+'deg) translateZ('+R.toFixed(1)+'px) scale('+s.toFixed(4)+')';
     // opacité sur les faces (sur la carte elle-même, elle aplatirait la 3D)
@@ -5719,6 +5762,9 @@ function c3Tick(t){
     c3.vel+=((c3.target-c3.pos)*k-c3.vel*cc)*dt; c3.pos+=c3.vel*dt;
     if(Math.abs(c3.target-c3.pos)<.0008 && Math.abs(c3.vel)<.002){ c3.pos=c3.target; c3.vel=0; } else busy=true; }
   c3.items.forEach((c,i)=>{ const e=i-c.ci; if(Math.abs(e)>.001){ c.ci+=e*Math.min(1, dt*9); busy=true; } else c.ci=i; });
+  c3.items.forEach((c,i)=>{ const tg=c3.gp && c3.gp[i]; if(!tg) return;   // v495 : place dans la grille (glisse quand l'ordre change)
+    if(c._gx==null || !c3.gu){ c._gx=tg.x; c._gy=tg.y; return; }
+    const ex=tg.x-c._gx, ey=tg.y-c._gy; if(Math.abs(ex)+Math.abs(ey)>.4){ const k=Math.min(1, dt*14); c._gx+=ex*k; c._gy+=ey*k; busy=true; } else { c._gx=tg.x; c._gy=tg.y; } });
   c3Draw();
   if(busy) c3.raf=requestAnimationFrame(c3Tick); else c3.last=0;
 }
