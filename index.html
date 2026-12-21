@@ -2221,7 +2221,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 486</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 487</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8513,10 +8513,11 @@ $('import-file').onchange=async e=>{
       const ready=todo.filter(f=>!f.parent||!ids.has(f.parent)||map[f.parent]);
       const batch=ready.length? ready : [todo[0]];   // boucle éventuelle : on la casse
       for(const f of batch){
-        const name=f.name.slice(0,40)||'Dossier importé', parent=(f.parent&&map[f.parent])||null;
+        // v487 : un dossier rangé dans une catégorie (Accords, Fondamentaux…) y retourne (avant : il partait dans Mélodies)
+        const name=f.name.slice(0,40)||'Dossier importé', parent=(f.parent&&(map[f.parent] || (CATS.some(c=>c.id===f.parent && c.id!=='cat-mel')? f.parent : null)))||null;
         // noms comparés sans tenir compte des majuscules, des accents ni d'un « s » final (« Gamme » = « gammes »)
         const norm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim().replace(/s$/,'');
-        const found=(f.id==='builtin' && fl().find(x=>x.builtin)) || fl().find(x=>norm(x.name)===norm(name) && !x.builtin && (effParent(x)||null)===parent);
+        const found=(f.id==='builtin' && fl().find(x=>x.builtin)) || fl().find(x=>norm(x.name)===norm(name) && !x.builtin && effParent(x)===(parent||'cat-mel'));   // v487 : un dossier qui existe déjà est réutilisé (avant : créé en double à la racine de Mélodies)
         map[f.id]=found? found.id : await createFolder(name, parent);
       }
       todo=todo.filter(f=>!batch.includes(f));
