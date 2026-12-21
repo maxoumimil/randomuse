@@ -861,7 +861,12 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 .c3-field.c3-grid .c3-face{-webkit-box-reflect:below 0 linear-gradient(transparent, transparent)}
 .c3-field.c3-grid .c3-card:hover .c3-face{box-shadow:0 0 30px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 26px color-mix(in srgb, var(--c) 32%, transparent)}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-gbtn{border-radius:0}
-/* v475 : contour aux couleurs de l'image (dégradé conique --brd calculé depuis l'image) */
+/* v484 : dessin plein carte (carte Fondamentaux) */
+.c3-art{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; filter:drop-shadow(0 0 6px rgba(183,123,255,.45))}
+.c3-art .c3-wv{fill:none; stroke-width:2.6; stroke-linecap:round; opacity:.25; animation:c3wave 2.4s ease-in-out infinite; animation-delay:calc(var(--k) * .35s)}
+@keyframes c3wave{0%,100%{opacity:.18} 45%{opacity:.85}}
+@media (prefers-reduced-motion: reduce){ .c3-art .c3-wv{animation:none; opacity:.5} }
+.c3-card.has-art .c3-name{transform:translateY(calc(var(--ch) * .34)); text-shadow:0 2px 10px rgba(20,8,50,.9)}dégradé conique --brd calculé depuis l'image) */
 /* v476 (essai demandé) : l'image prend toute la carte, plus de bord (la lueur garde la couleur moyenne de l'image) */
 .c3-card.has-img .c3-face{border:0; background:#120F26}
 /* v477 (demande de l'utilisateur) : souvent une tête sur l'image → le nom descend d'un quart de la hauteur de la carte */
@@ -2213,7 +2218,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 483</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 484</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5394,8 +5399,22 @@ function c3Front(){ const n=c3.items.length; if(!n) return null; const g=c3Geo()
   return c3.items[g.ring? ((r%n)+n)%n : Math.max(0, Math.min(n-1, r))]; }
 function c3Fs(c){ const lw=Math.max(1, ...String(c.name||'').split(/\s+/).map(s=>s.length)), fs=Math.max(13, Math.min(24, c3.cw*.13));
   return Math.max(10, Math.min(fs, (c3.cw-30)/(lw*.62))); }
-function c3Paint(c, sf, col, st, img, n){
-  c.el.style.setProperty('--c', col); c.el.dataset.st=st; c.name=sf.name;
+/* v484 (demande de l'utilisateur) : dessin plein carte sur la carte « Fondamentaux » (cat-int) : un DIAPASON (la note fondamentale)
+   d'où partent des ondes, dans le violet de la carte, en dégradés ; les ondes pulsent doucement. */
+const C3_ART={'cat-int':'<svg class="c3-art" viewBox="0 0 100 125" aria-hidden="true">'
+ +'<defs><radialGradient id="c3a-glow" cx="50%" cy="34%" r="60%"><stop offset="0" stop-color="#C99BFF" stop-opacity=".55"/><stop offset=".55" stop-color="#7B3FE0" stop-opacity=".18"/><stop offset="1" stop-color="#7B3FE0" stop-opacity="0"/></radialGradient>'
+ +'<linearGradient id="c3a-fork" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="92"><stop offset="0" stop-color="#F3E8FF"/><stop offset=".35" stop-color="#C99BFF"/><stop offset=".75" stop-color="#9156F0"/><stop offset="1" stop-color="#5B2BB5"/></linearGradient>'
+ +'<linearGradient id="c3a-wave" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E7D4FF"/><stop offset="1" stop-color="#9A5CFF"/></linearGradient>'
+ +'<linearGradient id="c3a-wave2" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#E7D4FF"/><stop offset="1" stop-color="#9A5CFF"/></linearGradient></defs>'
+ +'<rect x="0" y="0" width="100" height="125" fill="url(#c3a-glow)"/>'
+ +[0,1,2].map(k=>{ const r=21+k*9, a=50*Math.PI/180, y0=36, p=(s)=>(50+s*r*Math.cos(a)).toFixed(2)+' '+(y0-r*Math.sin(a)).toFixed(2), q=(s)=>(50+s*r*Math.cos(a)).toFixed(2)+' '+(y0+r*Math.sin(a)).toFixed(2);
+   return '<path class="c3-wv" style="--k:'+k+'" d="M'+p(1)+' A'+r+' '+r+' 0 0 1 '+q(1)+'" stroke="url(#c3a-wave)"/><path class="c3-wv" style="--k:'+k+'" d="M'+p(-1)+' A'+r+' '+r+' 0 0 0 '+q(-1)+'" stroke="url(#c3a-wave2)"/>'; }).join('')
+ +'<path d="M40 12 V44 Q40 58 50 58 Q60 58 60 44 V12" fill="none" stroke="url(#c3a-fork)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>'
+ +'<path d="M50 58 V83" stroke="url(#c3a-fork)" stroke-width="6.5" stroke-linecap="round"/>'
+ +'<ellipse cx="50" cy="88" rx="7.5" ry="4.2" fill="#5B2BB5" stroke="#9156F0" stroke-width="1.2"/>'
+ +'<path d="M38.6 15 V42" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/><path d="M58.6 15 V42" stroke="#fff" stroke-opacity=".3" stroke-width="1.1" stroke-linecap="round"/>'
+ +'</svg>'};
+function c3Paint(c, sf, col, st, img, n){  c.el.style.setProperty('--c', col); c.el.dataset.st=st; c.name=sf.name;
   c.el.setAttribute('aria-label','Ouvrir « '+sf.name+' »'); c.el.title=sf.name+' · '+plural(n,'lick');
   c.face.innerHTML=''; c.face.appendChild(c.sh);
   if(img){ const im=document.createElement('img'); im.className='c3-img'; im.alt=''; im.draggable=false; im.src=img; const cm=fimgCrop()[sf.id];
@@ -5403,6 +5422,8 @@ function c3Paint(c, sf, col, st, img, n){
       const r=fimgRect([0,0,100,125], cm); Object.assign(im.style, {inset:'auto', objectFit:'fill', left:r.x.toFixed(2)+'%', top:(r.y/1.25).toFixed(2)+'%', width:r.w.toFixed(2)+'%', height:(r.h/1.25).toFixed(2)+'%'}); }
     else if(cm && cm.fx!=null){ const op=(cm.fx*100).toFixed(1)+'% '+(cm.fy*100).toFixed(1)+'%'; im.style.objectPosition=op; if(cm.z>1){ im.style.transformOrigin=op; im.style.transform='scale('+cm.z+')'; } }
     c.face.appendChild(im); }
+  else if(C3_ART[sf.id]) c.face.insertAdjacentHTML('beforeend', C3_ART[sf.id]);
+  c.el.classList.toggle('has-art', !img && !!C3_ART[sf.id]);
   c.el.classList.toggle('has-img', !!img);
   c.el.style.removeProperty('--brd');
   if(img) c3ImgCols(img, fimgCrop()[sf.id]).then(r=>{ if(!r || c.sig==null || !c.el.isConnected || !c.el.classList.contains('has-img')) return;
