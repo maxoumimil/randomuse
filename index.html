@@ -2247,7 +2247,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 499</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 500</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4901,8 +4901,19 @@ function addCard(box, parent){
 /* aperçu de la partition au survol d'une carte de lick (souris seulement) */
 let peekEl=null, peekT=null, peekOffT=null, lp=null, lpT=null;
 const canHover=window.matchMedia? matchMedia('(hover:hover) and (pointer:fine)') : {matches:true};
-function peekShow(card, l, force){
+/* v500 (demande de l'utilisateur, tablette) : au doigt, l'aperçu est TOUJOURS juste au-dessus du doigt (et le suit) */
+let peekPt=null; const PEEK_FINGER=46;
+function peekAt(){
+  if(!peekEl || !peekPt) return null;
+  const m=10, w=peekEl.offsetWidth, h=peekEl.offsetHeight;
+  const x=Math.max(m, Math.min(peekPt.x-w/2, innerWidth-w-m)), y=Math.max(m, peekPt.y-PEEK_FINGER-h);
+  peekEl.style.left=x+'px'; peekEl.style.top=y+'px'; peekEl.style.transformOrigin=(peekPt.x-x)+'px 100%';
+  return {x, y};
+}
+function peekFollow(pt){ if(!peekEl || !peekEl.dataset.lid) return; peekPt=pt; peekAt(); }
+function peekShow(card, l, force, pt){
   if((!canHover.matches && !force) || drag || sortMode) return;
+  peekPt=pt||null;
   clearTimeout(peekT);
   peekT=setTimeout(()=>{
     if(!card.isConnected) return;
@@ -4960,7 +4971,7 @@ function peekShow(card, l, force){
         pv.muted=false; const p=pv.play(); if(p) p.catch(()=>{ pv.muted=true; pv.play().catch(()=>{}); });
       });
     } else pv.pause();
-    peekEl.style.left=x+'px'; peekEl.style.top=y+'px'; peekEl.style.transformOrigin=(r.left+r.width/2-x)+'px '+(below?'0':'100%');
+    if(!peekAt()){ peekEl.style.left=x+'px'; peekEl.style.top=y+'px'; peekEl.style.transformOrigin=(r.left+r.width/2-x)+'px '+(below?'0':'100%'); }
     if(!was){ void peekEl.offsetWidth; requestAnimationFrame(()=>peekEl.classList.add('open')); }
   },40);
 }
@@ -6317,18 +6328,19 @@ function renderFolderLicks(box, hasSubs, noLabel){
     // écran tactile : doigt appuyé ~0,45 s sur la carte = aperçu de la portée (comme le survol à la souris) ; lever le doigt le cache
     card.addEventListener('touchstart',e=>{
       if(e.touches.length!==1 || (e.target.closest && e.target.closest('.card-acts, .card-confirm'))) return;
-      const t0=e.touches[0]; lp={x:t0.clientX, y:t0.clientY, on:false, card};
+      const t0=e.touches[0]; lp={x:t0.clientX, y:t0.clientY, cx:t0.clientX, cy:t0.clientY, on:false, card};
       // v298 (demande de l'utilisateur) : appui long = aperçu de la portée seulement (plus de boutons sur la carte)
-      clearTimeout(lpT); lpT=setTimeout(()=>{ if(lp){ lp.on=true; peekShow(card,l,true);
+      clearTimeout(lpT); lpT=setTimeout(()=>{ if(lp){ lp.on=true; peekShow(card,l,true,{x:lp.cx, y:lp.cy});
         try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} } },450);
     },{passive:true});
     // aperçu ouvert : glisser le doigt sur une autre carte de lick montre la sienne (la page ne défile pas)
     card.addEventListener('touchmove',e=>{
-      if(!lp) return; const t=e.touches[0];
+      if(!lp) return; const t=e.touches[0]; lp.cx=t.clientX; lp.cy=t.clientY;
       if(!lp.on){ if(Math.hypot(t.clientX-lp.x, t.clientY-lp.y)>10){ clearTimeout(lpT); lp=null; } return; }
       if(e.cancelable) e.preventDefault();
       const el=document.elementFromPoint(t.clientX, t.clientY), c=el && el.closest && el.closest('.lcard');
-      if(c && c!==lp.card && c._lick){ lp.card=c; peekShow(c, c._lick, true); }
+      if(c && c!==lp.card && c._lick){ lp.card=c; peekShow(c, c._lick, true, {x:t.clientX, y:t.clientY}); }
+      else peekFollow({x:t.clientX, y:t.clientY});
     },{passive:false});
     const lpEnd=e=>{ clearTimeout(lpT); if(lp && lp.on){ if(e.cancelable) e.preventDefault(); peekHide(); } lp=null; };
     card.addEventListener('touchend',lpEnd); card.addEventListener('touchcancel',lpEnd);
