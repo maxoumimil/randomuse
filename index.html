@@ -851,7 +851,8 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-face, :root.th-arcade:not(#_):not(#__):not(#___) .c3-shade, :root.th-arcade:not(#_):not(#__):not(#___) .c3-back{border-radius:0}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-name{font-family:"Silkscreen",monospace; font-size:calc(var(--fs,16px) * .72); text-transform:uppercase}
 /* v475 : contour aux couleurs de l'image (dégradé conique --brd calculé depuis l'image) */
-.c3-card.has-img .c3-face{border:3px solid transparent; background:linear-gradient(#120F26,#120F26) padding-box, var(--brd, linear-gradient(var(--c),var(--c))) border-box}
+/* v476 (essai demandé) : l'image prend toute la carte, plus de bord (la lueur garde la couleur moyenne de l'image) */
+.c3-card.has-img .c3-face{border:0; background:#120F26}
 .c3-card.has-img .c3-back{border-color:var(--c)}
 /* v474 (demande de l'utilisateur) : mode images → le carrousel s'illumine, le bouton image bat */
 .c3-field::before{content:""; position:absolute; left:8%; right:8%; top:6%; bottom:2%; border-radius:50%; pointer-events:none; opacity:0; transition:opacity .35s ease;
@@ -2199,7 +2200,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 475</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 476</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
