@@ -2247,7 +2247,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 501</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 502</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2418,6 +2418,45 @@ const SEED_PC=(()=>{ const D={"folders":[{"id":"fmwxnllnw4s6","name":"2-5-1 Mine
     licks:D.licks.map((l,i)=>({...l, id:'pc488-l'+i, folder:'pc488-'+l.folder}))}; })();
 /* v493 (demande de l'utilisateur) : les triades possibles sur do, un lick par accord (plaqué, une ronde), dans Fondamentaux › Accords › Triades */
 SEED_PC.licks.push(...[['C majeur',[[0,1],[4,3],[7,5]]],['C mineur',[[0,1],[3,3],[7,5]]],['C diminué',[[0,1],[3,3],[6,5]]],['C augmenté',[[0,1],[4,3],[8,5]]],['C sus2',[[0,1],[2,2],[7,5]]],['C sus4',[[0,1],[5,4],[7,5]]]].map(([name,ns],i)=>({id:'pc493-tri'+i, name, folder:'pc501-ef', tip:'', key:null, chords:[], notes:[{s:ns[0][0], d:8, g:ns[0][1], x:ns.slice(1).map(([s,g])=>({s,g}))}]})));
+/* v502 (demande de l'utilisateur) : Fondamentaux › Gammes — les gammes rangées par familles (sur do, en montant, noires, sans mesure).
+   Degrés écrits comme en théorie ('b3', '#4'…) : demi-tons + lettre (g) pour que les altérations soient bien orthographiées.
+   ♭♭7 (diminuée) est écrit 6 (même note, plus lisible). */
+(()=>{
+  const GF='pc488-fmxx5acxcebh';
+  const FAM=[
+    ['Modes majeurs',[
+      ['Ionien (majeur)','1 2 3 4 5 6 7'],['Dorien','1 2 b3 4 5 6 b7'],['Phrygien','1 b2 b3 4 5 b6 b7'],['Lydien','1 2 3 #4 5 6 7'],
+      ['Mixolydien','1 2 3 4 5 6 b7'],['Éolien (mineur naturel)','1 2 b3 4 5 b6 b7'],['Locrien','1 b2 b3 4 b5 b6 b7']]],
+    ['Modes mineur mélodique',[
+      ['Mineur mélodique','1 2 b3 4 5 6 7'],['Dorien ♭2','1 b2 b3 4 5 6 b7'],['Lydien augmenté','1 2 3 #4 #5 6 7'],['Lydien dominant','1 2 3 #4 5 6 b7'],
+      ['Mixolydien ♭6','1 2 3 4 5 b6 b7'],['Locrien ♮2','1 2 b3 4 b5 b6 b7'],['Altérée','1 b2 #2 3 #4 #5 b7']]],
+    ['Modes mineur harmonique',[
+      ['Mineur harmonique','1 2 b3 4 5 b6 7'],['Locrien ♮6','1 b2 b3 4 b5 6 b7'],['Ionien augmenté','1 2 3 4 #5 6 7'],['Dorien ♯4','1 2 b3 #4 5 6 b7'],
+      ['Phrygien dominant','1 b2 3 4 5 b6 b7'],['Lydien ♯2','1 #2 3 #4 5 6 7'],['Superlocrien ♭♭7','1 b2 b3 b4 b5 b6 6']]],
+    ['Modes majeur harmonique',[
+      ['Majeur harmonique','1 2 3 4 5 b6 7'],['Dorien ♭5','1 2 b3 4 b5 6 b7'],['Phrygien ♭4','1 b2 b3 b4 5 b6 b7'],['Lydien ♭3','1 2 b3 #4 5 6 7'],
+      ['Mixolydien ♭2','1 b2 3 4 5 6 b7'],['Lydien augmenté ♯2','1 #2 3 #4 #5 6 7'],['Locrien ♭♭7','1 b2 b3 4 b5 b6 6']]],
+    ['Pentatoniques et blues',[
+      ['Pentatonique majeure','1 2 3 5 6'],['Pentatonique mineure','1 b3 4 5 b7'],['Blues mineure','1 b3 4 b5 5 b7'],['Blues majeure','1 2 b3 3 5 6']]],
+    ['Bebop',[
+      ['Bebop dominante','1 2 3 4 5 6 b7 7'],['Bebop majeure','1 2 3 4 5 #5 6 7'],['Bebop dorienne','1 2 b3 3 4 5 6 b7'],['Bebop mineur mélodique','1 2 b3 4 5 #5 6 7']]],
+    ['Symétriques',[
+      ['Par tons','1 2 3 #4 #5 b7'],['Diminuée demi-ton / ton','1 b2 #2 3 #4 5 6 b7'],['Diminuée ton / demi-ton','1 2 b3 4 b5 #5 6 7'],['Augmentée','1 #2 3 5 #5 7']]],
+    ['Gammes du monde',[
+      ['Hongroise mineure','1 2 b3 #4 5 b6 7'],['Hongroise majeure','1 #2 3 #4 5 6 b7'],['Double harmonique (arabe)','1 b2 3 4 5 b6 7'],['Napolitaine mineure','1 b2 b3 4 5 b6 7'],
+      ['Napolitaine majeure','1 b2 b3 4 5 6 7'],['Persane','1 b2 3 4 b5 b6 7'],['Énigmatique','1 b2 3 #4 #5 #6 7'],['Hirajoshi (Japon)','1 2 b3 5 b6'],['In-sen (Japon)','1 b2 4 5 b7'],['Kumoi (Japon)','1 2 b3 5 6']]]];
+  const BASE={1:0,2:2,3:4,4:5,5:7,6:9,7:11};
+  const deg=t=>{ const m=/^(bb|b|#)?(\d)$/.exec(t), a=m[1]==='bb'? -2 : m[1]==='b'? -1 : m[1]==='#'? 1 : 0, n=+m[2]; return {s:BASE[n]+a, g:n}; };
+  FAM.forEach(([fam,list],fi)=>{
+    const fid='pc502-f'+fi;
+    SEED_PC.folders.push({id:fid, name:fam, parent:GF});
+    list.forEach(([name,ds],i)=>{
+      const notes=ds.split(' ').map(deg).concat([{s:12, g:1}]).map(x=>({s:x.s, d:2, g:x.g}));
+      SEED_PC.licks.push({id:fid+'-'+i, name, folder:fid, tip:'', key:null, chords:[], ts:'none', notes});
+    });
+  });
+})();
+
 /* v501 (demande de l'utilisateur) : dans Triades, 3 dossiers — État fondamental (les 6 triades), 1er renversement, 2ème renversement */
 SEED_PC.folders.push({id:'pc501-ef', name:'État fondamental', parent:'pc488-fmxx3cboplmp'}, {id:'pc501-r1', name:'1er renversement', parent:'pc488-fmxx3cboplmp'}, {id:'pc501-r2', name:'2ème renversement', parent:'pc488-fmxx3cboplmp'});
 const TRI_NAMES=['C majeur','C mineur','C diminué','C augmenté','C sus2','C sus4'];
