@@ -1311,6 +1311,32 @@ html:has(.vrec), html:has(.vrec) body{overflow:hidden}
 .vr-b svg{width:22px; height:22px}
 .vr-b.main{background:#fff; color:#111; border-color:#fff}
 .vr-b.danger{color:#FF7A7E; border-color:rgba(255,122,126,.5)}
+/* v506 : studio « Relever » (capture du son de l'ordi, boucle, ralenti) — panneau flottant en bas à droite, l'éditeur reste utilisable */
+.rlv{position:fixed; right:16px; bottom:16px; z-index:190; width:min(460px, calc(100vw - 32px)); background:rgba(16,14,34,.96); color:#fff; border:1px solid rgba(183,123,255,.35); border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.55), 0 0 30px rgba(183,123,255,.18); padding:12px 14px 14px; font:500 14px/1.35 var(--font-body); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
+.rlv-head{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+.rlv-head b{flex:1; font-size:15px; letter-spacing:.01em}
+.rlv-x{width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:#fff; display:grid; place-items:center; cursor:pointer; padding:0}
+.rlv-x svg{width:16px; height:16px}
+.rlv-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.rlv-b{height:36px; padding:0 14px; border-radius:18px; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#fff; font:600 13.5px/1 var(--font-body); cursor:pointer; display:inline-flex; align-items:center; gap:7px}
+.rlv-b:hover{background:rgba(255,255,255,.14)}
+.rlv-b.main{background:linear-gradient(90deg,#5CF2FF,#B77BFF,#FF5FC8); color:#14102A; border-color:transparent}
+.rlv-b.rec{background:#E5484D; border-color:#E5484D}
+.rlv-b.ico{width:36px; padding:0; justify-content:center}
+.rlv-b svg{width:16px; height:16px}
+.rlv-b[hidden]{display:none}
+.rlv-msg{margin:8px 0 0; color:rgba(255,255,255,.75); font-size:13px}
+.rlv-msg:empty{display:none}
+.rlv-wave{position:relative; height:84px; margin:10px 0 8px; border-radius:10px; background:rgba(255,255,255,.04); cursor:crosshair; touch-action:none; overflow:hidden}
+.rlv-wave canvas{position:absolute; inset:0; width:100%; height:100%}
+.rlv-sel{position:absolute; top:0; bottom:0; background:rgba(183,123,255,.22); border-left:2px solid #5CF2FF; border-right:2px solid #FF5FC8; pointer-events:none}
+.rlv-pos{position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#fff; box-shadow:0 0 6px #fff; pointer-events:none}
+.rlv-lab{display:flex; justify-content:space-between; font-size:12px; color:rgba(255,255,255,.7); font-variant-numeric:tabular-nums; margin-top:-4px}
+.rlv-sp{display:flex; align-items:center; gap:8px; flex:1; min-width:170px}
+.rlv-sp input{flex:1; accent-color:#B77BFF}
+.rlv-sp b{min-width:42px; text-align:right; font-variant-numeric:tabular-nums}
+.rlv-play{width:44px; height:44px; border-radius:50%; border:0; background:#fff; color:#14102A; display:grid; place-items:center; cursor:pointer; padding:0}
+.rlv-play svg{width:20px; height:20px}
 .vr-rec{width:70px; height:70px; border-radius:50%; border:4px solid #fff; background:transparent; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer}
 .vr-rec i{display:block; width:54px; height:54px; border-radius:50%; background:#E5484D; transition:width .2s, height .2s, border-radius .2s}
 .vr-rec.on i{width:26px; height:26px; border-radius:6px}
@@ -2247,7 +2273,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 505</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 506</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2294,6 +2320,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <div class="chips dur-tools">
               <button class="chip dur-chip ed-ico" id="ed-rec" aria-label="Enregistrer en jouant" title="Enregistrer en jouant"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-video" aria-label="Filmer le lick" title="Filmer le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.6l5.5-3.1v9l-5.5-3.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="vid-dot"></span></button>
+              <button class="chip dur-chip ed-ico" id="ed-relever" aria-label="Relever un lick (capturer un son, boucle, ralenti)" title="Relever un lick (capturer un son, boucle, ralenti)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.5a5 5 0 0 1 10 0c0 2.6-1.6 3.6-2.6 4.6-.9.9-1 1.7-1.2 2.9-.3 1.8-1.6 3-3.2 3-1.4 0-2.5-.9-2.9-2.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 9.6a2 2 0 0 1 4 0c0 1.2-1.2 1.6-1.6 2.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-kbtn" aria-label="Afficher le clavier" title="Afficher le clavier" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.2 6v7.5M12 6v7.5M16.8 6v7.5M7.2 13.5v5M12 13.5v5M16.8 13.5v5" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 6h3.2v7.5H5.6zM10.4 6h3.2v7.5h-3.2zM15.2 6h3.2v7.5h-3.2z" fill="currentColor"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-undo" aria-label="Effacer la dernière note" title="Effacer la dernière note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9.2L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -8747,6 +8774,124 @@ function vrClose(){
   vr.el.remove(); vr=null;
 }
 $('ed-video').onclick=vrOpen;
+/* ---------- v506 (demande de l'utilisateur) : RELEVER un lick — studio de travail (ordi d'abord) ----------
+   Capture du son de l'ordi (onglet Spotify, YouTube… : Chrome demande quoi partager, cocher « Partager l'audio »), 30 s max,
+   ou un fichier son / vidéo. Forme d'onde : glisser pour choisir le passage ; lecture en boucle ; −2 s ; vitesse 50–100 %
+   SANS changer la hauteur (preservesPitch). Le panneau flotte en bas à droite : on écrit dans l'éditeur en même temps.
+   L'extrait reste en mémoire (rien n'est envoyé ni gardé). */
+let rlv=null;
+const RLV_MAX=30;
+const RLV_EAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.5a5 5 0 0 1 10 0c0 2.6-1.6 3.6-2.6 4.6-.9.9-1 1.7-1.2 2.9-.3 1.8-1.6 3-3.2 3-1.4 0-2.5-.9-2.9-2.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 9.6a2 2 0 0 1 4 0c0 1.2-1.2 1.6-1.6 2.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M19.5 6.5c1 1.4 1.5 2.9 1.5 4.5M3.6 6.8C3.2 7.8 3 8.9 3 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>';
+const RLV_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+const RLV_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/></svg>';
+function rlvOpen(){
+  if(rlv){ rlvClose(); return; }
+  const el=document.createElement('div'); el.className='rlv'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Relever un lick');
+  el.innerHTML='<div class="rlv-head"><b>Relever un lick</b><button class="rlv-x" aria-label="Fermer" title="Fermer">'+ICO_X+'</button></div>'
+    +'<div class="rlv-row rlv-src"><button class="rlv-b main rlv-cap">● Capturer le son de l\'ordi</button><button class="rlv-b rlv-stop rec" hidden>■ Arrêter <span class="rlv-t">0 s</span></button><button class="rlv-b rlv-file">Ouvrir un fichier</button></div>'
+    +'<div class="rlv-work" hidden><div class="rlv-wave"><canvas></canvas><div class="rlv-sel"></div><div class="rlv-pos"></div></div><div class="rlv-lab"><span class="la"></span><span class="ld"></span><span class="lb"></span></div>'
+    +'<div class="rlv-row" style="margin-top:10px"><button class="rlv-play" aria-label="Lire en boucle" title="Lire en boucle">'+RLV_PLAY+'</button><button class="rlv-b ico rlv-back" aria-label="Revenir 2 secondes en arrière" title="−2 s">−2</button>'
+    +'<label class="rlv-sp">Vitesse <input type="range" min="50" max="100" step="5" value="100" aria-label="Vitesse"><b>100 %</b></label></div></div>'
+    +'<p class="rlv-msg" aria-live="polite"></p>';
+  document.body.appendChild(el);
+  const q=s=>el.querySelector(s);
+  rlv={el, q, au:new Audio(), url:null, buf:null, D:0, a:0, b:0, raf:0, mr:null, st:null, t0:0, tick:0, rate:1};
+  rlv.au.preservesPitch=true; rlv.au.mozPreservesPitch=true; rlv.au.webkitPreservesPitch=true;
+  q('.rlv-x').onclick=rlvClose;
+  q('.rlv-cap').onclick=rlvCapture;
+  q('.rlv-stop').onclick=rlvStopRec;
+  q('.rlv-file').onclick=()=>{ const i=document.createElement('input'); i.type='file'; i.accept='audio/*,video/*'; i.onchange=()=>{ if(i.files&&i.files[0]) rlvLoad(i.files[0]); }; i.click(); };
+  q('.rlv-play').onclick=rlvToggle;
+  q('.rlv-back').onclick=()=>{ const au=rlv.au; au.currentTime=Math.max(rlv.a, au.currentTime-2); rlvDrawPos(); };
+  const sp=q('.rlv-sp input'); sp.oninput=()=>{ rlv.rate=+sp.value/100; rlv.au.playbackRate=rlv.rate; q('.rlv-sp b').textContent=sp.value+' %'; };
+  rlvWaveBind();
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) q('.rlv-cap').hidden=true;
+  rlvMsg(q('.rlv-cap').hidden? 'Ouvre un fichier son ou vidéo.' : 'Lance la musique (Spotify, YouTube…), puis « Capturer ». Dans la fenêtre de Chrome, choisis l\'onglet ou l\'écran et coche « Partager l\'audio ».');
+}
+function rlvMsg(t){ if(rlv) rlv.q('.rlv-msg').textContent=t||''; }
+async function rlvCapture(){
+  if(!rlv || rlv.mr) return;
+  let st;
+  try{ st=await navigator.mediaDevices.getDisplayMedia({video:true, audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}, systemAudio:'include', selfBrowserSurface:'exclude'}); }
+  catch(e){ rlvMsg(inFrame()? 'La page Claude bloque la capture : utilise l\'appli RandoMuse dans Chrome.' : 'Capture annulée.'); return; }
+  if(!rlv){ st.getTracks().forEach(t=>t.stop()); return; }
+  const at=st.getAudioTracks();
+  if(!at.length){ st.getTracks().forEach(t=>t.stop()); rlvMsg('Aucun son capturé : recommence et coche bien « Partager l\'audio » (ou « Partager l\'audio du système ») dans la fenêtre de Chrome.'); return; }
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(m=>window.MediaRecorder && MediaRecorder.isTypeSupported(m))||'';
+  let mr; try{ mr=new MediaRecorder(new MediaStream(at), mime? {mimeType:mime} : undefined); }catch(e){ st.getTracks().forEach(t=>t.stop()); rlvMsg('Ce navigateur ne peut pas enregistrer ce son.'); return; }
+  const chunks=[]; mr.ondataavailable=e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop=()=>{ st.getTracks().forEach(t=>t.stop()); clearInterval(rlv && rlv.tick); if(!rlv) return; rlv.mr=null; rlv.st=null; rlvRecUI(false);
+    const blob=new Blob(chunks, {type:mr.mimeType||'audio/webm'}); if(blob.size<1000){ rlvMsg('Rien n\'a été capturé.'); return; } rlvLoad(blob); };
+  st.getTracks().forEach(t=>t.addEventListener('ended', ()=>{ if(rlv && rlv.mr===mr && mr.state!=='inactive') mr.stop(); }));
+  rlv.mr=mr; rlv.st=st; rlv.t0=performance.now(); mr.start(250); rlvRecUI(true);
+  rlv.tick=setInterval(()=>{ if(!rlv) return; const s=(performance.now()-rlv.t0)/1000; rlv.q('.rlv-t').textContent=Math.floor(s)+' s'; if(s>=RLV_MAX) rlvStopRec(); },200);
+  rlvMsg('● Enregistrement… Arrête quand le passage est passé ('+RLV_MAX+' s maximum).');
+}
+function rlvRecUI(on){ const q=rlv.q; q('.rlv-cap').hidden=on || !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); q('.rlv-stop').hidden=!on; q('.rlv-file').hidden=on; if(on) q('.rlv-t').textContent='0 s'; }
+function rlvStopRec(){ if(rlv && rlv.mr && rlv.mr.state!=='inactive') rlv.mr.stop(); }
+async function rlvLoad(blob){
+  if(!rlv) return;
+  ensureAudio();
+  rlvPause();
+  if(rlv.url) URL.revokeObjectURL(rlv.url);
+  rlv.url=URL.createObjectURL(blob); rlv.au.src=rlv.url; rlv.au.playbackRate=rlv.rate;
+  rlvMsg('Lecture du son…');
+  try{ const ab=await blob.arrayBuffer(); rlv.buf=await new Promise((res,rej)=>{ const p=ac.decodeAudioData(ab,res,rej); if(p&&p.then) p.then(res,rej); }); }
+  catch(_){ rlv.buf=null; }
+  if(!rlv) return;
+  rlv.D=rlv.buf? rlv.buf.duration : (isFinite(rlv.au.duration)? rlv.au.duration : 0);
+  if(!rlv.D){ rlvMsg('Ce fichier ne peut pas être lu.'); return; }
+  rlv.a=0; rlv.b=rlv.D;
+  rlv.q('.rlv-work').hidden=false; rlvWave(); rlvSel();
+  rlvMsg('Glisse sur la forme d\'onde pour garder le lick, puis ▶ (en boucle). Baisse la vitesse pour mieux entendre.');
+}
+function rlvWave(){
+  const cv=rlv.q('.rlv-wave canvas'), W=cv.clientWidth||400, H=cv.clientHeight||84, r=Math.min(2, devicePixelRatio||1);
+  cv.width=Math.round(W*r); cv.height=Math.round(H*r); const g=cv.getContext('2d'); g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,W,H);
+  if(!rlv.buf) return;
+  const d=rlv.buf.getChannelData(0), n=d.length, step=n/W;
+  const gr=g.createLinearGradient(0,0,W,0); gr.addColorStop(0,'#5CF2FF'); gr.addColorStop(.5,'#B77BFF'); gr.addColorStop(1,'#FF5FC8'); g.fillStyle=gr;
+  let mx=1e-6; const pk=new Float32Array(W);
+  for(let x=0;x<W;x++){ let m=0; const s0=Math.floor(x*step), s1=Math.min(n, Math.floor((x+1)*step)); for(let i=s0;i<s1;i+=4){ const v=Math.abs(d[i]); if(v>m) m=v; } pk[x]=m; if(m>mx) mx=m; }
+  for(let x=0;x<W;x++){ const h=Math.max(1, pk[x]/mx*(H/2-4)); g.fillRect(x, H/2-h, 1, 2*h); }
+}
+const rlvFmt=s=>{ s=Math.max(0,s); const m=Math.floor(s/60); return m+':'+(s-m*60).toFixed(1).padStart(4,'0').replace('.',','); };
+function rlvSel(){
+  const q=rlv.q, D=rlv.D||1, pc=t=>(100*t/D)+'%';
+  const sel=q('.rlv-sel'); sel.style.left=pc(rlv.a); sel.style.width=(100*(rlv.b-rlv.a)/D)+'%';
+  q('.rlv-lab .la').textContent=rlvFmt(rlv.a); q('.rlv-lab .lb').textContent=rlvFmt(rlv.b); q('.rlv-lab .ld').textContent='Boucle : '+(rlv.b-rlv.a).toFixed(1).replace('.',',')+' s';
+  rlvDrawPos();
+}
+function rlvDrawPos(){ if(!rlv) return; rlv.q('.rlv-pos').style.left=(100*(rlv.au.currentTime||0)/(rlv.D||1))+'%'; }
+function rlvWaveBind(){
+  const w=rlv.q('.rlv-wave'); let dr=null;
+  const tAt=e=>{ const r=w.getBoundingClientRect(); return Math.max(0, Math.min(rlv.D, rlv.D*(e.clientX-r.left)/r.width)); };
+  w.addEventListener('pointerdown',e=>{ if(!rlv.D) return; e.preventDefault(); dr={t0:tAt(e), x0:e.clientX, moved:false}; try{ w.setPointerCapture(e.pointerId); }catch(_){} });
+  w.addEventListener('pointermove',e=>{ if(!dr) return; if(Math.abs(e.clientX-dr.x0)>4) dr.moved=true; if(!dr.moved) return;
+    const t=tAt(e); rlv.a=Math.min(dr.t0,t); rlv.b=Math.max(dr.t0,t); if(rlv.b-rlv.a<0.2) rlv.b=Math.min(rlv.D, rlv.a+0.2); rlvSel(); });
+  const up=e=>{ if(!dr) return; const d=dr; dr=null;
+    if(!d.moved){ const t=d.t0; if(t<rlv.a || t>rlv.b){ rlv.a=0; rlv.b=rlv.D; rlvSel(); } rlv.au.currentTime=t; rlvDrawPos(); return; }   // clic = aller là (clic hors de la boucle = toute la piste)
+    rlv.au.currentTime=rlv.a; rlvDrawPos(); if(rlv.au.paused) rlvPlay(); };
+  w.addEventListener('pointerup',up); w.addEventListener('pointercancel',up);
+}
+function rlvLoop(){
+  if(!rlv) return; const au=rlv.au;
+  if(!au.paused){ if(au.currentTime>=rlv.b-0.02 || au.currentTime<rlv.a-0.3) au.currentTime=rlv.a; rlvDrawPos(); rlv.raf=requestAnimationFrame(rlvLoop); }
+}
+function rlvPlay(){ if(!rlv || !rlv.D) return; const au=rlv.au; if(au.currentTime<rlv.a || au.currentTime>=rlv.b-0.05) au.currentTime=rlv.a;
+  try{ stop(); }catch(_){} au.playbackRate=rlv.rate; au.play().then(()=>{ cancelAnimationFrame(rlv.raf); rlv.raf=requestAnimationFrame(rlvLoop); }).catch(()=>{});
+  rlv.q('.rlv-play').innerHTML=RLV_PAUSE; }
+function rlvPause(){ if(!rlv) return; rlv.au.pause(); cancelAnimationFrame(rlv.raf); rlv.q('.rlv-play').innerHTML=RLV_PLAY; }
+function rlvToggle(){ if(!rlv) return; if(rlv.au.paused) rlvPlay(); else rlvPause(); }
+function rlvClose(){
+  if(!rlv) return;
+  if(rlv.mr && rlv.mr.state!=='inactive'){ rlv.mr.onstop=null; try{ rlv.mr.stop(); }catch(_){} }
+  if(rlv.st) rlv.st.getTracks().forEach(t=>t.stop());
+  clearInterval(rlv.tick); cancelAnimationFrame(rlv.raf); rlv.au.pause(); if(rlv.url) URL.revokeObjectURL(rlv.url);
+  rlv.el.remove(); rlv=null;
+}
+$('ed-relever').onclick=rlvOpen;
+if(TOUCH) $('ed-relever').hidden=true;   // v506 : sur l'ordi d'abord (essai)
 document.addEventListener('keydown',e=>{ if(vr && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(vr.mr) vrStop(); else vrClose(); } }, true);
 
 /* ---------- exporter / importer ---------- */
