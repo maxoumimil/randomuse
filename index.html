@@ -2221,7 +2221,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 490</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 491</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8467,6 +8467,15 @@ $('export-btn').onclick=async()=>{
     folders:folderList().filter(f=>!f.virtual&&!f.cat).map(f=>({id:f.id, name:f.name, parent:(p=>p==='cat-mel'?null:p)(effParent(f))})),
     licks:custom.map(l=>({name:l.name, folder:l.folder, tip:l.tip||'', key:l.key||null, notes:l.notes, chords:l.chords||[], ...lickMeta(l), ...(Array.isArray(l.lh)? {lh:l.lh} : {})}))};
   if(!data.licks.length && !data.folders.some(f=>f.id!=='builtin')){ toast('Tu n\'as encore créé aucun lick ni dossier à exporter.'); return; }
+  // v491 (demande de l'utilisateur) : les images des dossiers / catégories partent avec l'export (JPEG en data URL + cadrage)
+  try{
+    const ok=new Set(data.folders.map(f=>f.id).concat(CATS.map(c=>c.id))), crop=fimgCrop(), imgs=[];
+    for(const [id,u] of fimg.urls){ if(!ok.has(id)) continue;
+      const b=await (await fetch(u)).blob();
+      const d=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(b); });
+      imgs.push({folder:id, data:d, crop:crop[id]||null}); }
+    if(imgs.length) data.images=imgs;
+  }catch(_){}
   const text=JSON.stringify(data), filename='randomuse-licks.json';
   if(window.claude && window.claude.use){
     let dl=null; try{ dl=await window.claude.use('downloads'); }catch(_){}
@@ -8546,8 +8555,18 @@ $('import-file').onchange=async e=>{
       newIds.push(await saveLick(null, {...l, folder:fid})); added++;
     }
     if(config.active && newIds.length){ config.active=[...new Set(config.active.concat(newIds))]; saveConfig(); }
-    toast(licks.length? plural(added,'lick')+' importé'+(added>1?'s':'')+(skipped?' · '+skipped+' déjà présent'+(skipped>1?'s':''):'')
-      : 'Dossiers importés');
+    // v491 : images des dossiers (un dossier qui a déjà une image sur cet appareil la garde)
+    let nImg=0;
+    for(const im of (Array.isArray(data.images)? data.images : []).slice(0,200)){
+      if(!im || typeof im.data!=='string' || !/^data:image\/(jpeg|png|webp);base64,/.test(im.data)) continue;
+      const tid=map[im.folder] || (CATS.some(c=>c.id===im.folder)? im.folder : null);
+      if(!tid || fimg.urls.has(tid)) continue;
+      try{ const b=await (await fetch(im.data)).blob(); await fimgPut(tid, b);
+        const c=im.crop; if(c && [c.fx,c.fy,c.z,c.iw,c.ih].every(v=>typeof v==='number' && isFinite(v))) fimgCropSet(tid, c);
+        nImg++; }catch(_){}
+    }
+    toast((licks.length? plural(added,'lick')+' importé'+(added>1?'s':'')+(skipped?' · '+skipped+' déjà présent'+(skipped>1?'s':''):'')
+      : 'Dossiers importés')+(nImg? ' · '+plural(nImg,'image') : ''));
   }catch(err){ writeErr(err); }
   renderList();
 };
