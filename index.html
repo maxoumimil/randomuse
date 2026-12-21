@@ -2202,7 +2202,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 477</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 478</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4929,8 +4929,9 @@ function renderList(){
     $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+' dans « '+f.name+' »';
   } else {
     $('fold-help').textContent='';   // racine : ni titre « Dossiers » ni phrase d'aide (demande de l'utilisateur)
-    const box=$('list'); box.innerHTML=''; fpHide();
-    renderCatPie(box);   // v364 : camembert Mélodies / Accords / Intervalles / Gammes
+    const box=$('list'); box.innerHTML='';
+    // v478 (demande de l'utilisateur) : à la racine aussi, carrousel 3D (Mélodies, Accords, Intervalles, Gammes, Grooves, Cadences) ; renderCatPie n'est plus utilisé
+    c3Render(C3_ROOT, CATS, false);
   }
   if(!f){ sortUI(null,0,0); imgUI(null,[]); }
   crumbClear(f);
@@ -4975,7 +4976,7 @@ function pageList(){
         sv.style.position='relative'; sv.style.left='0px';
         const r=sv.getBoundingClientRect(); wrap.style.marginTop=(G.cy-(r.top+scrollY+r.height/2)).toFixed(1)+'px';
         sv.style.left=(G.cx-(r.left+r.width/2)).toFixed(1)+'px'; }
-      else box.style.minHeight=Math.max(0, Math.floor(vh-2*top-20))+'px'; }
+      else if(!document.querySelector('#fold-pie .c3-field')) box.style.minHeight=Math.max(0, Math.floor(vh-2*top-20))+'px'; }
     return off();   // pas de pages à l'entrée (il n'y a que 2 dossiers)
   }
   if(inCat){
@@ -5370,6 +5371,7 @@ function fpSlide(anim){
    À chaque image seuls transform / opacity changent (fluide), et la boucle s'arrête quand tout est immobile.
    Rangement (⇅) et images des dossiers gardent l'ancien camembert. */
 const c3={field:null, ring:null, items:[], map:new Map(), pos:0, vel:0, target:0, drag:null, raf:0, last:0, fid:undefined, W:0, H:0, cw:0, ch:0, wacc:0};
+const C3_ROOT={id:'__root', name:'Mes licks', virtual:true};   // v478 : « dossier » racine du carrousel
 function c3On(){ return !sortMode; }   // v474 : le mode images reste dans le carrousel
 function c3RM(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } }
 function c3Geo(){ const n=c3.items.length, ring=n>=5 && n<=12, step=ring? 360/n : 34;
@@ -5533,7 +5535,7 @@ function c3Render(f, subs, canAdd){
   const act=activeIds(), n=subs.length, oldFront=c3Front(), oldFi=oldFront? c3.items.indexOf(oldFront) : -1, list=[], seen=new Set(), born=[];
   subs.forEach((sf,i)=>{ const key='f:'+sf.id; seen.add(key); let c=c3.map.get(key);
     const ls=treeLicks(sf.id), on=ls.filter(l=>act.includes(l.id)).length, st=ls.length && on===ls.length? 'on' : on? 'some' : '';
-    const col=kbCol((i+.5)/Math.max(1,n)), img=fimg.urls.get(sf.id)||'', sig=[sf.name, col, st, img, ls.length, JSON.stringify(fimgCrop()[sf.id]||0), cw.toFixed(0)].join('|');
+    const col=(sf.cat && CAT_COL[sf.id]) || kbCol((i+.5)/Math.max(1,n)), img=fimg.urls.get(sf.id)||'', sig=[sf.name, col, st, img, ls.length, JSON.stringify(fimgCrop()[sf.id]||0), cw.toFixed(0)].join('|');
     if(!c || c.gone){ c=c3Make(c3.ring, false); c3.map.set(key,c); born.push(c); }
     c.sf=sf; if(c.sig!==sig){ c.sig=sig; c3Paint(c, sf, col, st, img, ls.length); }
     list.push(c); });
