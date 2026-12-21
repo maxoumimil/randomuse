@@ -2213,7 +2213,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 480</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 481</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2406,7 +2406,7 @@ const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
    Rien n'est changé dans les données : à l'affichage, le dossier « Gammes » de Mélodies est remplacé par la part Gammes
    (ses sous-dossiers y vont directement), « Intervalles » de Mélodies devient « Mélodiques » et « Intervalles » de
    l'ancien « Accords et intervalles » devient « Harmoniques », tous deux dans la part Intervalles. */
-const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Intervalles', cat:true}, {id:'cat-gam', name:'Gammes', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}, {id:'cat-cad', name:'Cadences', cat:true}];   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences
+const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords', cat:true}, {id:'cat-int', name:'Fondamentaux', cat:true}, {id:'cat-gam', name:'Gammes', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}, {id:'cat-cad', name:'Cadences', cat:true}];   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences ; v481 (demande) : Intervalles → Fondamentaux
 const normN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function catView(fs){
   const ids=new Set(fs.map(f=>f.id)), top=f=>!f.parent || !ids.has(f.parent) && !CATS.some(c=>c.id===f.parent);
