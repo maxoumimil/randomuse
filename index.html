@@ -850,6 +850,9 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 .c3-add .c3-face svg{width:38%; height:38%; fill:none; stroke:#5CF2FF; stroke-width:2.4; stroke-linecap:round}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-face, :root.th-arcade:not(#_):not(#__):not(#___) .c3-shade, :root.th-arcade:not(#_):not(#__):not(#___) .c3-back{border-radius:0}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-name{font-family:"Silkscreen",monospace; font-size:calc(var(--fs,16px) * .72); text-transform:uppercase}
+/* v475 : contour aux couleurs de l'image (dégradé conique --brd calculé depuis l'image) */
+.c3-card.has-img .c3-face{border:3px solid transparent; background:linear-gradient(#120F26,#120F26) padding-box, var(--brd, linear-gradient(var(--c),var(--c))) border-box}
+.c3-card.has-img .c3-back{border-color:var(--c)}
 /* v474 (demande de l'utilisateur) : mode images → le carrousel s'illumine, le bouton image bat */
 .c3-field::before{content:""; position:absolute; left:8%; right:8%; top:6%; bottom:2%; border-radius:50%; pointer-events:none; opacity:0; transition:opacity .35s ease;
   background:radial-gradient(closest-side, rgba(92,242,255,.30), rgba(92,242,255,.10) 55%, transparent)}
@@ -2196,7 +2199,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 474</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 475</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5294,7 +5297,7 @@ function fpImgPick(sf, shape){
     // v448 : on cadre d'abord l'image dans la part ; Terminer = image gardée, ← = rien n'est changé
     const tmp=URL.createObjectURL(sh.blob);
     fcOpen(sf, tmp, {fx:.5, fy:.5, z:1, iw:sh.w, ih:sh.h}, meta=>{ URL.revokeObjectURL(tmp);
-      fimgCropSet(sf.id, meta); const sv=fimgPut(sf.id, sh.blob); if(!shape) imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
+      fimgCropSet(sf.id, meta); const sv=fimgPut(sf.id, sh.blob); imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
       sv.catch(()=>toast("L'image n'a pas pu être enregistrée sur l'appareil.")); }, ()=>URL.revokeObjectURL(tmp), shape); };
   inp.click(); setTimeout(()=>{ if(inp.isConnected && !inp.files.length) inp.remove(); }, 60000);
 }
@@ -5382,8 +5385,37 @@ function c3Paint(c, sf, col, st, img, n){
     else if(cm && cm.fx!=null){ const op=(cm.fx*100).toFixed(1)+'% '+(cm.fy*100).toFixed(1)+'%'; im.style.objectPosition=op; if(cm.z>1){ im.style.transformOrigin=op; im.style.transform='scale('+cm.z+')'; } }
     c.face.appendChild(im); }
   c.el.classList.toggle('has-img', !!img);
+  c.el.style.removeProperty('--brd');
+  if(img) c3ImgCols(img, fimgCrop()[sf.id]).then(r=>{ if(!r || c.sig==null || !c.el.isConnected || !c.el.classList.contains('has-img')) return;
+    c.el.style.setProperty('--c', r.avg); c.el.style.setProperty('--brd', r.brd); }).catch(()=>{});
   const nm=document.createElement('span'); nm.className='c3-name'; nm.textContent=sf.name; c.face.appendChild(nm);
   c.el.style.setProperty('--fs', c3Fs(c).toFixed(1)+'px');
+}
+/* v475 (demande de l'utilisateur) : le contour d'une carte avec image prend les couleurs de l'image.
+   On lit la partie visible de l'image (cadrage compris) en tout petit, on prend la couleur au bord dans 32 directions
+   → dégradé conique autour de la carte (--brd) ; la lueur prend la couleur moyenne (--c). Résultat gardé en cache. */
+const c3ColCache=new Map();
+function c3ImgCols(url, cm){
+  const key=url+'|'+JSON.stringify(cm||0); if(c3ColCache.has(key)) return c3ColCache.get(key);
+  const pr=new Promise(res=>{ const im=new Image();
+    im.onload=()=>{ try{
+      const W=40, H=50, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d', {willReadFrequently:true});
+      const m=(cm && cm.fx!=null)? Object.assign({}, cm, {iw:im.naturalWidth, ih:im.naturalHeight}) : {fx:.5, fy:.5, z:1, iw:im.naturalWidth, ih:im.naturalHeight};
+      const r=fimgRect([0,0,W,H], m); g.drawImage(im, r.x, r.y, r.w, r.h);
+      const px=g.getImageData(0,0,W,H).data;
+      const at=(x,y)=>{ let R=0,G=0,B=0,k=0; for(let j=-2;j<=2;j++) for(let i=-2;i<=2;i++){ const xx=Math.max(0,Math.min(W-1,Math.round(x+i))), yy=Math.max(0,Math.min(H-1,Math.round(y+j))), o=(yy*W+xx)*4; R+=px[o]; G+=px[o+1]; B+=px[o+2]; k++; } return [R/k,G/k,B/k]; };
+      // couleur rendue plus vive et assez claire pour ressortir sur le fond sombre
+      const vivid=([R,G,B])=>{ R/=255; G/=255; B/=255; const mx=Math.max(R,G,B), mn=Math.min(R,G,B); let h=0, s=0, l=(mx+mn)/2; const d=mx-mn;
+        if(d>1e-6){ s=d/(1-Math.abs(2*l-1)); h=mx===R? ((G-B)/d)%6 : mx===G? (B-R)/d+2 : (R-G)/d+4; h*=60; if(h<0) h+=360; }
+        s=Math.min(1, s*1.35); l=Math.max(.5, Math.min(.72, l*1.15+.08));
+        return 'hsl('+h.toFixed(0)+' '+(s*100).toFixed(0)+'% '+(l*100).toFixed(0)+'%)'; };
+      const N=32, stops=[], cx=W/2, cy=H/2; let sR=0,sG=0,sB=0;
+      for(let k=0;k<=N;k++){ const a=k/N*2*Math.PI, dx=Math.sin(a), dy=-Math.cos(a), t=Math.min(Math.abs(dx)>1e-6? (cx-3)/Math.abs(dx) : 1e9, Math.abs(dy)>1e-6? (cy-3)/Math.abs(dy) : 1e9);
+        const c=at(cx+dx*t, cy+dy*t); if(k<N){ sR+=c[0]; sG+=c[1]; sB+=c[2]; } stops.push(vivid(c)+' '+(k/N*360).toFixed(1)+'deg'); }
+      res({brd:'conic-gradient(from 0deg, '+stops.join(', ')+')', avg:vivid([sR/N, sG/N, sB/N])});
+    }catch(_){ res(null); } };
+    im.onerror=()=>res(null); im.src=url; });
+  c3ColCache.set(key, pr); return pr;
 }
 function c3Make(ring, add){
   const el=document.createElement('div'); el.className='c3-card'+(add? ' c3-add' : ''); el.setAttribute('role','listitem');
@@ -5402,7 +5434,7 @@ function c3Make(ring, add){
 }
 function c3Acts(c){ if(imgMode) return; const s=1.06; fpActs(c.sf, {c3:true, x:c3.W/2, y:c3.H/2-c3.ch*s/2-2}); }
 /* v474 (demande de l'utilisateur) : mode images dans le carrousel — toucher la carte de devant = choisir une image sur l'ordi / le téléphone ;
-   carte qui a déjà une image : Recadrer / Changer / Retirer au-dessus de la carte. Le mode reste actif (on peut en mettre plusieurs). */
+   carte qui a déjà une image : Recadrer / Changer / Retirer au-dessus de la carte. v475 : le mode s'arrête une fois l'image mise (ou recadrée / retirée). */
 function c3ImgTap(c){
   const sf=c.sf; if(!sf || sf.virtual || sf.cat) return;
   if(!fimg.urls.has(sf.id)){ fpImgPick(sf, 'card'); return; }
@@ -5410,10 +5442,10 @@ function c3ImgTap(c){
   const b=document.createElement('div'); b.className='fp-acts';
   b.style.left=(c3.W/2).toFixed(1)+'px'; b.style.top=(c3.H/2-c3.ch*1.06/2-2).toFixed(1)+'px';
   const cr=document.createElement('button'); cr.className='btn small'; cr.textContent='Recadrer';
-  cr.onclick=()=>{ fpActsHide(); fcOpen(sf, fimg.urls.get(sf.id), Object.assign({fx:.5, fy:.5, z:1}, fimgCrop()[sf.id]||{}), meta=>{ fimgCropSet(sf.id, meta); renderList(); }, null, 'card'); };
+  cr.onclick=()=>{ fpActsHide(); fcOpen(sf, fimg.urls.get(sf.id), Object.assign({fx:.5, fy:.5, z:1}, fimgCrop()[sf.id]||{}), meta=>{ fimgCropSet(sf.id, meta); imgMode=false; renderList(); }, null, 'card'); };
   const ch=document.createElement('button'); ch.className='btn small'; ch.textContent='Changer'; ch.onclick=()=>{ fpActsHide(); fpImgPick(sf, 'card'); };
   const rm=document.createElement('button'); rm.className='btn small card-yes'; rm.textContent='Retirer';
-  rm.onclick=()=>{ fpActsHide(); fimgDel(sf.id).catch(()=>{}); fimgCropSet(sf.id, null); toast('Image retirée'); renderList(); };
+  rm.onclick=()=>{ fpActsHide(); fimgDel(sf.id).catch(()=>{}); fimgCropSet(sf.id, null); imgMode=false; toast('Image retirée'); renderList(); };
   b.append(cr, ch, rm); c3.field.appendChild(b);
   if(b.animate && !c3RM()) b.animate([{opacity:0, scale:.6},{opacity:1, scale:1}],{duration:160, easing:'cubic-bezier(.2,1.3,.4,1)'});
 }
