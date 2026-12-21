@@ -2213,7 +2213,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 482</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 483</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6751,8 +6751,44 @@ function midiRefresh(){
   if(mic && mic.midi && !names.length){ micStop(); toast('Clavier MIDI débranché : déchiffrage arrêté.'); }
   $('midi-status').textContent=names.length? 'Connecté : '+names.join(', ')+'. Joue une note pour l\'ajouter au lick.' : 'Aucun clavier MIDI détecté. Vérifie le câble USB puis rebranche-le.';
   $('midi-btn').textContent=names.length?'Clavier MIDI connecté':'Rechercher un clavier MIDI';
-  if(midiAccess) midiAccess.inputs.forEach(inp=>{ inp.onmidimessage=onMidi; });
+  midiBind();
 }
+/* v483 (l'utilisateur : « sur l'ordi il a du mal à reconnaître le clavier MIDI ») — Windows :
+   1) un clavier déjà pris par un autre programme ou un AUTRE ONGLET est visible mais n'envoie rien (Windows ne le prête qu'à un seul) :
+      on ouvre chaque entrée nous-mêmes et on prévient s'il est occupé ;
+   2) un clavier branché après l'ouverture de la page n'est parfois pas vu (Chrome / Edge sous Windows) :
+      tant qu'aucun clavier ne marche, on redemande la liste toutes les 3 s (et au retour sur la page). */
+const midiBusy=new Set(), midiOk=new Set();
+function midiBind(force){
+  if(!midiAccess) return;
+  midiAccess.inputs.forEach(inp=>{
+    if(inp.state==='disconnected'){ midiOk.delete(inp.id); return; }
+    inp.onmidimessage=onMidi;
+    if(midiOk.has(inp.id) && inp.connection==='open') return;
+    if(!force && midiBusy.has(inp.id)) return;   // occupé : on ne réessaie qu'avec la recherche (toutes les 3 s)
+    const bad=()=>{ midiOk.delete(inp.id); if(!midiBusy.has(inp.id)){ midiBusy.add(inp.id);
+      toast('Le clavier « '+(inp.name||'MIDI')+' » est déjà utilisé par un autre programme ou un autre onglet. Ferme-le, puis débranche et rebranche le clavier.'); }
+      const st=document.getElementById('midi-status'); if(st) st.textContent='Clavier « '+(inp.name||'MIDI')+' » occupé par un autre programme ou un autre onglet.'; };
+    try{ Promise.resolve(inp.open && inp.open()).then(()=>{ if(inp.connection && inp.connection!=='open') bad(); else { midiOk.add(inp.id); if(midiBusy.delete(inp.id)) toast('Clavier MIDI prêt : '+(inp.name||'MIDI')+'.'); } }, bad); }catch(_){ bad(); }
+  });
+}
+let midiScanning=false;
+async function midiRescan(){
+  if(midiScanning || !midiAccess || document.hidden || !navigator.requestMIDIAccess) return;
+  const live=[...midiAccess.inputs.values()].filter(i=>i.state!=='disconnected');
+  // tout marche : on ne cherche un autre clavier que toutes les 10 s (sinon toutes les 3 s)
+  if(live.length && live.every(i=>midiOk.has(i.id)) && performance.now()-(midiRescan.t||0)<9500) return;
+  midiScanning=true; midiRescan.t=performance.now();
+  try{ const acc=await navigator.requestMIDIAccess({sysex:false});
+    const ids=a=>[...a.inputs.values()].filter(i=>i.state!=='disconnected').map(i=>i.id).sort().join('|');
+    if(ids(acc)!==ids(midiAccess)){ midiAccess.inputs.forEach(i=>{ i.onmidimessage=null; }); midiAccess.onstatechange=null;
+      midiAccess=acc; midiAccess.onstatechange=midiRefresh; midiRefresh(); }
+    else midiBind(true);
+  }catch(_){}
+  midiScanning=false;
+}
+setInterval(midiRescan, 3000);
+addEventListener('focus', ()=>midiRescan()); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) midiRescan(); });
 /* touches enfoncées en ce moment (note → instant de l'appui) : sert à reconnaître les notes jouées ensemble */
 const midiHeld=new Map();
 const CHORD_WIN=150; // ms : des touches enfoncées à moins de 150 ms d'écart forment un accord (éditeur)
