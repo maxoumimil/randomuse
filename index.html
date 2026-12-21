@@ -1293,23 +1293,6 @@ html:has(.vrec), html:has(.vrec) body{overflow:hidden}
   .vrec{flex-direction:row}
   .vr-bar{flex-direction:column; flex-wrap:nowrap; padding:12px calc(14px + env(safe-area-inset-right)) 12px 14px}
 }
-/* v489 : transcription d'un son / d'une vidéo (Basic Pitch) — même écran noir que « Filmer le lick » */
-.trx .vr-stage video{background:#05050A}
-.trx-ph{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:rgba(255,255,255,.75); font:600 15px/1.4 var(--font-body); text-align:center; padding:0 24px; pointer-events:none}
-.trx-ph svg{width:64px; height:64px; opacity:.85}
-.trx-ph[hidden]{display:none}
-.trx .vr-msg{bottom:auto; top:calc(14px + env(safe-area-inset-top))}
-.trx-roll{display:block; width:calc(100% - 22px); height:44px; margin:0 11px 2px}
-.trx-roll[hidden]{display:none}
-.trx-opts{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:8px}
-.trx-opts[hidden]{display:none}
-.trx-tempo{display:inline-flex; align-items:center; gap:4px; font:600 14px/1 var(--font-body)}
-.trx-tempo b{min-width:58px; text-align:center; font-variant-numeric:tabular-nums}
-.trx-sm{height:34px; min-width:34px; padding:0 12px; border-radius:17px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.1); color:#fff; font:600 14px/1 var(--font-body); cursor:pointer}
-.trx-sm.on{background:#fff; color:#111; border-color:#fff}
-.trx-seg{display:inline-flex; gap:4px}
-.trx-bar-p{position:absolute; left:0; bottom:0; height:3px; background:linear-gradient(90deg,#5CF2FF,#B77BFF,#FF5FC8); transition:width .2s}
-.vr-b:disabled{opacity:.4; cursor:default}
 .peek-title{font-size:11px; font-weight:700; color:#56665F; padding:0 2px}
 .peek-score{min-height:0}
 .peek-score svg{display:block; margin:-8px 0 -10px}
@@ -2238,7 +2221,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 489</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 490</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2285,7 +2268,6 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <div class="chips dur-tools">
               <button class="chip dur-chip ed-ico" id="ed-rec" aria-label="Enregistrer en jouant" title="Enregistrer en jouant"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-video" aria-label="Filmer le lick" title="Filmer le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.6l5.5-3.1v9l-5.5-3.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="vid-dot"></span></button>
-              <button class="chip dur-chip ed-ico" id="ed-trans" aria-label="Transcrire un son ou une vidéo" title="Transcrire un son ou une vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h1.6M6 8v8M9.5 5v14M13 9v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="17.6" cy="17.2" rx="2.6" ry="2" transform="rotate(-22 17.6 17.2)" fill="currentColor"/><path d="M20 16.6V5.2c1.4.6 2.2 1.6 2.2 3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-kbtn" aria-label="Afficher le clavier" title="Afficher le clavier" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.2 6v7.5M12 6v7.5M16.8 6v7.5M7.2 13.5v5M12 13.5v5M16.8 13.5v5" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 6h3.2v7.5H5.6zM10.4 6h3.2v7.5h-3.2zM15.2 6h3.2v7.5h-3.2z" fill="currentColor"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-undo" aria-label="Effacer la dernière note" title="Effacer la dernière note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9.2L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -8477,230 +8459,6 @@ function vrClose(){
   vr.el.remove(); vr=null;
 }
 $('ed-video').onclick=vrOpen;
-/* ---------- v489 (demande de l'utilisateur) : TRANSCRIRE un son ou une vidéo avec Basic Pitch (Spotify, Apache-2.0) ----------
-   On choisit un fichier (ou la vidéo du lick), on garde un passage (30 s max), l'IA trouve les notes dans le navigateur
-   (modèle ~1 Mo chargé depuis jsDelivr la première fois, rien n'est envoyé nulle part), puis on règle le tempo et
-   on écrit le lick dans l'éditeur avec le même arrondi que l'enregistrement en jouant (recBuild). */
-const BP_VER='1.0.1', BP_URL='https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@'+BP_VER;
-const TRX_MAX=30;
-let trx=null, trxLast=null, bpMod=null, bpInst=null;
-function bpLoad(){
-  if(!bpMod) bpMod=import(BP_URL+'/+esm').then(m=>{ bpInst=new m.BasicPitch(BP_URL+'/model/model.json'); return m; }).catch(e=>{ bpMod=null; throw e; });
-  return bpMod;
-}
-function trxOpen(){
-  if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
-  if(trx||vr) return;
-  try{ stop(); }catch(_){}
-  if(rec) recCancel();
-  if(mic) micStop();
-  ensureAudio();
-  const el=document.createElement('div'); el.className='vrec trx'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Transcrire un son ou une vidéo');
-  el.innerHTML='<div class="vr-stage"><video class="vr-play" playsinline hidden></video>'
-    +'<div class="trx-ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h1.6M6 8v8M9.5 5v14M13 9v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="17.6" cy="17.2" rx="2.6" ry="2" transform="rotate(-22 17.6 17.2)" fill="currentColor"/><path d="M20 16.6V5.2c1.4.6 2.2 1.6 2.2 3.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="trx-ph-t">Choisis une vidéo ou un son de piano.<br>L\'appli trouve les notes et les écrit dans le lick.</span></div>'
-    +'<p class="vr-msg" aria-live="polite"></p>'
-    +'<div class="vr-trim" hidden><canvas class="trx-roll" hidden></canvas><div class="vr-tr-track"><div class="vr-tr-sel"></div><div class="vr-tr-pos"></div><button class="vr-tr-h a" aria-label="Début du passage" title="Début"></button><button class="vr-tr-h b" aria-label="Fin du passage" title="Fin"></button></div><div class="vr-tr-lab"><span class="ta"></span><b class="td"></b><span class="tb"></span></div>'
-    +'<div class="trx-opts" hidden><span class="trx-tempo"><button class="trx-sm t-m" aria-label="Tempo plus lent">−</button><b class="t-v"></b><button class="trx-sm t-p" aria-label="Tempo plus rapide">+</button></span>'
-    +'<span class="trx-seg"><button class="trx-sm m-mel">Mélodie</button><button class="trx-sm m-all">Toutes les notes</button></span></div>'
-    +'<div class="trx-bar-p" style="width:0"></div></div></div>'
-    +'<div class="vr-bar">'
-    +'<button class="vr-b ico vr-close" aria-label="Fermer" title="Fermer">'+ICO_X+'</button>'
-    +'<button class="vr-b trx-file">Choisir un fichier</button>'
-    +'<button class="vr-b trx-own" hidden>Vidéo du lick</button>'
-    +'<button class="vr-b main trx-go" hidden>Transcrire</button>'
-    +'<button class="vr-b main trx-write" hidden>Écrire le lick</button>'
-    +'</div>';
-  document.body.appendChild(el);
-  ['touchstart','touchmove','touchend'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
-  const q=s=>el.querySelector(s);
-  trx={el, q, file:null, url:null, buf:null, a:0, b:null, D:0, notes:null, na:0, nb:0, bpm:state.bpm, mode:ed_.two? 'all' : 'mel', busy:false, fileName:''};
-  q('.vr-close').onclick=trxClose;
-  q('.trx-file').onclick=()=>{ const i=document.createElement('input'); i.type='file'; i.accept='audio/*,video/*'; i.onchange=()=>{ if(i.files&&i.files[0]) trxSetFile(i.files[0], i.files[0].name); }; i.click(); };
-  q('.trx-go').onclick=trxRun;
-  q('.trx-write').onclick=trxWrite;
-  q('.t-m').onclick=()=>trxTempo(-1); q('.t-p').onclick=()=>trxTempo(1);
-  q('.m-mel').onclick=()=>{ trx.mode='mel'; trxOpts(); trxRoll(); };
-  q('.m-all').onclick=()=>{ trx.mode='all'; trxOpts(); trxRoll(); };
-  // la vidéo du lick (filmée avec la caméra) peut être transcrite aussi
-  const own=q('.trx-own');
-  if(ed_.video instanceof Blob){ own.hidden=false; own.onclick=()=>trxSetFile(ed_.video,'Vidéo du lick'); }
-  else if(ed_.id && vidMeta.has(ed_.id)){ own.hidden=false; own.onclick=()=>vdbDo('readonly', s=>s.get(ed_.id)).then(r=>{ if(trx && r && r.blob){ trx.a=r.a||0; trx.b=r.b||null; trxSetFile(r.blob,'Vidéo du lick', true); } }).catch(()=>trxMsg('La vidéo du lick n\'a pas pu être lue.')); }
-  // on retrouve la dernière transcription (pour changer le tempo et réécrire)
-  if(trxLast){ Object.assign(trx, {file:trxLast.file, fileName:trxLast.fileName, buf:trxLast.buf, a:trxLast.a, b:trxLast.b, notes:trxLast.notes, na:trxLast.na, nb:trxLast.nb, bpm:trxLast.bpm, mode:trxLast.mode}); trxShow(); }
-}
-function trxMsg(t){ if(trx) trx.q('.vr-msg').textContent=t||''; }
-function trxProg(p){ if(trx) trx.q('.trx-bar-p').style.width=(p==null? 0 : Math.round(100*p))+'%'; }
-function trxSetFile(f, name, keepSel){
-  if(!trx || trx.busy) return;
-  trx.file=f; trx.fileName=name||''; trx.buf=null; trx.notes=null;
-  if(!keepSel){ trx.a=0; trx.b=null; }
-  trxShow();
-}
-function trxShow(){
-  const q=trx.q, p=q('.vr-play');
-  if(trx.url){ URL.revokeObjectURL(trx.url); trx.url=null; }
-  if(!trx.file) return;
-  trx.url=URL.createObjectURL(trx.file);
-  const isV=/^video\//.test(trx.file.type||'') || trx.fileName==='Vidéo du lick';
-  q('.trx-ph').hidden=isV; q('.trx-ph-t').textContent=trx.fileName||'Son';
-  p.hidden=!isV; p.src=trx.url; trx.D=0;
-  q('.trx-go').hidden=false; q('.trx-write').hidden=!trx.notes;
-  trxMsg(trx.notes? '' : 'Garde le passage à transcrire avec les deux poignées ('+TRX_MAX+' s maximum), puis appuie sur Transcrire.');
-  trxTrim(p); trxOpts();
-}
-/* poignées début / fin (comme la découpe de vidéo, mais limitée à TRX_MAX secondes) */
-function trxTrim(p){
-  const q=trx.q, box=q('.vr-trim'), tr=q('.vr-tr-track'), sel=q('.vr-tr-sel'), pos=q('.vr-tr-pos'), ha=q('.vr-tr-h.a'), hb=q('.vr-tr-h.b');
-  let drag=null;
-  const B=()=>Math.min(trx.D, trx.b==null? trx.D : trx.b), pc=t=>(trx.D? 100*t/trx.D : 0)+'%';
-  const draw=()=>{ if(!trx.D) return; ha.style.left=pc(trx.a); hb.style.left=pc(B()); sel.style.left=pc(trx.a); sel.style.width=(100*(B()-trx.a)/trx.D)+'%';
-    q('.vr-tr-lab .ta').textContent=vrFmt(trx.a); q('.vr-tr-lab .tb').textContent=vrFmt(B()); q('.vr-tr-lab .td').textContent='Passage : '+(B()-trx.a).toFixed(1).replace('.',',')+' s'; trxRoll(); };
-  trx.draw=draw;
-  const ready=D=>{ if(!trx || trx.D || !(D>0)) return; trx.D=D;
-    if(trx.a>=D) trx.a=0;
-    if(trx.b==null || trx.b>D) trx.b=Math.min(D, trx.a+TRX_MAX);
-    if(trx.b-trx.a>TRX_MAX) trx.b=trx.a+TRX_MAX;
-    box.hidden=false; draw(); try{ p.currentTime=trx.a; }catch(_){} };
-  p.onloadedmetadata=()=>{ if(isFinite(p.duration)&&p.duration>0) ready(p.duration); else trxDecode().then(b=>{ if(b) ready(b.duration); }).catch(()=>{}); };
-  p.onerror=()=>{ trxDecode().then(b=>{ if(b) ready(b.duration); }).catch(()=>{}); };
-  p.ontimeupdate=()=>{ if(!trx.D) return; pos.style.left=pc(p.currentTime); if(!drag && !p.paused && p.currentTime>=B()-0.03){ p.pause(); p.currentTime=trx.a; } };
-  q('.vr-stage').onclick=e=>{ if(e.target.closest('.vr-trim')) return; if(p.paused){ if(p.currentTime<trx.a || p.currentTime>=B()-0.05) p.currentTime=trx.a; p.play().catch(()=>{}); } else p.pause(); };
-  const tAt=e=>{ const r=tr.getBoundingClientRect(); return Math.max(0, Math.min(trx.D, trx.D*(e.clientX-r.left)/r.width)); };
-  const set=(w,t)=>{ if(!trx.D) return; const G=Math.min(0.5, trx.D/4);
-    if(w==='a'){ trx.a=Math.max(0, Math.min(t, B()-G)); if(B()-trx.a>TRX_MAX) trx.b=trx.a+TRX_MAX; }
-    else { trx.b=Math.max(trx.a+G, Math.min(trx.D, t)); if(trx.b-trx.a>TRX_MAX) trx.a=trx.b-TRX_MAX; }
-    trxStale(); draw(); try{ p.currentTime=w==='a'? trx.a : B(); }catch(_){} };
-  [[ha,'a'],[hb,'b']].forEach(([h,w])=>{
-    h.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); drag=w; p.pause(); try{ h.setPointerCapture(e.pointerId); }catch(_){} };
-    h.onpointermove=e=>{ if(drag===w) set(w,tAt(e)); };
-    h.onpointerup=h.onpointercancel=()=>{ if(drag!==w) return; drag=null; try{ p.currentTime=trx.a; }catch(_){} };
-    h.onkeydown=e=>{ const d=e.key==='ArrowLeft'? -0.1 : e.key==='ArrowRight'? 0.1 : 0; if(d){ e.preventDefault(); set(w,(w==='a'? trx.a : B())+d); } };
-  });
-  tr.onpointerdown=e=>{ if(e.target.closest('.vr-tr-h') || !trx.D) return; const t=tAt(e), w=Math.abs(t-trx.a)<=Math.abs(t-B())? 'a' : 'b'; set(w,t); };
-}
-// le passage a changé : l'ancienne transcription ne correspond plus
-function trxStale(){ if(!trx || !trx.notes) return; if(Math.abs(trx.na-trx.a)<1e-3 && Math.abs(trx.nb-trx.b)<1e-3) return; trx.notes=null; trx.q('.trx-write').hidden=true; trxOpts(); trxMsg('Passage changé : appuie sur Transcrire.'); }
-async function trxDecode(){
-  if(trx.buf) return trx.buf;
-  const ab=await trx.file.arrayBuffer();
-  const b=await new Promise((res,rej)=>{ const pr=ac.decodeAudioData(ab, res, rej); if(pr&&pr.then) pr.then(res,rej); });
-  if(trx) trx.buf=b; return b;
-}
-async function trxRun(){
-  if(!trx || trx.busy || !trx.file) return;
-  const q=trx.q; trx.busy=true; q('.trx-go').disabled=true; q('.trx-write').hidden=true; q('.trx-file').disabled=true;
-  try{ q('.vr-play').pause(); }catch(_){}
-  try{
-    trxMsg('Lecture du son…'); trxProg(0.02);
-    let buf;
-    try{ buf=await trxDecode(); }catch(_){ throw new Error('Ce fichier ne peut pas être lu. Essaie un autre format (mp3, m4a, mp4…).'); }
-    if(!trx) return;
-    if(!trx.D) trx.D=buf.duration;
-    const a=trx.a, b=Math.min(buf.duration, trx.b==null? buf.duration : trx.b, a+TRX_MAX), sr=22050;
-    const off=new OfflineAudioContext(1, Math.max(1, Math.ceil((b-a)*sr)), sr);
-    const src=off.createBufferSource(); src.buffer=buf; src.connect(off.destination); src.start(0, a, b-a);
-    const mono=(await off.startRendering()).getChannelData(0);
-    let pk=0; for(let i=0;i<mono.length;i++){ const v=Math.abs(mono[i]); if(v>pk) pk=v; }
-    if(pk<1e-4) throw new Error('Ce passage est silencieux.');
-    const x=new Float32Array(mono.length); for(let i=0;i<mono.length;i++) x[i]=mono[i]*0.9/pk;
-    trxMsg(bpInst? 'Analyse…' : 'Chargement de l\'IA (la première fois seulement)…'); trxProg(0.06);
-    let BP;
-    try{ BP=await bpLoad(); }catch(_){ throw new Error('L\'IA n\'a pas pu se charger. Vérifie ta connexion Internet.'); }
-    if(!trx) return;
-    const F=[], O=[], C=[];
-    await bpInst.evaluateModel(x, (f,o,c)=>{ F.push(...f); O.push(...o); C.push(...c); }, p=>{ if(trx){ trxProg(0.08+0.9*p); trxMsg('Analyse… '+Math.round(100*p)+' %'); } });
-    if(!trx) return;
-    const raw=BP.noteFramesToTime(BP.outputToNotesPoly(F, O, 0.5, 0.3, 6));
-    trx.notes=trxClean(raw.map(n=>({t:n.startTimeSeconds, d:n.durationSeconds, m:n.pitchMidi, a:n.amplitude})));
-    trx.na=a; trx.nb=trx.b;
-    if(!trx.notes.length) throw new Error('Aucune note trouvée dans ce passage.');
-    trx.bpm=trxGuessBpm(trxEv(trx.notes).on);
-    trxProg(null);
-    trxMsg(trx.notes.length+' notes trouvées. Règle le tempo si le rythme est faux, puis appuie sur Écrire le lick.');
-    q('.trx-write').hidden=false;
-    trxSave();
-  }catch(e){ if(trx){ trxProg(null); trxMsg(e&&e.message? e.message : 'La transcription a échoué.'); } }
-  if(trx){ trx.busy=false; q('.trx-go').disabled=false; q('.trx-file').disabled=false; trxOpts(); trxRoll(); }
-}
-/* nettoyage : notes très faibles et harmoniques fantômes (octave, quinte au-dessus d'une note plus forte qui sonne en même temps) */
-function trxClean(ns){
-  if(!ns.length) return ns;
-  const mx=Math.max(...ns.map(n=>n.a));
-  ns=ns.filter(n=>n.a>=0.12*mx);
-  const ghost=n=>ns.some(o=>o!==n && o.a>n.a*1.15 && Math.abs(o.t-n.t)<0.08 && [12,19,24,28,31].includes(n.m-o.m));
-  return ns.filter(n=>!ghost(n)).sort((x,y)=>x.t-y.t||x.m-y.m);
-}
-// mode Mélodie : seulement la note la plus haute de chaque attaque
-function trxPick(ns){
-  if(trx.mode!=='mel') return ns;
-  const out=[]; let g=[];
-  const flush=()=>{ if(g.length) out.push(g.reduce((x,y)=>y.m>x.m? y : x)); g=[]; };
-  ns.forEach(n=>{ if(g.length && n.t-g[0].t>0.07) flush(); g.push(n); }); flush();
-  return out;
-}
-// temps des attaques (s, depuis la 1re note) — groupes d'accords réunis
-function trxEv(ns){ const ps=trxPick(ns), t0=ps.length? ps[0].t : 0, on=[]; ps.forEach(n=>{ const t=n.t-t0; if(!on.length || t-on[on.length-1]>0.07) on.push(t); }); return {ps, t0, on}; }
-/* tempo : l'écart le plus fréquent entre deux attaques = une croche, puis ajusté (±8 %) pour coller le mieux à la grille */
-function trxGuessBpm(on){
-  if(on.length<3) return state.bpm;
-  const io=[]; for(let i=1;i<on.length;i++){ const d=on[i]-on[i-1]; if(d>0.08 && d<1.5) io.push(d); }
-  if(io.length<2) return state.bpm;
-  io.sort((x,y)=>x-y);
-  let e8=io[Math.floor(io.length*0.35)], bpm=30/e8;
-  while(bpm>200) bpm/=2; while(bpm<60) bpm*=2;
-  let best=bpm, be=1e9;
-  for(let k=-8;k<=8;k++){ const c=bpm*(1+k/100), u=30/c; let err=0; on.forEach(t=>{ const v=t/u; err+=Math.abs(v-Math.round(v)); }); err/=on.length; if(err<be-1e-9){ be=err; best=c; } }
-  return Math.max(40, Math.min(240, Math.round(best)));
-}
-function trxTempo(d){ if(!trx) return; trx.bpm=Math.max(40, Math.min(240, trx.bpm+d)); trxOpts(); trxSave(); }
-function trxOpts(){
-  if(!trx) return; const q=trx.q;
-  q('.trx-opts').hidden=!trx.notes;
-  q('.t-v').textContent=trx.bpm+' bpm';
-  q('.m-mel').classList.toggle('on', trx.mode==='mel'); q('.m-all').classList.toggle('on', trx.mode!=='mel');
-}
-function trxSave(){ if(trx && trx.notes) trxLast={file:trx.file, fileName:trx.fileName, buf:trx.buf, a:trx.a, b:trx.b, notes:trx.notes, na:trx.na, nb:trx.nb, bpm:trx.bpm, mode:trx.mode}; }
-/* petite « partition en barres » des notes trouvées, alignée sur la barre du passage */
-function trxRoll(){
-  if(!trx) return; const cv=trx.q('.trx-roll');
-  if(!trx.notes || !trx.D){ cv.hidden=true; return; }
-  cv.hidden=false;
-  const W=cv.clientWidth||300, H=44, r=Math.min(2, window.devicePixelRatio||1);
-  cv.width=Math.round(W*r); cv.height=Math.round(H*r);
-  const g=cv.getContext('2d'); g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,W,H);
-  const ps=trxPick(trx.notes); if(!ps.length) return;
-  const lo=Math.min(...ps.map(n=>n.m)), hi=Math.max(...ps.map(n=>n.m)), span=Math.max(12, hi-lo);
-  const X=t=>W*(trx.na+t)/trx.D, Y=m=>H-4-(H-8)*(m-lo+(span-(hi-lo))/2)/span;
-  const gr=g.createLinearGradient(0,0,W,0); gr.addColorStop(0,'#5CF2FF'); gr.addColorStop(.5,'#B77BFF'); gr.addColorStop(1,'#FF5FC8');
-  g.fillStyle=gr;
-  ps.forEach(n=>{ const x=X(n.t); g.fillRect(x, Y(n.m)-1.5, Math.max(2, X(n.t+n.d)-x), 3); });
-}
-/* écriture dans l'éditeur : positions en croches au tempo choisi, la 1re note = 1er temps, puis l'arrondi de l'enregistrement */
-function trxWrite(){
-  if(!trx || !trx.notes) return;
-  const {ps, t0}=trxEv(trx.notes), e8=30/trx.bpm, two=!!ed_.two;
-  const lo=two? HAND_L[0] : edLo(), hi=two? HAND_R[1] : edHi();
-  const fold=m=>{ while(m-60<lo) m+=12; while(m-60>hi) m-=12; return m; };
-  const ev=ps.map(n=>({m:fold(n.m), on:(n.t-t0)/e8, off:(n.t+n.d-t0)/e8})).filter(e=>e.on<MAX_E);
-  if(!ev.length) return;
-  const end=Math.min(MAX_E, Math.max(...ev.map(e=>e.off)));
-  const prev=ed_.notes, prevO=ed_.other;
-  ed_.sel=null; ed_.chord=false;
-  recPut({ev, e8, two}, end);
-  if(!ed_.notes.concat(two? ed_.other : []).some(x=>x.s!==null)){ ed_.notes=prev; if(two) ed_.other=prevO; trxMsg('Rien à écrire avec ce tempo.'); return; }
-  trxSave(); trxClose(); renderEditor();
-  const cut=ps.some(n=>(n.t-t0)/e8>=MAX_E);
-  edMsg('Lick transcrit à '+trx_bpmTxt()+(cut? ' (coupé à 8 mesures)' : '')+'. Écoute-le et corrige les notes fausses. Le bouton de transcription garde le passage : tu peux changer le tempo et réécrire.');
-}
-function trx_bpmTxt(){ return (trxLast? trxLast.bpm : state.bpm)+' bpm'; }
-function trxClose(){
-  if(!trx) return;
-  const p=trx.q('.vr-play'); try{ p.pause(); p.removeAttribute('src'); p.load(); }catch(_){}
-  if(trx.url) URL.revokeObjectURL(trx.url);
-  trx.el.remove(); trx=null;
-}
-$('ed-trans').onclick=trxOpen;
-document.addEventListener('keydown',e=>{ if(trx && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); trxClose(); } }, true);
 document.addEventListener('keydown',e=>{ if(vr && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(vr.mr) vrStop(); else vrClose(); } }, true);
 
 /* ---------- exporter / importer ---------- */
