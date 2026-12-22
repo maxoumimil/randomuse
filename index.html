@@ -1312,6 +1312,7 @@ html:has(.vrec), html:has(.vrec) body{overflow:hidden}
 .vr-b.main{background:#fff; color:#111; border-color:#fff}
 .vr-b.danger{color:#FF7A7E; border-color:rgba(255,122,126,.5)}
 /* v506 : studio « Relever » (capture du son de l'ordi, boucle, ralenti) — panneau flottant en bas à droite, l'éditeur reste utilisable */
+#ed-cancel:not([hidden]){padding:0; width:34px; height:34px; display:inline-grid; place-items:center; border-radius:50%}   /* v507 : flèche seule */
 .rlv{position:fixed; right:16px; bottom:16px; z-index:190; width:min(460px, calc(100vw - 32px)); background:rgba(16,14,34,.96); color:#fff; border:1px solid rgba(183,123,255,.35); border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.55), 0 0 30px rgba(183,123,255,.18); padding:12px 14px 14px; font:500 14px/1.35 var(--font-body); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
 .rlv-head{display:flex; align-items:center; gap:8px; margin-bottom:8px}
 .rlv-head b{flex:1; font-size:15px; letter-spacing:.01em}
@@ -2273,7 +2274,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 506</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 507</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2335,6 +2336,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison." aria-label="Liaison"><svg viewBox="0 0 32 22" aria-hidden="true"><!-- v397 : seulement la liaison (sans les notes) --><path d="M4 14C10 5 22 5 28 14C22 9 10 9 4 14Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
             <div class="seg" id="ed-hands" role="group" aria-label="Main" hidden><button id="hand-r" aria-pressed="true" title="Main droite (clé de sol)" aria-label="Main droite"></button><button id="hand-l" aria-pressed="false" title="Main gauche (clé de fa)" aria-label="Main gauche"></button></div>
             <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true" title="Touches noires en bémols">♭</button><button id="acc-s" aria-pressed="false" title="Touches noires en dièses">♯</button><button id="acc-n" aria-pressed="false" title="Bécarre devant les touches blanches (sur la note choisie, s'il y en a une)">♮</button></div>
+            <button class="toggle" id="ed-key" title="Tonalité du lick (cercle des tonalités)" aria-label="Tonalité du lick"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;vertical-align:-3px;margin-right:5px"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v5.8M12 15.2V21M3 12h5.8M15.2 12H21M5.6 5.6l4.1 4.1M14.3 14.3l4.1 4.1M18.4 5.6l-4.1 4.1M9.7 14.3l-4.1 4.1" stroke="currentColor" stroke-width="1.2" opacity=".7"/></svg><span id="ed-key-lab">C</span></button>
             <!-- v405 (demande de l'utilisateur) : bouton Accords à côté des altérations → affiche / cache les cases d'accords -->
             <button class="toggle" id="ed-chbtn" aria-pressed="false" aria-label="Accords" title="Accords : afficher / cacher les noms d'accords"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="18.2" rx="3.3" ry="2.3" transform="rotate(-20 9 18.2)" fill="currentColor"/><ellipse cx="9" cy="12.6" rx="3.3" ry="2.3" transform="rotate(-20 9 12.6)" fill="currentColor"/><ellipse cx="9" cy="7" rx="3.3" ry="2.3" transform="rotate(-20 9 7)" fill="currentColor"/><path d="M12.1 17.4V2.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M15.5 2.8h6M15.5 6.4h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".55"/></svg></button>
           </div>
@@ -2368,7 +2370,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <button class="btn small" id="ed-listen" hidden style="display:none">Écouter</button>
           </div>
           <div class="chips">
-            <button class="btn small" id="ed-cancel" hidden>Annuler la modification</button>
+            <button class="btn small" id="ed-cancel" hidden aria-label="Annuler la modification" title="Annuler la modification"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px"><path d="M9 7L4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9.5a5 5 0 0 1 0 10H12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><!-- v507 (demande) : sans texte, une flèche de retour -->
           </div>
         </div>
         <!-- v403 (demande de l'utilisateur) : texte « Écris le lick en Do… » et texte d'aide bleu (#ed-hint) retirés -->
@@ -2720,6 +2722,7 @@ function drawGrand(box, lick, keyId, pick, opt){
     const fmt=new VF.Formatter({softmaxFactor:4}); fmt.joinVoices([VR.voice]); fmt.joinVoices([VL.voice]);
     fmt.format([VR.voice, VL.voice], sR.getNoteEndX()-nx-10);
     [[VR,sR],[VL,sL]].forEach(([V,st])=>{ V.voice.draw(ctx, st); V.beams.forEach(bm=>bm.setContext(ctx).draw()); V.tuplets.forEach(t=>t.setContext(ctx).draw()); });
+    if(TS) scoreBars(ctx, VR.idxs.map((i,j)=>({p:eR[i].pos, n:VR.notes[j]})).concat(VL.idxs.map((i,j)=>({p:eL[i].pos, n:VL.notes[j]}))), BLn, Math.max(endC, chEnd), sR.getYForLine(0), sL.getYForLine(4));   // v507 : barres sur les deux portées
     [[VR,eR],[VL,eL]].forEach(([V,evs])=>V.idxs.forEach((i,j)=>{ if(!evs[i].tie || !V.notes[j+1]) return;
       const ix=[...Array(1+evs[i].xs.length).keys()];
       try{ new VF.StaveTie({first_note:V.notes[j], last_note:V.notes[j+1], first_indices:ix, last_indices:ix}).setContext(ctx).draw(); }catch(_){} }));
@@ -2778,6 +2781,23 @@ function drawGrand(box, lick, keyId, pick, opt){
   const act=pick && pick.hand==='l'? 'l' : 'r';
   box._roll={el:rl, w, vw:avail, ex, pts, s, exA: act==='l'? eL.map((e,i)=>ex[nR+i]) : eR.map((e,i)=>ex[i])};
   return out;
+}
+/* v507 (demande de l'utilisateur : « il faut remettre les barres de mesure ») : une barre entre les notes à chaque fin de mesure
+   (pas pour les licks « sans » métrique : gammes…). items = [{p (position en croches), n (note VexFlow)}] des deux mains. */
+function scoreBars(ctx, items, BLn, endP, y0, y1){
+  const it=items.filter(o=>o && o.n);
+  const edge=(n,right)=>{ try{ const m=n.getMetrics? n.getMetrics() : null, x=n.getAbsoluteX();
+    return right? x+((m && (m.notePx+(m.modRightPx||0))) || 12) : x-((m && m.modLeftPx) || 0); }catch(_){ return null; } };
+  for(let p=BLn; p<endP-1e-6; p+=BLn){
+    const after=it.filter(o=>o.p>=p-1e-6), before=it.filter(o=>o.p<p-1e-6);
+    if(!after.length || !before.length) continue;
+    const pa=Math.min(...after.map(o=>o.p)), pb=Math.max(...before.map(o=>o.p));
+    const xr=Math.min(...after.filter(o=>Math.abs(o.p-pa)<1e-6).map(o=>edge(o.n,false)).filter(v=>v!=null));
+    const xl=Math.max(...before.filter(o=>Math.abs(o.p-pb)<1e-6).map(o=>edge(o.n,true)).filter(v=>v!=null));
+    if(!isFinite(xr)) continue;
+    const x=isFinite(xl) && xl<xr-4? (xl+xr)/2 : xr-4;
+    try{ ctx.openGroup('stave'); ctx.setLineWidth(1); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y1); ctx.stroke(); ctx.closeGroup(); }catch(_){}
+  }
 }
 function drawScore(box, lick, keyId, pick, opt){
   if(lick && Array.isArray(lick.lh)) return drawGrand(box, lick, keyId, pick, opt);   // v343 : deux portées
@@ -2865,6 +2885,7 @@ function drawScore(box, lick, keyId, pick, opt){
     // espacement plus régulier : les croches serrées prennent plus de place
     new VF.Formatter({softmaxFactor:4}).joinVoices([voice]).formatToStave([voice], stave);
     voice.draw(ctx, stave); beams.forEach(bm=>bm.setContext(ctx).draw()); tuplets.forEach(t=>t.setContext(ctx).draw());
+    if(TS) scoreBars(ctx, idxs.map((i,j)=>({p:evs[i].pos, n:notes[j]})).concat(ghosts.map(g=>({p:g.p, n:g.n}))), BLn, Math.max(endC, CHM? B*BLn : 0, chEnd), stave.getYForLine(0), stave.getYForLine(4));   // v507
     // v264 : liaisons de prolongation (arc entre deux notes de même hauteur, toutes les notes de l'accord)
     idxs.forEach((i,j)=>{ if(!evs[i].tie || !notes[j+1]) return;
       const ix=[...Array(1+evs[i].xs.length).keys()];
@@ -8890,7 +8911,38 @@ function rlvClose(){
   clearInterval(rlv.tick); cancelAnimationFrame(rlv.raf); rlv.au.pause(); if(rlv.url) URL.revokeObjectURL(rlv.url);
   rlv.el.remove(); rlv=null;
 }
-$('ed-relever').onclick=rlvOpen;
+/* v507 (demande de l'utilisateur) : TONALITÉ choisie après coup (si on a oublié de la mettre au début) :
+   bouton « Tonalité » de l'éditeur → le cercle des tonalités au centre, fond flouté (même camembert que la création, Maj / min au centre).
+   Les notes écrites ne bougent pas (même hauteur, même orthographe) : elles sont seulement recalculées par rapport à la nouvelle tonique
+   (le lick se transpose ensuite correctement avec le cercle de la page Jouer), et l'armure s'affiche. */
+function edKeyOpen(){
+  if(wz.el || readOnly) return;
+  const pop=document.createElement('div'); pop.className='ch-pop wz-pop'; wz.el=pop; wz.mi=!!ed_.mi;
+  pop.innerHTML='<div class="ch-pop-in"><p class="ch-pop-t"></p><svg viewBox="-118 -118 236 236" role="list"></svg></div>';
+  pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('ch-pop-in')) wzClose(); });
+  document.body.appendChild(pop);
+  edKeyPie(true);
+}
+function edKeyPie(fly){
+  wzTitle(wz.mi? 'Tonalité du lick (mineur)' : 'Tonalité du lick (majeur)');
+  const cur=ed_.wk||'C', curMi=!!ed_.mi;
+  const items=KEYS.map(k=>{ const id=wz.mi? WZ_MIN[k.id] : k.id; return {lab:wzLab(id)+(wz.mi?'m':''), sub:WZ_ARM[k.id], v:id, on:id===cur && wz.mi===curMi, aria:wzLab(id)+(wz.mi?' mineur':' majeur')}; });
+  wzPie(items, {lab:wz.mi? 'min' : 'Maj', fs:15, cls:'wz-mode', aria:'Changer majeur / mineur', go:()=>{ wz.mi=!wz.mi; edKeyPie(false); }},
+    it=>{ edSetKey(it.v, wz.mi); wzClose(); }, {fly, wait:0, fs:15});
+}
+function edSetKey(wk, mi){
+  const kO=keyObj(ed_.wk||'C'), kN=keyObj(wk), d=shiftFor(kO)-shiftFor(kN);
+  const conv=x=>{ if(!x || x.s===null || x.s===undefined) return;
+    const li=(kO.letter+(x.g||DEGDEF[mod(x.s,12)])-1)%7; x.s+=d; const g=mod(li-kN.letter,7)+1; x.g=g===DEGDEF[mod(x.s,12)]? null : g;
+    if(Array.isArray(x.x)) x.x.forEach(conv); };
+  (ed_.notes||[]).forEach(conv); (ed_.other||[]).forEach(conv);
+  (ed_.chords||[]).forEach(c=>{ c.r=mod(c.r+kO.pc-kN.pc,12); });
+  ed_.wk=(wk==='C' && !mi)? undefined : wk; ed_.mi=mi? 1 : undefined;
+  renderEditor();
+  edMsg('Tonalité : '+edKeyName()+'. Les notes écrites n\'ont pas changé.');
+}
+const edKeyName=()=>wzLab(ed_.wk||'C')+(ed_.mi? 'm' : '');
+$('ed-key').onclick=edKeyOpen;$('ed-relever').onclick=rlvOpen;
 if(TOUCH) $('ed-relever').hidden=true;   // v506 : sur l'ordi d'abord (essai)
 document.addEventListener('keydown',e=>{ if(vr && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(vr.mr) vrStop(); else vrClose(); } }, true);
 
@@ -9049,6 +9101,7 @@ function renderEdScore(){
   // v503 (demande de l'utilisateur) : lick ouvert (double-clic) = toute la portée visible dans la largeur, jusqu'à ce qu'on touche une note ou qu'on écrive
   if(ed_.fitAll && (ed_.sel!=null || ed_.notes.length!==ed_.fitN || ed_.chMode)) ed_.fitAll=false;
   const FIT=!!ed_.fitAll;
+  { const kl=document.getElementById('ed-key-lab'); if(kl) kl.textContent=edKeyName(); }   // v507
   { const cb=document.getElementById('ed-chbtn'); if(cb && cb.getAttribute('aria-pressed')!==String(!!ed_.chMode)) cb.setAttribute('aria-pressed',String(!!ed_.chMode)); }
   drawScore(box, edLick(), ed_.wk||'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen}, {ks:edKS(), fitH:FIT? 0 : edFitH(), whole:FIT, k:document.getElementById('ed-kbtn')?.classList.contains('on')? 1 : 0.88});   // v406 : mode accords ; v413 : armure de la tonalité d'écriture
   // v326 : portée longue : on voit la fin pendant qu'on écrit, la note choisie quand on en sélectionne une ; sinon on ne bouge pas
