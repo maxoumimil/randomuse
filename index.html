@@ -2279,7 +2279,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 515</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 516</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3179,7 +3179,7 @@ function cueLbl(keyId, l){ if(l===undefined) l=byId(state.cur); const c=cue==='c
 function cueIn(keyId, l){ return (cueIsChord(l)? 'sur ' : 'en ')+cueLbl(keyId, l); }
 function lickMetaTxt(lick, k){
   if(cueIsChord(lick)) return '1er accord '+cueLbl(k.id, lick);
-  return 'Tonalité '+k.label;   // v515 (demande de l'utilisateur) : plus les noms d'accords sous le titre
+  return '';   // v515 (demande de l'utilisateur) : plus les noms d'accords sous le titre ; v516 : ni la tonalité
 }
 function renderPlay(){
   const ids=activeIds();
@@ -4490,7 +4490,7 @@ if(TOUCH){
       const kids=[...lt.children].filter(k=>k.offsetWidth), gap=parseFloat(cs.columnGap)||0;
       const cw=kids.reduce((s,k)=>s+k.scrollWidth,0)+gap*Math.max(0,kids.length-1);
       // v294 : le titre se place juste à droite du logo RandoMuse (écart fixe), donc il ne bouge jamais avec le cercle
-      const L=Math.max(r.left+base, b && b.width? b.right+12 : 0);   // v514 (demande) : JUSTE après « RandoMuse » (était +32)
+      const L=Math.max(r.left+base, b && b.width? b.right+20 : 0);   // v514 (demande) : juste après « RandoMuse » (était +32) ; v516 : un peu plus loin (+20)
       pl=Math.round(L-r.left)+'px'; jc='flex-start';
     }
     if(lt.style.paddingLeft!==pl) lt.style.paddingLeft=pl;
