@@ -2287,7 +2287,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 528</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 529</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2535,7 +2535,14 @@ SEED_PC.folders.push({id:'pc526-maj', name:'Majeur', parent:'pc525-251'}, {id:'p
 SEED_PC.licks.push({id:'pc527-pf', name:'Position fondamentale', folder:'pc526-maj', tip:'', key:null,
   chords:[{p:0,r:2,q:'m7'},{p:8,r:7,q:'7'},{p:16,r:0,q:'maj7'}],
   notes:[{s:2,d:8,g:2,x:[{s:5,g:4},{s:9,g:6},{s:12,g:1}]}, {s:7,d:8,g:5,x:[{s:11,g:7},{s:14,g:2},{s:17,g:4}]}, {s:0,d:8,g:1,x:[{s:4,g:3},{s:7,g:5},{s:11,g:7}]}]});
-// v528 (demande) : renversements sur la quinte (5-7-1-3). Renversement 1 : V renversé (G7/D) ; Renversement 2 : II et I renversés (Dm7/A, Cmaj7/G)
+// v529 (demande) : les trois mêmes licks en II-V-I MINEUR (do mineur) : Dm7♭5 → G7 → Cm7
+(()=>{ const CH=[{p:0,r:2,q:'m7b5'},{p:8,r:7,q:'7'},{p:16,r:0,q:'m7'}], F='pc526-min';
+  const D=  {s:2,d:8,g:2,x:[{s:5,g:4},{s:8,g:6},{s:12,g:1}]},  G=  {s:7,d:8,g:5,x:[{s:11,g:7},{s:14,g:2},{s:17,g:4}]},  C=  {s:0,d:8,g:1,x:[{s:3,g:3},{s:7,g:5},{s:10,g:7}]};
+  const G5= {s:2,d:8,g:2,x:[{s:5,g:4},{s:7,g:5},{s:11,g:7}]};                                   // G7 / ré
+  const D5= {s:-4,d:8,g:6,x:[{s:0,g:1},{s:2,g:2},{s:5,g:4}]}, Gl={s:-5,d:8,g:5,x:[{s:-1,g:7},{s:2,g:2},{s:5,g:4}]}, C5={s:-5,d:8,g:5,x:[{s:-2,g:7},{s:0,g:1},{s:3,g:3}]};   // Dm7♭5 / la♭ · G7 · Cm7 / sol
+  [['pc529-pf','Position fondamentale',[D,G,C]],['pc529-r1','Renversement 1',[D,G5,C]],['pc529-r2','Renversement 2',[D5,Gl,C5]]]
+    .forEach(([id,name,notes])=>SEED_PC.licks.push({id, name, folder:F, tip:'', key:null, chords:CH.map(c=>({...c})), notes:notes.map(n=>JSON.parse(JSON.stringify(n)))}));
+})();// v528 (demande) : renversements sur la quinte (5-7-1-3). Renversement 1 : V renversé (G7/D) ; Renversement 2 : II et I renversés (Dm7/A, Cmaj7/G)
 SEED_PC.licks.push({id:'pc528-r1', name:'Renversement 1', folder:'pc526-maj', tip:'', key:null,
   chords:[{p:0,r:2,q:'m7'},{p:8,r:7,q:'7'},{p:16,r:0,q:'maj7'}],
   notes:[{s:2,d:8,g:2,x:[{s:5,g:4},{s:9,g:6},{s:12,g:1}]}, {s:2,d:8,g:2,x:[{s:5,g:4},{s:7,g:5},{s:11,g:7}]}, {s:0,d:8,g:1,x:[{s:4,g:3},{s:7,g:5},{s:11,g:7}]}]});
