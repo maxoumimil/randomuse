@@ -406,9 +406,9 @@ h1 span{color:var(--green)}
 #train-btn{position:relative; z-index:2}
 /* v465 : interrupteur Tonalité / 1er accord (pastille cyan qui glisse) */
 .tr-pop .tr-cue{position:relative; display:grid; grid-template-columns:1fr 1fr; width:min(100%,300px); padding:3px; border-radius:999px; background:rgba(16,12,36,.92); border:1.5px solid rgba(92,242,255,.55); box-shadow:0 0 10px rgba(92,242,255,.25)}
-.tr-pop .tr-cue::before{content:""; position:absolute; top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border-radius:999px; background:#5CF2FF; box-shadow:0 0 12px rgba(92,242,255,.7); transition:transform .22s cubic-bezier(.3,1.2,.5,1)}
+.tr-pop .tr-cue::before{content:""; position:absolute; top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border-radius:999px; background:#5CF2FF; box-shadow:0 0 12px rgba(92,242,255,.7); transition:transform .42s cubic-bezier(.45,0,.2,1); will-change:transform}   /* v517 : glissement doux, sans rebond */
 .tr-pop .tr-cue[data-on="chord"]::before{transform:translateX(100%)}
-.tr-pop .tr-cue button{position:relative; z-index:1; border:0; background:none; padding:8px 6px; font:inherit; font-weight:700; font-size:14px; color:#DCDAF5; cursor:pointer; border-radius:999px; transition:color .2s}
+.tr-pop .tr-cue button{position:relative; z-index:1; border:0; background:none; padding:8px 6px; font:inherit; font-weight:700; font-size:14px; color:#DCDAF5; cursor:pointer; border-radius:999px; transition:color .42s cubic-bezier(.45,0,.2,1); -webkit-tap-highlight-color:transparent}
 .tr-pop .tr-cue button[aria-pressed="true"]{color:#0A0918}
 .tr-pop .tr-cue-note{font-size:12px; font-weight:600; color:#DCDAF5; opacity:.8; text-align:center; margin-top:-4px}
 .tr-pop .tr-cue-note[hidden]{display:none}
@@ -2279,7 +2279,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 516</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 517</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8479,8 +8479,12 @@ function trOpen(id, fresh, recLv){
       sw.dataset.on=cue;
       const fc=firstChord(l);
       note.hidden=false;
-      note.textContent=cue==='chord'? (fc? 'On t\'annonce le 1er accord : '+chordName(keyObj(state.key), fc) : 'Ce lick n\'a pas d\'accord : on t\'annonce la tonalité.')
-        : 'On t\'annonce la tonalité : '+keyObj(state.key).label; };
+      const txt=cue==='chord'? (fc? 'On t\'annonce le 1er accord : '+chordName(keyObj(state.key), fc) : 'Ce lick n\'a pas d\'accord : on t\'annonce la tonalité.')
+        : 'On t\'annonce la tonalité : '+keyObj(state.key).label;
+      // v517 (demande) : passage fluide — la phrase s'efface puis revient (pas de changement brusque)
+      if(note.textContent && note.textContent!==txt && note.animate && still){ const a=note.animate([{opacity:.8},{opacity:0}],{duration:160, easing:'ease-out', fill:'forwards'});
+        a.onfinish=()=>{ note.textContent=txt; a.cancel(); note.animate([{opacity:0, transform:'translateY(3px)'},{opacity:.8, transform:'none'}],{duration:260, easing:'ease-out'}); }; }
+      else note.textContent=txt; };
     sw.querySelectorAll('button').forEach(x=>x.addEventListener('click',e=>{ e.stopPropagation();
       cue=x.dataset.cue; try{ localStorage.setItem('gl-cue', cue); }catch(_){}
       upd(); const lk=byId(state.cur); if(lk) $('lick-meta').textContent=lickMetaTxt(lk, keyObj(state.key)); }));
