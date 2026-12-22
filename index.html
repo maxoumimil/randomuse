@@ -867,6 +867,11 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 :root.th-arcade:not(#_):not(#__):not(#___) .c3-gbtn{border-radius:0}
 /* v484 : dessin plein carte (carte Fondamentaux) */
 .c3-art{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+/* v520 : fluidité — fondus des cartes sur le processeur graphique ; pendant que le carrousel tourne, les petites animations et halos des logos s'arrêtent */
+.c3-face, .c3-back, .c3-shade{will-change:opacity}
+.c3-field.c3-moving .c3-art, .c3-field.c3-moving .c3-art *{animation-play-state:paused !important}
+.c3-field.c3-moving .c3-art.c3-sub, .c3-field.c3-moving .c3-art .c3-float{filter:none}
+.c3-field.c3-moving .c3-face{-webkit-box-reflect:none}   /* le reflet (très coûteux à redessiner) revient dès que le carrousel s'arrête : ~2× plus fluide */
 .c3-art .c3-float{animation:c3float 3.2s ease-in-out infinite; filter:drop-shadow(0 0 2.5px rgba(233,214,255,.9))}
 @keyframes c3float{0%,100%{transform:translateY(0)} 50%{transform:translateY(-2.5px)}}
 @media (prefers-reduced-motion: reduce){ .c3-art .c3-float{animation:none} }
@@ -2279,7 +2284,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 519</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 520</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6052,6 +6057,7 @@ function c3Render(f, subs, canAdd){
   if(pd) requestAnimationFrame(()=>{ if(pendingFolderDel===pd.sf.id) c3Acts(pd); });
   c3GridLay(); c3GBtn(); c3Draw(); c3Kick();
 }
+function c3Set(c,k,prop,v){ if(c[k]!==v){ c[k]=v; c.el.style[prop]=v; } }
 function c3Draw(){
   const g=c3Geo(), n=g.n, R=g.R;
   c3.items.forEach((c,i)=>{
@@ -6062,14 +6068,15 @@ function c3Draw(){
     const s=1+.06*Math.max(0, 1-Math.abs(d)), u=c3.gu||0;
     if(u>.0005){ const v=1-u, tg=(c3.gp && c3.gp[i]) || {x:0, y:0}, lift=c._dx!=null;   // v479 : mélange cercle → grille
       const gp=lift? {x:c._dx, y:c._dy} : c._gx!=null? {x:c._gx, y:c._gy} : tg;   // v495 : glissement doux vers sa place (rangement)
-      c.el.style.transform='translate3d('+(gp.x*u).toFixed(1)+'px,'+(gp.y*u).toFixed(1)+'px,'+(lift? 60 : 0)+'px) translateZ('+(-R*v).toFixed(1)+'px) rotateY('+(th*v).toFixed(3)+'deg) translateZ('+(R*v).toFixed(1)+'px) scale('+((s*v+(c3.gs||1)*u)*(lift? 1.06 : 1)).toFixed(4)+')';
+      c3Set(c,'_tf','transform','translate3d('+(gp.x*u).toFixed(1)+'px,'+(gp.y*u).toFixed(1)+'px,'+(lift? 60 : 0)+'px) translateZ('+(-R*v).toFixed(1)+'px) rotateY('+(th*v).toFixed(2)+'deg) translateZ('+(R*v).toFixed(1)+'px) scale('+((s*v+(c3.gs||1)*u)*(lift? 1.06 : 1)).toFixed(4)+')');
       o=o*v+u; }
-    else c.el.style.transform='translateZ('+(-R).toFixed(1)+'px) rotateY('+th.toFixed(3)+'deg) translateZ('+R.toFixed(1)+'px) scale('+s.toFixed(4)+')';
+    else c3Set(c,'_tf','transform','translateZ('+(-R).toFixed(1)+'px) rotateY('+th.toFixed(2)+'deg) translateZ('+R.toFixed(1)+'px) scale('+s.toFixed(3)+')');
     // opacité sur les faces (sur la carte elle-même, elle aplatirait la 3D)
-    c.face.style.opacity=o.toFixed(3); c.back.style.opacity=(o*.8).toFixed(3);
-    c.el.style.visibility=o<.02? 'hidden' : '';
-    c.sh.style.opacity=(Math.min(.72, a/90*.5)*(1-(c3.gu||0))).toFixed(3);
-    c.el.classList.toggle('front', Math.abs(d)<.5 && (c3.gu||0)<.5); });
+    // v520 (« pas fluide sur le téléphone ») : on n'écrit dans la page que ce qui a changé (moins de recalculs à chaque image)
+    const os=o.toFixed(2); if(c._o!==os){ c._o=os; c.face.style.opacity=os; c.back.style.opacity=(o*.8).toFixed(2); }
+    const vis=o<.02? 'hidden' : ''; if(c._v!==vis){ c._v=vis; c.el.style.visibility=vis; }
+    const so=(Math.min(.72, a/90*.5)*(1-(c3.gu||0))).toFixed(2); if(c._so!==so){ c._so=so; c.sh.style.opacity=so; }
+    const fr=Math.abs(d)<.5 && (c3.gu||0)<.5; if(c._fr!==fr){ c._fr=fr; c.el.classList.toggle('front', fr); } });
   const fa=fp.actsId && c3.map.get('f:'+fp.actsId), ae=fa && c3.field && c3.field.querySelector('.fp-acts');
   if(ae && c3Front()!==fa) fpActsHide();
 }
@@ -6087,6 +6094,7 @@ function c3Tick(t){
     if(c._gx==null || !c3.gu){ c._gx=tg.x; c._gy=tg.y; return; }
     const ex=tg.x-c._gx, ey=tg.y-c._gy; if(Math.abs(ex)+Math.abs(ey)>.4){ const k=Math.min(1, dt*14); c._gx+=ex*k; c._gy+=ey*k; busy=true; } else { c._gx=tg.x; c._gy=tg.y; } });
   c3Draw();
+  { const mv=busy && !c3.grid; if(c3.mv!==mv){ c3.mv=mv; c3.field.classList.toggle('c3-moving', mv); } }   // v520
   if(busy) c3.raf=requestAnimationFrame(c3Tick); else c3.last=0;
 }
 addEventListener('resize',()=>{ clearTimeout(c3.rz); c3.rz=setTimeout(()=>{ if(renaming) return;   // v480 : clavier du téléphone ouvert pour renommer → on ne redessine pas
