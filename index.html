@@ -2298,7 +2298,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 534</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 535</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5137,8 +5137,9 @@ function peekShow(card, l, force, pt){
     if(!card.isConnected) return;
     if(!peekEl){ peekEl=document.createElement('div'); peekEl.className='lick-peek'; peekEl.setAttribute('aria-hidden','true');
       peekEl.innerHTML='<div class="peek-title"></div><div class="peek-in"><div class="score peek-score"></div></div><video class="peek-vid" playsinline loop preload="auto"></video>'; document.body.appendChild(peekEl); }
-    const k=keyObj(l.key||state.key);
-    peekEl.querySelector('.peek-title').textContent=l.name+' · '+k.label;
+    // v535 (demande de l'utilisateur) : l'aperçu montre le lick dans la tonalité ÉCRITE dans l'éditeur (armure comprise), plus dans celle du cercle
+    const k=keyObj(l.key||l.wk||'C'), pks=l.key? undefined : (l.wk? (l.mi? l.wk+'m' : l.wk) : undefined);
+    peekEl.querySelector('.peek-title').textContent=l.name+' · '+(l.key? k.label : wzLab(l.wk||'C')+(l.mi? 'm' : ''));
     // déjà ouvert (doigt glissé sur un autre lick) : on change juste le contenu, sans refaire le zoom
     const was=peekEl.classList.contains('open'); clearTimeout(peekOffT); peekEl.style.display='block';
     const meta=vidMeta.get(l.id), pv=peekEl.querySelector('.peek-vid');
@@ -5149,7 +5150,7 @@ function peekShow(card, l, force, pt){
     const pin=peekEl.querySelector('.peek-in'), ps=peekEl.querySelector('.peek-score');
     // v326 : lick long = toute la portée dans la bulle (dessinée plus large jusqu'à 4 mesures, puis serrée)
     pin.style.width=Math.round(620*Math.min(2, lickBars(l)/2))+'px';
-    try{ drawScore(ps, l, k.id, null, {whole:true}); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
+    try{ drawScore(ps, l, k.id, null, {whole:true, ks:pks}); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
     pin.style.width='';
     const sv=ps.querySelector('svg');
     if(sv){ const w=+sv.getAttribute('width')||680, h=+sv.getAttribute('height')||180;
