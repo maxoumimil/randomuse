@@ -2274,7 +2274,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 508</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 509</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2334,6 +2334,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <button class="toggle" id="ed-rest" aria-pressed="false">Silence</button>
             <button class="toggle" id="ed-chord" aria-pressed="false" hidden>Accord</button><!-- v342 : bouton Accord retiré (accords = touches MIDI ensemble) -->
             <button class="toggle" id="ed-tie" aria-pressed="false" title="Liaison de prolongation : relie la dernière note (ou la note sélectionnée) à une nouvelle note de même hauteur, avec la durée choisie. Appuie à nouveau pour enlever la liaison." aria-label="Liaison"><svg viewBox="0 0 32 22" aria-hidden="true"><!-- v397 : seulement la liaison (sans les notes) --><path d="M4 14C10 5 22 5 28 14C22 9 10 9 4 14Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
+            <button class="toggle" id="ed-trip" aria-pressed="false" title="Triolet : transforme la note choisie (ou la dernière écrite) en triolet, et inversement" aria-label="Triolet"><svg viewBox="0 0 32 22" aria-hidden="true" style="width:26px;height:18px"><path d="M4 9V4.5h8M20 4.5h8V9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="16" y="10.5" text-anchor="middle" font-size="11" font-weight="800" font-family="IBM Plex Sans, Arial, sans-serif" fill="currentColor">3</text><ellipse cx="7" cy="17" rx="3" ry="2.2" transform="rotate(-20 7 17)" fill="currentColor"/><ellipse cx="16" cy="17" rx="3" ry="2.2" transform="rotate(-20 16 17)" fill="currentColor"/><ellipse cx="25" cy="17" rx="3" ry="2.2" transform="rotate(-20 25 17)" fill="currentColor"/></svg></button><!-- v509 -->
             <div class="seg" id="ed-hands" role="group" aria-label="Main" hidden><button id="hand-r" aria-pressed="true" title="Main droite (clé de sol)" aria-label="Main droite"></button><button id="hand-l" aria-pressed="false" title="Main gauche (clé de fa)" aria-label="Main gauche"></button></div>
             <div class="seg" role="group" aria-label="Altérations"><button id="acc-b" aria-pressed="true" title="Touches noires en bémols">♭</button><button id="acc-s" aria-pressed="false" title="Touches noires en dièses">♯</button><button id="acc-n" aria-pressed="false" title="Bécarre devant les touches blanches (sur la note choisie, s'il y en a une)">♮</button></div>
             <button class="toggle" id="ed-key" title="Tonalité du lick (cercle des tonalités)" aria-label="Tonalité du lick"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;vertical-align:-3px;margin-right:5px"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v5.8M12 15.2V21M3 12h5.8M15.2 12H21M5.6 5.6l4.1 4.1M14.3 14.3l4.1 4.1M18.4 5.6l-4.1 4.1M9.7 14.3l-4.1 4.1" stroke="currentColor" stroke-width="1.2" opacity=".7"/></svg><span id="ed-key-lab">C</span></button>
@@ -6850,6 +6851,7 @@ function buildEditor(){
   $('ed-chord').onclick=()=>{ ed_.chord=!ed_.chord; edMsg(''); renderEditor(); };
   $('ed-rec').onclick=()=>{ if(!rec) recStart(); else if(!rec.go) recCancel('Enregistrement annulé.'); else recStop(); };
   $('ed-tie').onclick=tieToggle;
+  $('ed-trip').onclick=tripToggle;   // v509
   $('acc-b').onclick=()=>{ ed_.acc='b'; ed_.accBS='b'; renderEditor(); };
   $('acc-s').onclick=()=>{ ed_.acc='s'; ed_.accBS='s'; renderEditor(); };
   // v342 : ♮ = bécarre visible devant les touches blanches (prochaines notes) ; une note choisie : on lui met / enlève son bécarre
@@ -7070,6 +7072,21 @@ function tripOpen(btn,t,lab){
 document.addEventListener('pointerdown',e=>{ if(tripPop && !(e.target.closest&&e.target.closest('.trip-pop'))) tripClose(); },true);
 // v255 : la bulle se fermait au moindre événement de défilement (il y en a pendant l'appui long sur téléphone) → seulement si la page a vraiment bougé
 addEventListener('scroll',()=>{ if(tripPop && Math.abs(scrollY-tripY)>40) tripClose(); },{passive:true});
+/* v509 (demande de l'utilisateur : « il faut mettre d'abord le triolet, c'est pas très intuitif ») : bouton « 3 ».
+   Transforme la note choisie, ou la DERNIÈRE écrite, entre rythme simple et triolet (double croche / croche / noire),
+   et les notes suivantes continuent dans cette durée. Sans note : bascule seulement la durée choisie. */
+function tripToggle(){
+  const toT=d=>{ const r=DURS.find(x=>x[2] && Math.abs(x[0]-d)<1e-6); return r? r[2] : null; };
+  const toN=d=>{ const r=DURS.find(x=>x[2] && Math.abs(x[2]-d)<1e-6); return r? r[0] : null; };
+  const flip=d=>tripD(d)? toN(d) : toT(d);
+  const ns=ed_.notes, i=ed_.sel!=null? ed_.sel : (ns.length? ns.length-1 : null);
+  if(i==null){ const nd=flip(ed_.dur); if(nd==null){ edMsg('Le triolet se fait sur une double croche, une croche ou une noire.'); renderEditor(); return; } ed_.dur=nd; edMsg(''); renderEditor(); return; }
+  const nd=flip(ns[i].d);
+  if(nd==null){ edMsg('Le triolet se fait sur une double croche, une croche ou une noire.'); renderEditor(); return; }
+  const trial=ns.map((y,j)=>j===i? {...y, d:nd} : y), err=checkBars(trial);
+  if(err){ edMsg(err); renderEditor(); return; }
+  ed_.notes=trial; ed_.dur=nd; edMsg(''); renderEditor();
+}
 function setDur(d){
   ed_.dur=d;
   if(ed_.sel!=null){
@@ -9159,6 +9176,7 @@ function renderEditor(){
     const v=tr?t:d, want=(ed_.rest?'r':'')+v; if(b.dataset.ic!==want){ b.innerHTML=ed_.rest? restIcon(v) : durIcon(v); b.dataset.ic=want; }
     const nm=DURS[i][1], lab=ed_.rest? 'Silence : '+(REST_NAMES[v]||nm) : nm; b.setAttribute('aria-label',lab); b.title=lab; });
   $('ed-rest').setAttribute('aria-pressed',ed_.rest);
+  $('ed-trip').setAttribute('aria-pressed', !!tripD(ed_.dur));   // v509
   $('ed-chord').setAttribute('aria-pressed',!!ed_.chord);
   // v264 : une liaison qui ne relie plus deux notes de même hauteur (note effacée, hauteur changée) disparaît
   ed_.notes.forEach((x,i)=>{ if(x.t && !tieOK(ed_.notes,i)) delete x.t; });
