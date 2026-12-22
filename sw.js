@@ -1,7 +1,7 @@
 /* RandoMuse : mode hors-ligne.
    La page elle-même : réseau d'abord (pour recevoir les mises à jour), copie en cache si pas de réseau.
    Le reste (piano, partitions, polices, icônes) : servi depuis le cache, rafraîchi en arrière-plan. */
-const CACHE = 'randomuse-v2';
+const CACHE = 'randomuse-v3';   // v532 : nouvelles icônes (logo dé)
 const CORE = ['./', './index.html', './piano.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
