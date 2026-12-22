@@ -2287,7 +2287,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 526</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 527</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2531,6 +2531,10 @@ SEED_PC.licks.push(...[['C majeur',[[0,1],[4,3],[7,5]]],['C mineur',[[0,1],[3,3]
 /* v525 (demande de l'utilisateur) : Accords et cadences › Cadences › « II-V-I » (chiffres romains = degrés d'accords) */
 SEED_PC.folders.push({id:'pc525-251', name:'II-V-I', parent:'pc488-fmxk7qf4gax4'});
 SEED_PC.folders.push({id:'pc526-maj', name:'Majeur', parent:'pc525-251'}, {id:'pc526-min', name:'Mineur', parent:'pc525-251'});   // v526 (demande)
+// v527 (demande) : II-V-I majeur en position fondamentale, en do, une portée, 3 mesures de rondes (Dm7 → G7 → Cmaj7)
+SEED_PC.licks.push({id:'pc527-pf', name:'Position fondamentale', folder:'pc526-maj', tip:'', key:null,
+  chords:[{p:0,r:2,q:'m7'},{p:8,r:7,q:'7'},{p:16,r:0,q:'maj7'}],
+  notes:[{s:2,d:8,g:2,x:[{s:5,g:4},{s:9,g:6},{s:12,g:1}]}, {s:7,d:8,g:5,x:[{s:11,g:7},{s:14,g:2},{s:17,g:4}]}, {s:0,d:8,g:1,x:[{s:4,g:3},{s:7,g:5},{s:11,g:7}]}]});
 /* v512 (demande de l'utilisateur) : dans Grooves, deux dossiers de plus */
 SEED_PC.folders.push({id:'pc512-lat', name:'Musiques latines', parent:'cat-grv'}, {id:'pc512-reg', name:'Reggae', parent:'cat-grv'});
 /* v505 (demande de l'utilisateur) : dossier « Shell voicings » dans Accords et cadences › Accords
