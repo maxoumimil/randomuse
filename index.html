@@ -1410,6 +1410,11 @@ body[data-view="play"] .bg-fx{opacity:1}
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
 .lick-meta{flex:none; font-size:12px; font-weight:600; letter-spacing:.04em; color:var(--green); background:var(--green-soft); border-radius:999px; padding:3px 11px; white-space:nowrap; max-width:55%; overflow:hidden; text-overflow:ellipsis}
 .lick-meta:empty{display:none}
+/* v514 (demande de l'utilisateur) : Jouer, quand le logo RandoMuse est fixé en haut (écran tactile) : le titre du lick commence JUSTE
+   après « RandoMuse », toujours au même endroit, aligné à gauche ; nom en haut, tonalité en petit dessous (--tb-pad mesuré en JS) */
+:root.tbb:not(#_):not(#__):not(#___) #lick-title{flex-direction:column; align-items:flex-start; justify-content:center; text-align:left; gap:2px; padding-right:8px; min-height:40px}
+:root.tbb:not(#_):not(#__):not(#___) #lick-name{font-size:19px; line-height:1.12; max-width:100%; flex:none}
+:root.tbb:not(#_):not(#__):not(#___) #lick-meta{font-size:10px; padding:1px 8px; max-width:100%}
 .lick-title.swap{animation:title-in .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes title-in{from{transform:translateY(10px); opacity:0}}
 /* 1. portée sur une carte flottante : coins très arrondis, léger dégradé, liseré clair, ombre douce teintée de vert */
@@ -2274,7 +2279,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 513</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 514</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3199,7 +3204,7 @@ function renderPlay(){
   const names=[...new Set((lick.chords||[]).map(c=>chordName(k,c)))];
   // nom du lick en grand + pastille tonalité ; petite animation seulement quand le lick ou la tonalité change
   const ttl=$('lick-title'), sig=lick.id+'|'+k.id;
-  $('lick-name').textContent=lick.name;
+  $('lick-name').textContent=lick.name; requestAnimationFrame(titleByBrand);   // v514
   $('lick-meta').textContent=lickMetaTxt(lick, k);
   if(ttl.dataset.sig && ttl.dataset.sig!==sig){ ttl.classList.remove('swap'); void ttl.offsetWidth; ttl.classList.add('swap'); }
   ttl.dataset.sig=sig;
@@ -4297,7 +4302,7 @@ function go(v){
   const topWas=document.body.classList.contains('show-top');
   // écran tactile : le bandeau est le même (flottant en haut) sur toutes les pages, donc il ne change jamais de place ;
   // sur Communauté et Réglages il reste affiché en permanence
-  document.body.classList.toggle('on-play',v==='play'||v==='licks'||TOUCH); document.body.classList.toggle('v-licks',v==='licks'); document.body.classList.remove('show-top');
+  document.body.classList.toggle('on-play',v==='play'||v==='licks'||TOUCH); requestAnimationFrame(titleByBrand); document.body.classList.toggle('v-licks',v==='licks'); document.body.classList.remove('show-top');
   // toutes les pages : en arrivant par un onglet, le bandeau reste 3 s puis remonte tout seul
   if(topWas && showTopFn) showTopFn(true,false);
   if(TOUCH){ const tp=document.querySelector('.top'); if(tp) document.documentElement.style.setProperty('--top-h', tp.offsetHeight+'px'); }
@@ -4476,20 +4481,24 @@ if(TOUCH){
     if(state.view==='play' && lt.offsetWidth){
       // v294 : aligné aussi en hauteur sur le logo (même ligne), via la propriété translate (indépendante des animations transform)
       const nm=$('lick-name'), bb=bf.getBoundingClientRect(), cur=parseFloat((lt.style.translate||'').split(' ')[1])||0;
-      if(nm && bb.height){ const n=nm.getBoundingClientRect(), d=(bb.top+bb.height/2)-(n.top-cur+n.height/2); if(Math.abs(d)>1) ty='0px '+Math.round(d)+'px'; }
+      // v514 : le bloc nom + tonalité (en colonne) est centré sur le logo
+      const mt=document.getElementById('lick-meta'), mr=mt && mt.offsetWidth? mt.getBoundingClientRect() : null;
+      if(nm && bb.height){ let am=0; try{ const tf=getComputedStyle(lt).transform; if(tf && tf!=='none') am=new DOMMatrix(tf).m42; }catch(_){}   // animation d'arrivée du titre en cours : on ne la compte pas
+        const n=nm.getBoundingClientRect(), top=n.top-cur-am, bot=(mr? mr.bottom : n.bottom)-cur-am, d=(bb.top+bb.height/2)-(top+bot)/2; if(Math.abs(d)>1) ty='0px '+Math.round(d)+'px'; }
       const b=bf.getBoundingClientRect();   // (élément fixe : pas d'offsetParent)
       const base=6, x0=lt.getBoundingClientRect().left;
       const r={left:x0, right:x0+lt.offsetWidth}, cs=getComputedStyle(lt);
       const kids=[...lt.children].filter(k=>k.offsetWidth), gap=parseFloat(cs.columnGap)||0;
       const cw=kids.reduce((s,k)=>s+k.scrollWidth,0)+gap*Math.max(0,kids.length-1);
       // v294 : le titre se place juste à droite du logo RandoMuse (écart fixe), donc il ne bouge jamais avec le cercle
-      const L=Math.max(r.left+base, b && b.width? b.right+32 : 0);
+      const L=Math.max(r.left+base, b && b.width? b.right+12 : 0);   // v514 (demande) : JUSTE après « RandoMuse » (était +32)
       pl=Math.round(L-r.left)+'px'; jc='flex-start';
     }
     if(lt.style.paddingLeft!==pl) lt.style.paddingLeft=pl;
     if(lt.style.justifyContent!==jc) lt.style.justifyContent=jc;
     if(lt.style.translate!==ty) lt.style.translate=ty; };
   if(lt && window.ResizeObserver){ new ResizeObserver(()=>requestAnimationFrame(fitTitle)).observe(lt.parentElement||lt); }
+  if(lt) lt.addEventListener('animationend',()=>requestAnimationFrame(fitTitle));   // v514
   if(lt && window.MutationObserver){ new MutationObserver(()=>requestAnimationFrame(fitTitle)).observe(lt,{childList:true,subtree:true,characterData:true}); }
   addEventListener('resize',()=>requestAnimationFrame(fitTitle));
   try{ document.fonts&&document.fonts.ready.then(fitTitle); }catch(_){}
@@ -8963,7 +8972,16 @@ function edSetKey(wk, mi){
   edMsg('Tonalité : '+edKeyName()+'. Les notes écrites n\'ont pas changé.');
 }
 const edKeyName=()=>wzLab(ed_.wk||'C')+(ed_.mi? 'm' : '');
-$('ed-key').onclick=edKeyOpen;$('ed-relever').onclick=rlvOpen;
+$('ed-key').onclick=edKeyOpen;
+/* v514 : place du titre du lick à côté du logo fixe (voir CSS .tbb) */
+function titleByBrand(){
+  const b=document.querySelector('.brand-fix'), t=document.getElementById('lick-title'), de=document.documentElement; if(!b || !t) return;
+  const br=b.getBoundingClientRect(), on=state.view==='play' && getComputedStyle(b).display!=='none' && br.width>0;
+  de.classList.toggle('tbb', on); if(!on) return;
+  if(typeof fitTitleFn==='function') fitTitleFn();
+}
+addEventListener('resize', ()=>requestAnimationFrame(titleByBrand));
+try{ document.fonts && document.fonts.ready.then(()=>requestAnimationFrame(titleByBrand)); }catch(_){}$('ed-relever').onclick=rlvOpen;
 if(TOUCH) $('ed-relever').hidden=true;   // v506 : sur l'ordi d'abord (essai)
 document.addEventListener('keydown',e=>{ if(vr && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(vr.mr) vrStop(); else vrClose(); } }, true);
 
