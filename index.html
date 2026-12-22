@@ -1014,7 +1014,7 @@ html.touch #editor-sec .dur-row .dur-col{height:100%; justify-content:space-betw
 html.touch #editor-sec .dur-row .dur-tools{display:grid !important; grid-template-columns:repeat(5,1fr); margin:0 !important}
 html.touch #editor-sec .dur-row .dur-chip{width:auto !important; min-width:0 !important; height:42px !important}
 html.touch #editor-sec .dur-row .dur-chip svg{max-width:100%}
-html.touch #editor-sec #ed-save{flex:1 1 auto; min-height:40px}
+html.touch #editor-sec #ed-save{flex:0 0 auto; min-height:36px}   /* v513 : plus petit */
 /* v425 : clavier ouvert : la portée remonte au-dessus du clavier */
 html.touch.kb-open #editor-sec:not([hidden]){padding-bottom:var(--kbh,0px) !important}
 html.touch.kb-open #editor-sec .panel.editor > .group{display:none !important}
@@ -2274,7 +2274,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 512</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 513</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2327,7 +2327,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
               <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
             <!-- v404 : width 0 + min-width 100 % → le bouton prend la largeur des outils sans l'élargir (les 2 pavés restent côte à côte) ; v508 (demande) : moitié de la largeur, centré -->
-            <button class="btn primary" id="ed-save" style="width:0;min-width:50%;align-self:center;white-space:normal;line-height:1.15;padding-left:6px;padding-right:6px">Enregistrer</button>
+            <button class="btn primary" id="ed-save" aria-label="Enregistrer le lick" title="Enregistrer le lick" style="width:0;min-width:36%;align-self:flex-end;white-space:nowrap;line-height:1.15;padding-left:6px;padding-right:6px">Save</button>
             </div>
           </div>
           <div class="chips" id="ed-opts">
@@ -9103,11 +9103,16 @@ function edFit(){
   sec.classList.remove('ed-scroll'); svg.style.marginLeft='';
   const w0=parseFloat(svg.getAttribute('width'))||svg.getBoundingClientRect().width, h0=parseFloat(svg.getAttribute('height'))||svg.getBoundingClientRect().height;
   svg.style.width=w0+'px'; svg.style.height=h0+'px'; const rl=svg.parentElement.classList.contains('sc-roll')? svg.parentElement : null; if(rl) rl.style.width=w0+'px';
+  // v513 (bug « des fois la portée est toute petite ») : le clavier (panneau fixe, caché sous l'écran) comptait dans la hauteur
+  // pendant l'animation d'ouverture de l'éditeur → la portée était réduite de moitié. On le met de côté pour mesurer.
+  const ks=document.getElementById('kb-sheet'), ksd=ks? ks.style.display : ''; if(ks) ks.style.display='none';
   const over=sec.scrollHeight-sec.clientHeight;
+  if(ks) ks.style.display=ksd;
   if(over>0){ const h=Math.max(h0*0.5, h0-over-2), k=h/h0;
     svg.style.width=(w0*k)+'px'; svg.style.height=h+'px'; if(rl) rl.style.width=(w0*k)+'px';
     if(!rl) svg.style.marginLeft=((w0-w0*k)/2)+'px';   // reste centrée
-    if(sec.scrollHeight-sec.clientHeight>1) sec.classList.add('ed-scroll'); }
+    if(ks) ks.style.display='none'; const still=sec.scrollHeight-sec.clientHeight>1; if(ks) ks.style.display=ksd;
+    if(still) sec.classList.add('ed-scroll'); }
   sec.scrollTop=0;
 }
 /* v415 : hauteur libre pour la portée (téléphone) : le cadre de la portée occupe tout l'espace au-dessus des boutons */
@@ -9197,7 +9202,7 @@ function renderEditor(){
   const fo=folderList().find(x=>x.id===(ed_.folder||state.folder));
   $('ed-title').textContent=(ed_.id?'Modifier le lick':'Créer un lick')+(fo?' dans « '+fo.name+' »':(state.folder==null&&!ed_.id?' dans « Non classés »':''));
   $('ed-cancel').hidden=!ed_.id;
-  $('ed-save').textContent='Enregistrer';   // v404 (demande de l'utilisateur) : toujours « Enregistrer »
+  $('ed-save').textContent='Save';   // v404 : toujours le même mot ; v513 (demande) : « Save », plus court
   const sel=ed_.sel!=null;
   { const u=$('ed-undo'), l=sel?'Supprimer la note sélectionnée':'Effacer la dernière note'; u.setAttribute('aria-label',l); u.title=l; }   // v260 : bouton-icône
   $('ed-desel').hidden=!sel;
