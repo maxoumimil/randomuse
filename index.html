@@ -2298,7 +2298,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 535</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 536</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4574,8 +4574,8 @@ if(TOUCH){
   try{ document.fonts&&document.fonts.ready.then(fitTitle); }catch(_){}
 }
 try{ document.fonts&&document.fonts.ready.then(()=>movePill(true)); }catch(_){}
-$('nav-play').onclick=()=>go('play'); $('nav-licks').onclick=()=>{ // toujours la liste des dossiers
-  if(state.folder!=null||writeRoot){ state.folder=null; writeRoot=false; edClosed=true; renaming=null; pendingFolderDel=null; resetEditor(); }
+$('nav-play').onclick=()=>go('play'); $('nav-licks').onclick=()=>{ // v536 (demande) : on revient dans le DERNIER dossier ouvert ; déjà sur Mes licks = retour à la première page
+  if(state.view==='licks' && (state.folder!=null||writeRoot)){ state.folder=null; writeRoot=false; edClosed=true; renaming=null; pendingFolderDel=null; resetEditor(); }
   go('licks'); window.scrollTo({top:0}); }; $('nav-settings').onclick=()=>go('settings'); $('nav-community').onclick=()=>go('community'); $('go-licks').onclick=()=>go('licks');
 
 /* ---------- stockage ---------- */
@@ -5202,6 +5202,9 @@ window.addEventListener('scroll',peekHide,{passive:true});
 function renderList(){
   peekHide();
   const fl=folderList();
+  // v536 : on se souvient du dossier ouvert (même après avoir fermé l'appli)
+  if(!renderList.back && fl.some(x=>!x.cat && !x.virtual)){ renderList.back=true; const lf=LS.get('gl-lastfolder'); if(state.folder==null && lf && fl.some(x=>x.id===lf)) state.folder=lf; }
+  if(renderList.back) LS.set('gl-lastfolder', state.folder);
   const f=state.folder!=null? fl.find(x=>x.id===state.folder) : null;
   if(!f) state.folder=null;
   const head=$('fold-head'); head.innerHTML='';
@@ -6982,10 +6985,10 @@ function buildEditor(){
   $('ed-rec').onclick=()=>{ if(!rec) recStart(); else if(!rec.go) recCancel('Enregistrement annulé.'); else recStop(); };
   $('ed-tie').onclick=tieToggle;
   // v510 : bouton « 3 » (v509) retiré à la demande de l'utilisateur (tripToggle reste, inutilisé)
-  $('acc-b').onclick=()=>{ ed_.acc='b'; ed_.accBS='b'; renderEditor(); };
-  $('acc-s').onclick=()=>{ ed_.acc='s'; ed_.accBS='s'; renderEditor(); };
+  $('acc-b').onclick=()=>{ ed_.acc='b'; ed_.accBS='b'; if(accOnSel('b')) return; renderEditor(); };
+  $('acc-s').onclick=()=>{ ed_.acc='s'; ed_.accBS='s'; if(accOnSel('s')) return; renderEditor(); };
   // v342 : ♮ = bécarre visible devant les touches blanches (prochaines notes) ; une note choisie : on lui met / enlève son bécarre
-  $('acc-n').onclick=()=>{ const x=ed_.sel!=null && ed_.notes[ed_.sel];
+  $('acc-n').onclick=()=>{ if(accOnSel('n')) return; const x=ed_.sel!=null && ed_.notes[ed_.sel];
     if(x && x.s!==null){ if(!WHITE_PC.includes(mod(x.s,12))){ edMsg('Le bécarre se met sur une touche blanche.'); return; } if(x.n) delete x.n; else x.n=1; edMsg(''); renderEditor(); return; }
     ed_.acc='n'; renderEditor(); };
   $('ed-undo').onclick=()=>{
@@ -7148,8 +7151,9 @@ function kbCol(t){
 }
 function gFor(s){ if(s===null) return null; const g=(accBS()==='s'?DEG_SHARP:DEG_FLAT)[mod(s,12)]; return g===DEGDEF[mod(s,12)]?null:g; }
 function checkBars(notes, bl){
+  const free=!bl && ed_.ts==='none';   // v536 : lick sans métrique (gammes…) = pas de barre à respecter
   let pos=0; bl=bl||edBL();   // v413 : longueur de mesure de la métrique
-  for(const x of notes){ if(snap(pos%bl+x.d)>bl) return 'Cette durée ferait déborder une note sur la barre de mesure.'; pos=snap(pos+x.d); if(pos>MAX_E) return 'Le lick dépasserait les '+MAX_BARS+' mesures. Raccourcis ou supprime une note après celle-ci.'; }
+  for(const x of notes){ if(!free && snap(pos%bl+x.d)>bl) return 'Cette durée ferait déborder une note sur la barre de mesure.'; pos=snap(pos+x.d); if(pos>MAX_E) return 'Le lick dépasserait les '+MAX_BARS+' mesures. Raccourcis ou supprime une note après celle-ci.'; }
   return null;
 }
 /* v264 : liaison de prolongation sur la note sélectionnée (sinon la dernière) :
@@ -7217,13 +7221,38 @@ function tripToggle(){
   if(err){ edMsg(err); renderEditor(); return; }
   ed_.notes=trial; ed_.dur=nd; edMsg(''); renderEditor();
 }
+/* v536 (demande de l'utilisateur) : note choisie (jaune) + ♭ / ♯ / ♮ = on altère CETTE note : même nom de note, bémol / dièse / bécarre
+   (ré + ♯ = ré♯, mi♭ + ♮ = mi). Note déjà naturelle + ♮ = bécarre de précaution (comme avant). */
+function accOnSel(t){
+  const i=ed_.sel, x=i!=null && ed_.notes[i]; if(!x || x.s===null) return false;
+  const k=keyObj(ed_.wk||'C'), sh=edSh(), midi=60+sh+x.s, vf=spell(k,midi,x.s,x.g).vf;
+  const L=vf[0], oct=+vf.split('/')[1], nat=12*(oct+1)+{c:0,d:2,e:4,f:5,g:7,a:9,b:11}[L];
+  const target=nat+(t==='s'? 1 : t==='b'? -1 : 0);
+  if(t==='n' && target===midi) return false;   // déjà naturelle : le ♮ garde son rôle (bécarre de précaution)
+  const ns=x.s+(target-midi);
+  if(ns+sh<-24 || ns+sh>ED_MAX){ edMsg('Cette note sortirait de l\'étendue du clavier.'); renderEditor(); return true; }
+  const deg=x.g||DEGDEF[mod(x.s,12)], o={...x, s:ns}; o.g=deg===DEGDEF[mod(ns,12)]? null : deg;
+  if(t==='n') o.n=1; else delete o.n;
+  ed_.notes=ed_.notes.map((y,j)=>j===i? o : y); edMsg(''); renderEditor(); return true;
+}
+function restSplit(t){   // v536 : une durée en morceaux de silences valides (du plus long au plus court)
+  const V=[8,6,4,3,2,1.5,4/3,1,2/3,0.5,1/3], out=[]; let r=snap(t), g=0;
+  while(r>1e-6 && g++<12){ const v=V.find(x=>x<=r+1e-6); if(!v) break; out.push(v); r=snap(r-v); }
+  return out; }
 function setDur(d){
   ed_.dur=d;
   // v510 (demande de l'utilisateur) : juste après une liaison, toucher une durée change la NOTE LIÉE (ex. croche → croche de triolet)
   const ti=ed_.tieNew!=null && ed_.sel==null && ed_.tieNew===ed_.notes.length-1 && ed_.notes[ed_.tieNew-1] && ed_.notes[ed_.tieNew-1].t? ed_.tieNew : null;
   const at=ed_.sel!=null? ed_.sel : ti;
   if(at!=null){
-    const trial=ed_.notes.map((x,i)=>i===at?{...x,d}:x), err=checkBars(trial);
+    // v536 (demande de l'utilisateur) : changer la durée de la note choisie sans décaler la suite :
+    // plus courte → un silence comble l'écart ; plus longue → elle prend la place du silence qui la suit (s'il y en a un)
+    const trial=ed_.notes.map((x,i)=>i===at?{...x,d}:x), delta=snap(ed_.notes[at].d-d);
+    if(delta>1e-6 && at<ed_.notes.length-1){ trial.splice(at+1,0,...restSplit(delta).map(r=>({s:null,d:r,g:null}))); if(trial[at].t) delete trial[at].t; }
+    else if(delta<-1e-6){ let need=-delta, j=at+1;
+      while(need>1e-6 && trial[j] && trial[j].s===null){ const r=trial[j].d;
+        if(r<=need+1e-6){ trial.splice(j,1); need=snap(need-r); } else { trial.splice(j,1,...restSplit(snap(r-need)).map(z=>({s:null,d:z,g:null}))); need=0; } } }
+    const err=checkBars(trial);
     if(err){ edMsg(err); renderEditor(); return; }
     ed_.notes=trial; edMsg('');
   }
