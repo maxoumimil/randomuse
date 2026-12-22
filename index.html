@@ -2279,7 +2279,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 514</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 515</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3179,8 +3179,7 @@ function cueLbl(keyId, l){ if(l===undefined) l=byId(state.cur); const c=cue==='c
 function cueIn(keyId, l){ return (cueIsChord(l)? 'sur ' : 'en ')+cueLbl(keyId, l); }
 function lickMetaTxt(lick, k){
   if(cueIsChord(lick)) return '1er accord '+cueLbl(k.id, lick);
-  const names=[...new Set((lick.chords||[]).map(c=>chordName(k,c)))];
-  return (names.length? names.join(' – ')+' · ' : '')+'Tonalité '+k.label;
+  return 'Tonalité '+k.label;   // v515 (demande de l'utilisateur) : plus les noms d'accords sous le titre
 }
 function renderPlay(){
   const ids=activeIds();
