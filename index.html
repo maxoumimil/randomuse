@@ -2279,7 +2279,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 518</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 519</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2496,13 +2496,13 @@ SEED_PC.licks.push(...[['C majeur',[[0,1],[4,3],[7,5]]],['C mineur',[[0,1],[3,3]
   const VO='pc518-vo', A='pc488-fmxk7qf4gmb5';
   SEED_PC.folders.push({id:VO, name:'Voicing', parent:A});
   const ch=(q,d)=>({s:q[0][0], d:d||8, g:q[0][1], ...(q.length>1? {x:q.slice(1).map(([s,g])=>({s,g}))} : {})});
-  const V=[['Cmaj9 (1-7 | 3-5-9)', [[-12,1],[-1,7]], [[4,3],[7,5],[14,2]]],
-           ['C9 (1-7 | 3-5-9)',    [[-12,1],[-2,7]], [[4,3],[7,5],[14,2]]],
-           ['Cm9 (1-7 | 3-5-9)',   [[-12,1],[-2,7]], [[3,3],[7,5],[14,2]]],
-           ['Cm(maj9) (1-7 | 3-5-9)', [[-12,1],[-1,7]], [[3,3],[7,5],[14,2]]],
-           ['C13 (1-7 | 3-13-9)',  [[-12,1],[-2,7]], [[4,3],[9,6],[14,2]]]];
+  const V=[['Cmaj9', [[-12,1],[-1,7]], [[4,3],[7,5],[14,2]]],
+           ['C9',    [[-12,1],[-2,7]], [[4,3],[7,5],[14,2]]],
+           ['Cm9',   [[-12,1],[-2,7]], [[3,3],[7,5],[14,2]]],
+           ['Cm(maj9)', [[-12,1],[-1,7]], [[3,3],[7,5],[14,2]]],
+           ['C13',  [[-12,1],[-2,7]], [[4,3],[9,6],[14,2]]]];
   V.forEach(([name,lh,rh],i)=>SEED_PC.licks.push({id:VO+'-'+i, name, folder:VO, tip:'', key:null, chords:[], notes:[ch(rh)], lh:[ch(lh)]}));
-  SEED_PC.licks.push({id:VO+'-251', name:'II-V-I en voicings (Dm9 → G13 → Cmaj9)', folder:VO, tip:'', key:null,
+  SEED_PC.licks.push({id:VO+'-251', name:'II-V-I (Dm9 → G13 → Cmaj9)', folder:VO, tip:'', key:null,
     chords:[{p:0,r:2,q:'m9'},{p:8,r:7,q:'13'},{p:16,r:0,q:'maj9'}],
     notes:[ch([[5,4],[9,6],[16,3]]), ch([[11,7],[16,3],[21,6]]), ch([[4,3],[7,5],[14,2]])],
     lh:[ch([[-10,2],[0,1]]), ch([[-17,5],[-7,4]]), ch([[-12,1],[-1,7]])]});
@@ -4616,6 +4616,10 @@ function seedLocal(){
     old.forEach(({f})=>{ if(!custom.some(l=>l.folder===f.id) && !folders.some(x=>x.parent===f.id)){ folders=folders.filter(x=>x!==f); changed=true; } });
     if(changed && config.active){ const ids=new Set(custom.map(l=>l.id)); config.active=config.active.filter(id=>ids.has(id)||!String(id).startsWith('c:')); LS.set('gl-config',{...config}); }
   }
+  // v519 (demande de l'utilisateur) : titres du dossier Voicing sans chiffrage (licks déjà livrés renommés, une fois)
+  if(!done.has('mig:v519')){ done.add('mig:v519');
+    const RN={'Cmaj9 (1-7 | 3-5-9)':'Cmaj9','C9 (1-7 | 3-5-9)':'C9','Cm9 (1-7 | 3-5-9)':'Cm9','Cm(maj9) (1-7 | 3-5-9)':'Cm(maj9)','C13 (1-7 | 3-13-9)':'C13','II-V-I en voicings (Dm9 → G13 → Cmaj9)':'II-V-I (Dm9 → G13 → Cmaj9)'};
+    custom.forEach(l=>{ if(RN[l.name]){ l.name=RN[l.name]; changed=true; } }); }
   // v504 : appareils qui ont déjà ces dossiers dans Fondamentaux › Accords : ils passent dans « Accords et cadences » › Accords (une fois)
   if(!done.has('mig:v504')){ done.add('mig:v504');
     const fl=folderList(), acc=fl.find(x=>!x.cat && !x.virtual && !x.builtin && norm(x.name)==='accords' && effParent(x,fl)==='cat-int');
