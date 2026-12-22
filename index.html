@@ -2274,7 +2274,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 510</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 511</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9119,10 +9119,13 @@ function renderEdScore(){
   const box=$('ed-score'), wrap=box.parentElement, sl=wrap.scrollLeft;
   // v503 (demande de l'utilisateur) : lick ouvert (double-clic) = toute la portée visible dans la largeur, jusqu'à ce qu'on touche une note ou qu'on écrive
   if(ed_.fitAll && (ed_.sel!=null || ed_.notes.length!==ed_.fitN || ed_.chMode)) ed_.fitAll=false;
-  const FIT=!!ed_.fitAll;
+  const FIT=!!ed_.fitAll || !!ed_.chMode;   // v511 (demande) : en mode accords, tout le lick dézoomé dans le cadre
   { const kl=document.getElementById('ed-key-lab'); if(kl) kl.textContent=edKeyName(); }   // v507
   { const cb=document.getElementById('ed-chbtn'); if(cb && cb.getAttribute('aria-pressed')!==String(!!ed_.chMode)) cb.setAttribute('aria-pressed',String(!!ed_.chMode)); }
   drawScore(box, edLick(), ed_.wk||'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen}, {ks:edKS(), fitH:edFitH(), whole:FIT,   /* v510 : à l'ouverture aussi la portée garde la taille du cadre (tout le lick resserré dans la largeur) */ k:document.getElementById('ed-kbtn')?.classList.contains('on')? 1 : 0.88});   // v406 : mode accords ; v413 : armure de la tonalité d'écriture
+  // v511 : vue d'ensemble (ouverture / accords) : jamais plus large que le cadre (deux portées comprises)
+  if(FIT){ const sv=box.querySelector('svg'), aw=wrap.clientWidth; if(sv && aw){ const w=parseFloat(sv.getAttribute('width'))||0, h=parseFloat(sv.getAttribute('height'))||0;
+    if(w>aw+1 && sv.getAttribute('viewBox')){ const k=aw/w; sv.setAttribute('width',Math.round(w*k)); sv.setAttribute('height',Math.round(h*k)); sv.style.width=Math.round(w*k)+'px'; sv.style.height=Math.round(h*k)+'px'; } } }
   // v326 : portée longue : on voit la fin pendant qu'on écrit, la note choisie quand on en sélectionne une ; sinon on ne bouge pas
   const R=box._roll; if(!R){ wrap.scrollLeft=0; return; }
   const vw=wrap.clientWidth, x=ed_.sel!=null? (R.exA||R.ex)[ed_.sel] : null;
