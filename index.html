@@ -1276,6 +1276,14 @@ html.choose-open, html.choose-open body{overflow:hidden}
 .lcard .card-open{padding-top:4px}
 /* v331 (demande de l'utilisateur) : éditeur sans texte en haut : la portée tout en haut, petite croix ronde dans son coin */
 #editor-sec>.section-head{display:none}
+/* v537 (demande de l'utilisateur) : sur l'ordi aussi, l'éditeur est une PAGE À PART, fixe (les licks ne se voient plus au-dessus,
+   et plus rien ne le fait remonter quand on touche un bouton) ; messages et boutons ponctuels flottent par-dessus la portée */
+html:not(.touch) #editor-sec:not([hidden]){position:fixed; inset:0; z-index:60; margin:0; max-width:none; overflow-y:auto; overscroll-behavior:contain; padding:24px max(16px, 3vw); background:var(--bg)}
+html:not(.touch):root.th-neon:not(#_) #editor-sec:not([hidden]){background:var(--stars), var(--night); background-color:#0C0B1C}
+html:not(.touch) #editor-sec > .panel.editor{max-width:1100px; margin:0 auto !important; position:relative}
+html:not(.touch) #editor-sec .panel.editor > .msg{position:absolute; top:10px; left:14px; right:64px; z-index:6; margin:0; padding:6px 10px; border-radius:10px; background:rgba(12,10,28,.88); pointer-events:none}
+html:not(.touch) #editor-sec .panel.editor > .msg:empty{display:none}
+html:not(.touch) #editor-sec .panel.editor > .ed-actions{position:absolute; top:48px; left:14px; right:64px; z-index:6; margin:0}
 #editor-sec .panel.editor{padding-top:4px}
 /* v332 : portée de l'éditeur encore plus haut : cadre sans hauteur minimale, moins de marge au-dessus de l'éditeur sur téléphone */
 #ed-score{min-height:0}
@@ -2298,7 +2306,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 536</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 537</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5028,11 +5036,11 @@ function openWrite(two, fromRect, spec){
   // l'éditeur arrive en glissant (de bas en haut, avec un fondu) ; v344 : depuis une carte, il sort de la carte en zoomant
   if(fromRect){ const sec=$('editor-sec');
     // v345 : l'éditeur passe AU-DESSUS de la page des cartes et grandit depuis la carte ; la page des cartes disparaît à la fin
-    if(TOUCH) sec.scrollTop=0; else sec.scrollIntoView({behavior:'auto',block:'start'});
-    sec.style.zIndex='80'; if(!TOUCH) sec.style.position='relative';
-    zoomFrom(sec, fromRect, 340, ()=>{ sec.style.zIndex=''; if(!TOUCH) sec.style.position=''; edChoose(false); });
+    sec.scrollTop=0;   // v537 : sur l'ordi aussi l'éditeur est une page à part (fixe)
+    sec.style.zIndex='80';
+    zoomFrom(sec, fromRect, 340, ()=>{ sec.style.zIndex=''; edChoose(false); });
   } else edEnter();
-  if(!TOUCH) $('editor-sec').scrollIntoView({behavior:fromRect?'auto':'smooth',block:'start'});   // v344 : sans défilement animé pendant le zoom
+  $('editor-sec').scrollTop=0;   // v537 : page à part, rien à faire défiler derrière
   // sur écran tactile, pas de clavier qui surgit sur le nom : on commence par la portée
   if(!TOUCH) $('ed-name').focus({preventScroll:true});
 }
@@ -5040,7 +5048,7 @@ $('write-in').onclick=goWrite; $('write-root').onclick=goWrite;
 function edCloseNow(){ writeRoot=false; edClosed=true; resetEditor(); renderList(); }
 $('ed-close').onclick=edCloseNow;
 /* l'éditeur arrive en glissant de bas en haut (avec un fondu) — sur téléphone c'est une page à part entière (v303) */
-function edEnter(){ const sec=$('editor-sec'); if(TOUCH) sec.scrollTop=0;
+function edEnter(){ const sec=$('editor-sec'); sec.scrollTop=0;
   if(sec.animate){ try{ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     sec.getAnimations().forEach(a=>a.cancel());
     sec.animate(TOUCH? [{opacity:.4, transform:'translate3d(0,100%,0)'},{opacity:1, transform:'translate3d(0,0,0)'}] : [{opacity:0, transform:'translateY(48px)'},{opacity:1, transform:'none'}],
@@ -9444,7 +9452,7 @@ function loadEditor(l){
   ed_.chords=(l.chords||[]).map(c=>({p:c.p,r:c.r,q:c.q}));
   ed_.ts=l.ts; ed_.wk=l.wk; ed_.mi=l.mi;   // v413
   ed_.fitAll=true; ed_.fitN=ed_.notes.length;   // v503
-  edMsg(''); renderEditor(); $('editor-sec').scrollIntoView({behavior:'smooth',block:'start'});
+  edMsg(''); renderEditor(); $('editor-sec').scrollTop=0;   // v537
 }
 function resetEditor(){
   ed_={id:null, notes:[], dur:1, rest:false, acc:'b', two:false, hand:'r', other:[]}; $('ed-name').value=''; $('ed-tip').value='';
