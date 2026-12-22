@@ -2287,7 +2287,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 522</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 523</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6580,7 +6580,7 @@ function orderBy(items, key){
 function sortUI(f, nSubs, nLicks){
   const b=$('sort-btn');
   if(sortFolder!==state.folder){ sortMode=false; sortFolder=state.folder; }
-  const can=!!f && !f.virtual && (nSubs>=2 || nLicks>=2);
+  const can=!!f && !f.virtual;   // v523 (demande de l'utilisateur) : le bouton ranger est TOUJOURS là dans un dossier (avant : seulement avec 2 cartes ou plus)
   if(!can) sortMode=false;
   b.hidden=!can; b.setAttribute('aria-pressed', sortMode);
   const t=sortMode? 'Terminer le rangement' : 'Ranger : changer l\'ordre des cartes'; b.setAttribute('aria-label',t); b.title=t;
