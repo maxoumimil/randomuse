@@ -2298,7 +2298,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 533</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 534</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4593,7 +4593,7 @@ function setTheme(t){
   if((was==='neon')!==(t==='neon') || (was==='arcade')!==(t==='arcade')){ try{ stop(); renderPlay(); }catch(_){} }   // courbe néon / arcade dessinées autrement   // v266 : la courbe néon est dessinée autrement
 }
 document.querySelectorAll('.theme-opt').forEach(b=>{ b.onclick=()=>setTheme(b.dataset.themeId); b.setAttribute('aria-pressed', b.dataset.themeId===curTheme()); });
-function toast(t){ const el=$('toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>el.hidden=true,2600); }
+function toast(t, ms){ const el=$('toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>el.hidden=true, ms||2600); }   // v534 : durée possible
 function setSync(t){ $('sync').textContent=t; }
 function writeErr(e){
   if(e&&e.code==='invalid_argument'){ readOnly=true; toast("Tu peux voir ces licks mais pas les modifier."); }
@@ -7374,13 +7374,21 @@ $('midi-btn').onclick=async()=>{
 /* v248 : le MIDI s'active TOUT SEUL pour toute l'appli (plus besoin du bouton) :
    accès déjà autorisé → branché dès le chargement ; sinon la demande d'autorisation se fait au premier toucher/clic (une seule fois).
    Ensuite, brancher/débrancher un clavier est détecté automatiquement (onstatechange → midiRefresh). */
+function midiDeniedHelp(){
+  const t='Le clavier MIDI est bloqué pour ce site. Clique sur l\'icône à gauche de l\'adresse (cadenas ou réglages) → Paramètres du site → Appareils MIDI → Autoriser. Le clavier se branchera tout seul.';
+  try{ const st=document.getElementById('midi-status'); if(st) st.textContent=t; }catch(_){}
+  if(!midiDeniedHelp.shown){ midiDeniedHelp.shown=true; setTimeout(()=>{ try{ toast(t, 9000); }catch(_){} }, 3800); }
+}
 (function midiAuto(){
   if(!navigator.requestMIDIAccess) return;
   let asked=false;
   const go=()=>{ if(asked) return; asked=true; ['pointerup','keydown'].forEach(t=>document.removeEventListener(t,go,true)); midiConnect(); };
   const later=()=>['pointerup','keydown'].forEach(t=>document.addEventListener(t,go,true));
   try{
-    navigator.permissions.query({name:'midi'}).then(p=>{ if(p.state==='granted') go(); else if(p.state==='prompt') later(); }, later);
+    // v534 (« sur l'ordi ça ne reconnaît pas le clavier ») : MIDI refusé une fois pour le site = plus rien ne se passait, sans le dire.
+    // Maintenant : on l'explique, et dès que l'autorisation change (cadenas → MIDI → Autoriser), le clavier se branche tout seul.
+    navigator.permissions.query({name:'midi'}).then(p=>{ const act=()=>{ if(p.state==='granted'){ asked=false; go(); } else if(p.state==='prompt') later(); else midiDeniedHelp(); };
+      act(); try{ p.onchange=act; }catch(_){} }, later);
   }catch(_){ later(); }
 })();
 /* ---------- v325 : ENREGISTREMENT EN TEMPS RÉEL (clavier MIDI ou clavier de l'écran) ----------
