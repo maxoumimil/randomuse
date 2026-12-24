@@ -950,6 +950,11 @@ html.touch #list-vp:has(> #list.cat-grid.paged)>#list>.lpage{padding:4px 4px}
 #view-licks #sync{display:none}
 #pg-nums{display:flex; justify-content:center; gap:8px; padding-top:4px}
 #pg-nums[hidden]{display:none}
+/* v547 (demande) : pages = petits points sans numéro ; la page affichée = un petit trait lumineux. Zone de toucher agrandie (::after) */
+:root:not(#_):not(#__):not(#___) #pg-nums{gap:12px; padding-top:8px; align-items:center}
+:root:not(#_):not(#__):not(#___) #pg-nums button{position:relative; min-width:0; width:9px; height:9px; padding:0; font-size:0; border-radius:99px; border:0; background:rgba(255,255,255,.28); color:transparent; transform:none; box-shadow:none; transition:width .25s ease, background .25s ease}
+:root:not(#_):not(#__):not(#___) #pg-nums button::after{content:""; position:absolute; inset:-12px -8px}
+:root:not(#_):not(#__):not(#___) #pg-nums button[aria-current="true"]{width:24px; background:linear-gradient(90deg,#5CF2FF,#B77BFF,#FF5FC8); box-shadow:0 0 8px rgba(183,123,255,.7)}
 #pg-nums button{min-width:34px; height:34px; padding:0 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface);
   color:var(--muted); font-weight:700; font-size:14px; transition:background .25s, color .25s, border-color .25s, transform .25s}
 #pg-nums button[aria-current="true"]{background:var(--green); border-color:var(--green); color:#fff; transform:scale(1.1)}
@@ -2319,7 +2324,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 547</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 548</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5326,7 +5331,7 @@ function pageList(){
     // v234 : les 3 rangées remplissent toute la hauteur disponible (jusqu'aux numéros de page)
     // écart entre rangées et marge du bas d'une page : lus dans le CSS (le thème Pads les agrandit pour la tranche des pads)
     const rg=parseFloat(getComputedStyle(box).rowGap)||6, pb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pg-pb'))||4;
-    const avail=(TOUCH? vh : innerHeight)-top-56-4-pb-2*rg, rh=Math.max(44, Math.min(220, Math.floor(avail/3)));
+    const avail=(TOUCH? vh : innerHeight)-top-30-4-pb-2*rg, rh=Math.max(44, Math.min(220, Math.floor(avail/3)));
     box.style.setProperty('--cat-rh', rh+'px');
     if(kids.length<=12) return off();
     const H=3*rh+2*rg+4+pb;
@@ -5335,7 +5340,7 @@ function pageList(){
     for(let p=0;p<pgN;p++){ const d=document.createElement('div'); d.className='cards lpage'; kids.slice(p*12,p*12+12).forEach(e=>d.appendChild(e)); box.appendChild(d); }
     if(TOUCH){ document.documentElement.classList.add('pg-lock'); scrollTo(0,0); }
     nums.innerHTML='';
-    for(let i=0;i<pgN;i++){ const b=document.createElement('button'); b.textContent=i+1; b.setAttribute('aria-label','Page '+(i+1)); b.onclick=()=>pgSet(i,true); nums.appendChild(b); }
+    for(let i=0;i<pgN;i++){ const b=document.createElement('button'); b.setAttribute('aria-label','Page '+(i+1)); b.onclick=()=>pgSet(i,true); nums.appendChild(b); }
     nums.hidden=false; pgSet(pg,false); return;
   }
   if(!pagerOn()) return off();
@@ -5362,7 +5367,7 @@ function pageList(){
   pages.forEach(p=>{ const d=document.createElement('div'); d.className='cards lpage'; p.rows.forEach(r=>r.els.forEach(e=>d.appendChild(e))); box.appendChild(d); });
   document.documentElement.classList.add('pg-lock'); scrollTo(0,0);
   nums.innerHTML='';
-  for(let i=0;i<pgN;i++){ const b=document.createElement('button'); b.textContent=i+1; b.setAttribute('aria-label','Page '+(i+1)); b.onclick=()=>pgSet(i,true); nums.appendChild(b); }
+  for(let i=0;i<pgN;i++){ const b=document.createElement('button'); b.setAttribute('aria-label','Page '+(i+1)); b.onclick=()=>pgSet(i,true); nums.appendChild(b); }   // v548 : points sans numéro
   nums.hidden=false; pgSet(pg,false);
 }
 function pgSet(i, anim){
