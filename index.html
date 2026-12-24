@@ -1074,7 +1074,7 @@ html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 /* aperçu de la partition au survol d'un lick */
 /* v540 : cartes de licks = mini-courbe néon + nom + repères */
 #list .lcard .card-open{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px}
-#list .lcard .lc-curve{position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); width:84%; max-width:240px; height:auto; aspect-ratio:100/36; overflow:visible; filter:drop-shadow(0 0 3px rgba(183,123,255,.6)) drop-shadow(0 0 1px rgba(255,255,255,.35)); pointer-events:none}   /* v541 : centrée dans la carte */
+#list .lcard .lc-curve{position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); width:84%; max-width:240px; height:auto; max-height:62%; aspect-ratio:100/36; overflow:visible; filter:drop-shadow(0 0 3px rgba(183,123,255,.6)) drop-shadow(0 0 1px rgba(255,255,255,.35)); pointer-events:none}   /* v541 : centrée dans la carte */
 /* v542 (demande) : le nom du lick SOUS la carte, hors du cadre */
 #list .lcard{margin-bottom:22px}
 #list .lcard .card-name{position:absolute; left:0; right:0; top:calc(100% + 5px); bottom:auto; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; pointer-events:none}
@@ -1082,7 +1082,7 @@ html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 #list .lcard .lc-curve path{stroke-width:var(--lcw,.8)}   /* v542 (demande) : 3 fois plus fine */
 html.touch #list .lcard .lc-curve{width:94%; --lcw:1.2}
 
-#list .lcard .lc-meta{position:absolute; left:4px; right:4px; bottom:8px; display:flex; gap:4px; flex-wrap:wrap; justify-content:center; pointer-events:none}
+#list .lcard .lc-meta{position:absolute; left:8px; top:8px; display:flex;   /* v545 : en haut à gauche (la courbe a toute la place) */ gap:4px; flex-wrap:wrap; justify-content:flex-start; pointer-events:none}
 #list .lcard .lc-meta span{font:600 10px/1 var(--font-body); padding:3px 7px; border-radius:99px; background:rgba(255,255,255,.07); color:rgba(220,218,245,.85); border:1px solid rgba(255,255,255,.1); white-space:nowrap}
 #list .lcard .lc-meta .lc-vid{color:#FF8A8E; border-color:rgba(255,122,126,.35)}
 .lick-peek{position:fixed; z-index:40; display:none; width:min(360px, calc(100vw - 20px)); padding:8px 10px 4px; border-radius:14px;
@@ -2319,7 +2319,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 544</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 545</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6577,22 +6577,34 @@ document.addEventListener('touchstart',e=>{
 /* v540 (demande de l'utilisateur : « quelque chose de plus visuel pour les licks ») : sur chaque carte, la COURBE du lick en petit
    (comme la page Training : un trait par note, à sa hauteur, en dégradé néon, un point sur chaque attaque) + des repères discrets */
 function lickMini(l){
-  // v541 (demande) : comme la courbe de Training : un palier par note à sa hauteur, relié au suivant par un arrondi, coupé par les silences ;
-  // dégradé néon selon la hauteur (aigu cyan → grave bleu), sans points
+  // v541 : comme la courbe de Training (paliers arrondis, coupés par les silences, dégradé néon selon la hauteur, sans points)
+  // v545 (demande) : accords = UNE LIGNE PAR VOIX (note du bas, du milieu, du haut…), chacune suit sa note d'un accord à l'autre ;
+  // les licks à deux mains montrent aussi la main gauche
   if(!document.getElementById('lc-defs')) document.body.insertAdjacentHTML('beforeend','<svg id="lc-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lcgv" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="31">'
     +NEON_STOPS.map(([o,c])=>'<stop offset="'+o+'" stop-color="'+c+'"/>').join('')+'</linearGradient></defs></svg>');
-  const groups=[]; let g=[], pos=0;
-  (l.notes||[]).forEach(x=>{ if(x.s===null || x.s===undefined){ if(g.length) groups.push(g); g=[]; } else g.push({a:pos, b:pos+x.d, m:Math.max(x.s, ...xOf(x).map(y=>y.s))}); pos=snap(pos+x.d); });
-  if(g.length) groups.push(g);
-  const all=groups.flat(); if(!all.length) return '';
-  const p0=all[0].a, T=Math.max(all[all.length-1].b-p0, 1), lo=Math.min(...all.map(p=>p.m)), hi=Math.max(...all.map(p=>p.m)), span=Math.max(9, hi-lo);
+  // une main = suite d'évènements {a, b, ms (hauteurs triées) | null pour un silence}
+  const evOf=ns=>{ let pos=0; return (ns||[]).map(x=>{ const e={a:pos, b:pos+x.d, ms:(x.s===null || x.s===undefined)? null : [x.s, ...xOf(x).map(y=>y.s)].sort((p,q)=>p-q)}; pos=snap(pos+x.d); return e; }); };
+  const hands=[evOf(l.notes)].concat(Array.isArray(l.lh)? [evOf(l.lh)] : []);
+  const sounding=hands.flat().filter(e=>e.ms);
+  if(!sounding.length) return '';
+  const all=sounding.flatMap(e=>e.ms), p0=Math.min(...sounding.map(e=>e.a)), T=Math.max(Math.max(...sounding.map(e=>e.b))-p0, 1);
+  const lo=Math.min(...all), hi=Math.max(...all), span=Math.max(9, hi-lo);
   const W=100, H=36, X=t=>4+(t-p0)/T*(W-8), Y=m=>H/2+((lo+hi)/2-m)/span*(H-12), f=v=>v.toFixed(1), CR=4;
-  const d=groups.map(ns=>{ const ps=ns.map(n=>({x0:X(n.a), x1:X(n.b), y:Y(n.m)})), tw=i=>Math.min(CR,(ps[i].x1-ps[i].x0)*0.42);
+  const path=ps=>{ const tw=i=>Math.min(CR,(ps[i].x1-ps[i].x0)*0.42);
     let s='M'+f(ps[0].x0+0.6)+','+f(ps[0].y);
     ps.forEach((n,i)=>{ const nx=ps[i+1]; if(!nx){ s+=' L'+f(Math.max(n.x1-0.6, n.x0+1))+','+f(n.y); return; }
       const a=Math.min(tw(i),tw(i+1)); s+=' L'+f(n.x1-a)+','+f(n.y)+' C'+f(n.x1)+','+f(n.y)+' '+f(n.x1)+','+f(nx.y)+' '+f(n.x1+a)+','+f(nx.y); });
-    return s; }).join(' ');
-  return '<svg class="lc-curve" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><path d="'+d+'" fill="none" stroke="url(#lcgv)" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    return s; };
+  const ds=[];
+  hands.forEach(evs=>{
+    const V=Math.max(1, ...evs.filter(e=>e.ms).map(e=>e.ms.length));
+    for(let k=0;k<V;k++){   // voix k : la k-ième note en partant du grave (ou la plus haute si l'accord en a moins)
+      let g=[];
+      evs.forEach(e=>{ if(!e.ms){ if(g.length) ds.push(path(g)); g=[]; return; } g.push({x0:X(e.a), x1:X(e.b), y:Y(e.ms[Math.min(k, e.ms.length-1)])}); });
+      if(g.length) ds.push(path(g));
+    }
+  });
+  return '<svg class="lc-curve" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><path d="'+[...new Set(ds)].join(' ')+'" fill="none" stroke="url(#lcgv)" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }function lickBadges(l){
   const b=[];
   // v543 (demande) : plus le nombre de mesures ni le repère vidéo
