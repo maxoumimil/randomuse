@@ -1074,12 +1074,13 @@ html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 /* aperçu de la partition au survol d'un lick */
 /* v540 : cartes de licks = mini-courbe néon + nom + repères */
 #list .lcard .card-open{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px}
-#list .lcard .lc-curve{position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); width:84%; max-width:240px; height:auto; aspect-ratio:100/36; overflow:visible; filter:drop-shadow(0 0 3px rgba(183,123,255,.6)) drop-shadow(0 0 1px rgba(255,255,255,.35)); pointer-events:none}   /* v541 : centrée dans la carte */
-#list .lcard .card-name{position:absolute; left:8px; right:8px; bottom:27px; text-align:center}
-#list .lcard .card-open:not(:has(.lc-meta)) .card-name{bottom:12px}
+#list .lcard .lc-curve{position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); width:84%; max-width:240px; height:auto; aspect-ratio:100/36; overflow:visible; filter:drop-shadow(0 0 3px rgba(183,123,255,.6)) drop-shadow(0 0 1px rgba(255,255,255,.35)); pointer-events:none}   /* v541 : centrée dans la carte */
+/* v542 (demande) : le nom du lick SOUS la carte, hors du cadre */
+#list .lcard{margin-bottom:22px}
+#list .lcard .card-name{position:absolute; left:0; right:0; top:calc(100% + 5px); bottom:auto; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; pointer-events:none}
 #list .lcard .card-open:not(:has(.lc-curve)) .card-name{position:static}
-#list .lcard .lc-curve path{stroke-width:var(--lcw,2.4)}
-html.touch #list .lcard .lc-curve{width:94%; --lcw:3.6}
+#list .lcard .lc-curve path{stroke-width:var(--lcw,.8)}   /* v542 (demande) : 3 fois plus fine */
+html.touch #list .lcard .lc-curve{width:94%; --lcw:1.2}
 
 #list .lcard .lc-meta{position:absolute; left:4px; right:4px; bottom:8px; display:flex; gap:4px; flex-wrap:wrap; justify-content:center; pointer-events:none}
 #list .lcard .lc-meta span{font:600 10px/1 var(--font-body); padding:3px 7px; border-radius:99px; background:rgba(255,255,255,.07); color:rgba(220,218,245,.85); border:1px solid rgba(255,255,255,.1); white-space:nowrap}
@@ -2318,7 +2319,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 541</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 542</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5175,7 +5176,7 @@ function peekShow(card, l, force, pt){
     try{ drawScore(ps, l, k.id, null, {whole:true, ks:pks}); }catch(e){ pin.style.width=''; peekEl.style.display='none'; return; }
     pin.style.width='';
     // v538 (demande de l'utilisateur) : bulle plus grande, selon la longueur du lick (toute la portée bien lisible), dans la limite de l'écran
-    if(!meta) peekEl.style.width=Math.round(Math.min(innerWidth-20, Math.max(560, 300*lickBars(l))))+'px';
+    if(!meta) peekEl.style.width=Math.round(Math.min(innerWidth-20, Math.max(480, 255*lickBars(l))))+'px';   // v542 : un peu plus petite
     const sv=ps.querySelector('svg');
     if(sv){ const w=+sv.getAttribute('width')||680, h=+sv.getAttribute('height')||180;
       sv.setAttribute('viewBox','0 0 '+w+' '+h); sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; }
@@ -5194,7 +5195,7 @@ function peekShow(card, l, force, pt){
       // v336 (demande de l'utilisateur) : plus petite (224 × 126) et TOUJOURS au-dessus du lick ; si la carte est trop haut
       // dans l'écran, la vidéo rapetisse juste assez pour tenir au-dessus (jamais dessous)
       const padW=pw-pin.offsetWidth, extra=ph-pin.offsetHeight;
-      let vw=Math.min(224, innerWidth-2*m-padW), vh=vw*9/16;
+      let vw=Math.min(256, innerWidth-2*m-padW), vh=vw*9/16;   // v542 (demande) : un peu plus grande (avant 224)
       // v337 (demande de l'utilisateur) : MÊME taille sur toutes les rangées : la place est mesurée au-dessus de la rangée
       // de licks la plus haute visible (pas au-dessus de cette carte), donc la rangée du bas n'a plus une vidéo plus grande
       let topRow=r.top;
