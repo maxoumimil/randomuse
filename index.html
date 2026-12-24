@@ -1260,6 +1260,26 @@ html.choose-open, html.choose-open body{overflow:hidden}
 .fc-ghost{opacity:.28}
 .fc-edge{fill:none; stroke:#fff; stroke-width:1.2; vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 4px rgba(92,242,255,.8)); pointer-events:none}
 .fc-hint{position:absolute; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom,0px)); margin:0; text-align:center; color:rgba(255,255,255,.75); font-size:13px; pointer-events:none}
+/* v549 : choix de la source d'image + recherche de photos libres (Wikimedia Commons) */
+.src-pop{position:fixed; inset:0; z-index:94; background:rgba(6,5,16,.6); display:flex; align-items:flex-end; justify-content:center; padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.src-box{width:100%; max-width:380px; display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:18px; background:#171331; border:1px solid rgba(255,255,255,.12); box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.src-box h3{margin:0 0 2px; font-size:15px; color:#fff; text-align:center}
+.src-box .btn{width:100%; min-height:46px}
+.src-box .src-sub{display:block; font-size:11.5px; opacity:.7; font-weight:400; margin-top:2px}
+.wk-pop{position:fixed; inset:0; z-index:95; background:rgba(6,5,16,.97); display:flex; flex-direction:column; padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.wk-head{display:flex; align-items:center; gap:10px; width:100%; max-width:900px; margin:0 auto}
+.wk-f{flex:1; display:flex; gap:8px; min-width:0}
+.wk-q{flex:1; min-width:0; height:42px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:16px}
+.wk-note{margin:10px auto 8px; max-width:900px; width:100%; font-size:12px; color:rgba(255,255,255,.65); line-height:1.4}
+.wk-grid{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; width:100%; max-width:900px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(104px,1fr)); gap:8px; align-content:start}
+.wk-it{position:relative; padding:0; border:0; border-radius:12px; overflow:hidden; aspect-ratio:4/5; background:rgba(255,255,255,.06); cursor:pointer}
+.wk-it img{width:100%; height:100%; object-fit:cover; display:block}
+.wk-it span{position:absolute; left:0; right:0; bottom:0; padding:14px 6px 4px; font-size:10px; line-height:1.2; color:#fff; text-align:left; background:linear-gradient(transparent, rgba(0,0,0,.8)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.wk-msg{grid-column:1/-1; text-align:center; color:rgba(255,255,255,.7); font-size:14px; padding:30px 10px}
+#cred-list{margin:8px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px}
+#cred-list li{font-size:12.5px; line-height:1.4; color:rgba(255,255,255,.8); overflow-wrap:anywhere}
+#cred-list li b{color:#fff}
+#cred-list a{color:#5CF2FF}
 :root:not(#_):not(#__):not(#___) #img-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:var(--green-ink)}
 #fold-pie .fp-img{pointer-events:none; transform:translate(var(--ox),var(--oy)); transition:transform .28s cubic-bezier(.2,.8,.3,1)}
 #fold-pie.sorting .fp-img, #fold-pie.imaging .fp-img, #fold-pie.imaging .pie-slice, #fold-pie.imaging .pie-lbl{transform:translate(calc(var(--ox) * 4.5),calc(var(--oy) * 4.5))}   /* v447 (demande) : en mode images, les parts s'écartent comme pour ranger */
@@ -2323,8 +2343,16 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           </div>
         </div>
       </div>
+      <!-- v549 : crédits des photos libres (Wikimedia Commons) -->
+      <div class="panel">
+        <div class="group">
+          <span class="label">Crédits photos</span>
+          <p class="io-help" id="cred-empty">Les photos libres choisies avec « Photos libres » (Wikimedia Commons) apparaîtront ici avec leur auteur et leur licence.</p>
+          <ul id="cred-list"></ul>
+        </div>
+      </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 548</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 549</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4389,6 +4417,7 @@ document.addEventListener('keydown',e=>{
 function go(v){
   if(v==='licks' && state.view!=='licks') pieFly=true;   // v364 : le camembert arrive en volant
   peekHide(); try{ edChoose(false); }catch(_){}
+  if(v==='settings'){ try{ credRender(); }catch(_){} }
   if(v!=='play' && train.on) trainStop(true);   // v454 : quitter Jouer arrête l'entraînement
   if(mic && (mic.owner==='play'? v!=='play' : v!=='licks')) micStop();
   if(v!=='play'){ metroStop(); openMetro(false); }
@@ -5568,11 +5597,11 @@ const fimg={db:null, urls:new Map(), n:0};
 function fimgDB(){ return fimg.db || (fimg.db=new Promise((res,rej)=>{ const r=indexedDB.open('randomuse-fimg',1); r.onupgradeneeded=()=>r.result.createObjectStore('i'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
 async function fimgPut(id, blob){ const old=fimg.urls.get(id); if(old) URL.revokeObjectURL(old); fimg.urls.set(id, URL.createObjectURL(blob));   // affichée tout de suite, enregistrée ensuite
   const db=await fimgDB(); await new Promise((res,rej)=>{ const tx=db.transaction('i','readwrite'); tx.objectStore('i').put(blob,id); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
-async function fimgDel(id){ if(!fimg.urls.has(id)) return; { const old=fimg.urls.get(id); if(old) URL.revokeObjectURL(old); fimg.urls.delete(id); } const db=await fimgDB(); await new Promise(res=>{ const tx=db.transaction('i','readwrite'); tx.objectStore('i').delete(id); tx.oncomplete=res; tx.onerror=res; });
+async function fimgDel(id){ fcredSet(id, null); if(!fimg.urls.has(id)) return; { const old=fimg.urls.get(id); if(old) URL.revokeObjectURL(old); fimg.urls.delete(id); } const db=await fimgDB(); await new Promise(res=>{ const tx=db.transaction('i','readwrite'); tx.objectStore('i').delete(id); tx.oncomplete=res; tx.onerror=res; });
   const old=fimg.urls.get(id); if(old) URL.revokeObjectURL(old); fimg.urls.delete(id); }
 fimg.ready=(async()=>{ try{ const db=await fimgDB(); await new Promise(res=>{ const rq=db.transaction('i').objectStore('i').openCursor();
     rq.onsuccess=()=>{ const cu=rq.result; if(cu){ fimg.urls.set(String(cu.key), URL.createObjectURL(cu.value)); cu.continue(); } else res(); }; rq.onerror=res; });
-  if(fimg.urls.size && state.view==='licks') renderList(); }catch(_){} })();
+  if(fimg.urls.size && state.view==='licks') renderList(); }catch(_){} try{ credRender(); }catch(_){} })();
 /* v448 (demande de l'utilisateur) : RECADRAGE. Cadrage gardé par dossier = point de l'image placé au centre de la part (fx, fy de 0 à 1)
    + zoom z (1 = l'image couvre juste la part) ; comme c'est un point + un zoom, il s'adapte à TOUTES les formes (1 à 6 parts). */
 function fimgCrop(){ try{ return JSON.parse(localStorage.getItem('gl-fimgcrop')||'{}')||{}; }catch(_){ return {}; } }
@@ -5639,14 +5668,83 @@ function fimgShrink(file){ return new Promise((res,rej)=>{ const u=URL.createObj
     const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h); URL.revokeObjectURL(u);
     cv.toBlob(b=>b? res({blob:b, w, h}) : rej(new Error('blob')), 'image/jpeg', .82); };
   im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src=u; }); }
+/* v549 (demande de l'utilisateur) : photos libres de droits. Toucher un dossier sans image (ou « Changer ») propose :
+   l'appareil, ou une recherche Wikimedia Commons (licences libres seulement : pas de NC / ND / non libre).
+   Auteur + licence + lien gardés dans gl-fimgcred, montrés dans Réglages › Crédits photos, et emportés par l'export. */
+function fcred(){ try{ return JSON.parse(localStorage.getItem('gl-fimgcred')||'{}')||{}; }catch(_){ return {}; } }
+function fcredSet(id, c){ const o=fcred(); if(c) o[id]=c; else if(o[id]) delete o[id]; else return; try{ localStorage.setItem('gl-fimgcred', JSON.stringify(o)); }catch(_){} credRender(); }
+function credRender(){ const ul=document.getElementById('cred-list'); if(!ul) return; const o=fcred(), ids=Object.keys(o); ul.innerHTML='';
+  document.getElementById('cred-empty').hidden=!!ids.length;
+  const nm=id=>{ const f=(typeof folderList==='function'? folderList() : []).find(x=>x.id===id) || CATS.find(x=>x.id===id); return f? f.name : 'Dossier'; };
+  ids.forEach(id=>{ const c=o[id], li=document.createElement('li'), b=document.createElement('b'); b.textContent=nm(id)+' — ';
+    li.append(b, document.createTextNode('Photo : '+(c.a||'auteur inconnu')+' · '+(c.l||'licence libre')+' · '));
+    const a=document.createElement('a'); a.href=c.u||'https://commons.wikimedia.org'; a.target='_blank'; a.rel='noopener'; a.textContent='Wikimedia Commons'; li.appendChild(a); ul.appendChild(li); }); }
 function fpImgPick(sf, shape){
+  const pop=document.createElement('div'); pop.className='src-pop';
+  pop.innerHTML='<div class="src-box" role="dialog" aria-label="Choisir une image"><h3></h3>'
+    +'<button class="btn" type="button" data-k="dev">Depuis l\'appareil<span class="src-sub">tes photos, tes fichiers</span></button>'
+    +'<button class="btn primary" type="button" data-k="wiki">Photos libres de droits<span class="src-sub">Wikimedia Commons, auteur crédité</span></button>'
+    +'<button class="btn small" type="button" data-k="x">Annuler</button></div>';
+  pop.querySelector('h3').textContent='Image pour « '+sf.name+' »';
+  const close=()=>{ pop.remove(); removeEventListener('keydown',key,true); };
+  const key=e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
+  addEventListener('keydown',key,true);
+  pop.addEventListener('click',e=>{ const k=e.target.closest('[data-k]'); if(e.target===pop){ close(); return; } if(!k) return; close();
+    if(k.dataset.k==='dev') fpImgFile(sf, shape); else if(k.dataset.k==='wiki') wikiOpen(sf, shape); });
+  document.body.appendChild(pop);
+}
+function wikiOpen(sf, shape){
+  const pop=document.createElement('div'); pop.className='wk-pop';
+  pop.innerHTML='<div class="wk-head"><button class="nm-back" type="button" aria-label="Retour" title="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+    +'<form class="wk-f"><input class="wk-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Ex. Keith Jarrett, piano…"><button class="btn small primary" type="submit">Chercher</button></form></div>'
+    +'<p class="wk-note">Photos libres de Wikimedia Commons. L\'auteur et la licence sont notés automatiquement dans Réglages › Crédits photos.</p><div class="wk-grid"></div>';
+  document.body.appendChild(pop);
+  const q=pop.querySelector('.wk-q'), grid=pop.querySelector('.wk-grid'); q.value=sf.name;
+  let gen=0;
+  const close=()=>{ gen++; pop.remove(); removeEventListener('keydown',key,true); };
+  const key=e=>{ if(e.key==='Escape' && document.body.contains(pop) && !document.querySelector('.fc-pop')){ e.preventDefault(); e.stopPropagation(); close(); } };
+  addEventListener('keydown',key,true);
+  pop.querySelector('.nm-back').onclick=close;
+  const msg=t=>{ grid.innerHTML=''; const p=document.createElement('p'); p.className='wk-msg'; p.textContent=t; grid.appendChild(p); };
+  const txt=h=>{ const d=document.createElement('div'); d.innerHTML=String(h||''); return (d.textContent||'').replace(/\s+/g,' ').trim(); };
+  const search=async()=>{ const s=q.value.trim(); if(!s) return; const my=++gen; msg('Recherche…');
+    const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch='+encodeURIComponent(s)
+      +'&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=800&iiextmetadatafilter=LicenseShortName|Artist|NonFree|Credit';
+    let js;
+    for(let k=0; k<6; k++){   // la recherche de Wikimedia répond parfois « trop occupée » : on réessaie
+      try{ js=await (await fetch(u)).json(); }catch(_){ if(my===gen) msg('Pas de connexion à Wikimedia. Vérifie Internet et réessaie.'); return; }
+      if(my!==gen) return; if(!js.error) break; if(k===1) msg('Recherche… (Wikimedia est lent, on réessaie)');
+      await new Promise(r=>setTimeout(r, 1500)); if(my!==gen) return; }
+    if(js.error){ msg('Wikimedia est surchargé pour le moment. Réessaie dans quelques secondes.'); return; }
+    const pages=Object.values((js.query&&js.query.pages)||{}).sort((a,b)=>(a.index||0)-(b.index||0)), out=[];
+    for(const p of pages){ const ii=p.imageinfo && p.imageinfo[0]; if(!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime) || !ii.thumburl) continue;
+      const m=ii.extmetadata||{}, lic=txt(m.LicenseShortName&&m.LicenseShortName.value);
+      if(!lic || (m.NonFree && String(m.NonFree.value)==='true') || /\bNC\b|\bND\b|non[- ]?free|fair use/i.test(lic)) continue;
+      out.push({t:p.title, th:ii.thumburl, u:ii.descriptionurl, l:lic, a:(txt(m.Artist&&m.Artist.value)||txt(m.Credit&&m.Credit.value)).slice(0,120)}); }
+    if(!out.length){ msg('Aucune photo libre trouvée. Essaie un autre mot (en anglais, ça marche souvent mieux).'); return; }
+    grid.innerHTML='';
+    out.forEach(r=>{ const b=document.createElement('button'); b.type='button'; b.className='wk-it'; b.title=(r.a||'')+' · '+r.l;
+      const im=document.createElement('img'); im.loading='lazy'; im.alt=''; im.src=r.th; im.referrerPolicy='no-referrer';
+      const sp=document.createElement('span'); sp.textContent=r.l+(r.a? ' · '+r.a : '');
+      b.append(im, sp); b.onclick=()=>wikiTake(r); grid.appendChild(b); });
+  };
+  const wikiTake=async r=>{ toast('Téléchargement de la photo…', 1500);
+    let sh; try{ const bl=await (await fetch(r.th)).blob(); sh=await fimgShrink(bl); }catch(_){ toast("Cette photo n'a pas pu être téléchargée."); return; }
+    const tmp=URL.createObjectURL(sh.blob);
+    fcOpen(sf, tmp, {fx:.5, fy:.5, z:1, iw:sh.w, ih:sh.h}, meta=>{ URL.revokeObjectURL(tmp); close();
+      fimgCropSet(sf.id, meta); const sv=fimgPut(sf.id, sh.blob); fcredSet(sf.id, {a:r.a, l:r.l, u:r.u, t:r.t}); imgMode=false; toast('Photo libre ajoutée à « '+sf.name+' »'); renderList();
+      sv.catch(()=>toast("L'image n'a pas pu être enregistrée sur l'appareil.")); }, ()=>URL.revokeObjectURL(tmp), shape); };
+  pop.querySelector('.wk-f').onsubmit=e=>{ e.preventDefault(); q.blur(); search(); };
+  search();
+}
+function fpImgFile(sf, shape){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.style.display='none'; document.body.appendChild(inp);
   inp.onchange=async()=>{ const file=inp.files && inp.files[0]; inp.remove(); if(!file) return;
     let sh; try{ sh=await fimgShrink(file); }catch(_){ toast("Cette image n'a pas pu être ouverte."); return; }
     // v448 : on cadre d'abord l'image dans la part ; Terminer = image gardée, ← = rien n'est changé
     const tmp=URL.createObjectURL(sh.blob);
     fcOpen(sf, tmp, {fx:.5, fy:.5, z:1, iw:sh.w, ih:sh.h}, meta=>{ URL.revokeObjectURL(tmp);
-      fimgCropSet(sf.id, meta); const sv=fimgPut(sf.id, sh.blob); imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
+      fimgCropSet(sf.id, meta); const sv=fimgPut(sf.id, sh.blob); fcredSet(sf.id, null); imgMode=false; toast('Image ajoutée à « '+sf.name+' »'); renderList();
       sv.catch(()=>toast("L'image n'a pas pu être enregistrée sur l'appareil.")); }, ()=>URL.revokeObjectURL(tmp), shape); };
   inp.click(); setTimeout(()=>{ if(inp.isConnected && !inp.files.length) inp.remove(); }, 60000);
 }
@@ -9225,11 +9323,11 @@ $('export-btn').onclick=async()=>{
   if(!data.licks.length && !data.folders.some(f=>f.id!=='builtin')){ toast('Tu n\'as encore créé aucun lick ni dossier à exporter.'); return; }
   // v491 (demande de l'utilisateur) : les images des dossiers / catégories partent avec l'export (JPEG en data URL + cadrage)
   try{
-    const ok=new Set(data.folders.map(f=>f.id).concat(CATS.map(c=>c.id))), crop=fimgCrop(), imgs=[];
+    const ok=new Set(data.folders.map(f=>f.id).concat(CATS.map(c=>c.id))), crop=fimgCrop(), cred=fcred(), imgs=[];
     for(const [id,u] of fimg.urls){ if(!ok.has(id)) continue;
       const b=await (await fetch(u)).blob();
       const d=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(b); });
-      imgs.push({folder:id, data:d, crop:crop[id]||null}); }
+      imgs.push({folder:id, data:d, crop:crop[id]||null, ...(cred[id]? {credit:cred[id]} : {})}); }
     if(imgs.length) data.images=imgs;
   }catch(_){}
   const text=JSON.stringify(data), filename='randomuse-licks.json';
@@ -9319,6 +9417,7 @@ $('import-file').onchange=async e=>{
       if(!tid || fimg.urls.has(tid)) continue;
       try{ const b=await (await fetch(im.data)).blob(); await fimgPut(tid, b);
         const c=im.crop; if(c && [c.fx,c.fy,c.z,c.iw,c.ih].every(v=>typeof v==='number' && isFinite(v))) fimgCropSet(tid, c);
+        const k=im.credit; if(k && typeof k==='object') fcredSet(tid, {a:String(k.a||'').slice(0,120), l:String(k.l||'').slice(0,60), u:/^https:\/\/commons\.wikimedia\.org\//.test(k.u)? String(k.u) : '', t:String(k.t||'').slice(0,200)});
         nImg++; }catch(_){}
     }
     toast((licks.length? plural(added,'lick')+' importé'+(added>1?'s':'')+(skipped?' · '+skipped+' déjà présent'+(skipped>1?'s':''):'')
