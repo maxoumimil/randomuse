@@ -1280,6 +1280,43 @@ html.choose-open, html.choose-open body{overflow:hidden}
 #cred-list li{font-size:12.5px; line-height:1.4; color:rgba(255,255,255,.8); overflow-wrap:anywhere}
 #cred-list li b{color:#fff}
 #cred-list a{color:#5CF2FF}
+/* v550 : Communauté */
+.cm-acct{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0 10px; font-size:13px; color:rgba(255,255,255,.8)}
+.cm-acct input{flex:1 1 180px; min-width:0; height:40px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:16px}
+.cm-acct b{color:#fff}
+.cm-acct .cm-help{flex-basis:100%; margin:0; font-size:12px; opacity:.7; line-height:1.4}
+.cm-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:14px; margin-top:14px}
+.cm-card{position:relative; display:flex; flex-direction:column; padding:0; border:1px solid rgba(255,255,255,.12); border-radius:16px; overflow:hidden; background:linear-gradient(160deg, rgba(92,242,255,.08), rgba(255,95,200,.06)); color:#fff; cursor:pointer; text-align:left; font:inherit}
+.cm-card .cm-art{position:relative; aspect-ratio:4/3; display:grid; place-items:center; background:rgba(0,0,0,.25)}
+.cm-card .cm-art img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+.cm-card .cm-art .lc-curve{width:84%; height:auto}
+.cm-card .cm-art .lc-curve path{stroke-width:1.2}
+.cm-card .cm-vid{position:absolute; right:6px; top:6px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.55); display:grid; place-items:center}
+.cm-card .cm-vid svg{width:11px; height:11px; fill:#fff}
+.cm-card .cm-tx{padding:8px 10px 10px; min-width:0}
+.cm-card .cm-nm{font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cm-card .cm-by{font-size:11.5px; opacity:.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
+.cm-card.cm-hid{opacity:.5}
+.cm-msg{grid-column:1/-1; text-align:center; color:rgba(255,255,255,.7); font-size:14px; padding:30px 10px; line-height:1.5}
+.cm-pop{position:fixed; inset:0; z-index:90; background:rgba(6,5,16,.85); display:flex; align-items:center; justify-content:center; padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.cm-box{position:relative; width:100%; max-width:560px; max-height:100%; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px; border-radius:18px; background:#171331; border:1px solid rgba(255,255,255,.12); box-shadow:0 10px 40px rgba(0,0,0,.5); color:#fff}
+.cm-box h3{margin:0 44px 4px 0; font-size:17px; overflow-wrap:anywhere}
+.cm-box .cm-x{position:absolute; right:10px; top:10px}
+.cm-box .cm-sub{margin:0 0 10px; font-size:12.5px; opacity:.75; overflow-wrap:anywhere}
+.cm-box .cm-tip{margin:8px 0; font-size:13.5px; line-height:1.45; overflow-wrap:anywhere}
+.cm-box video, .cm-box .cm-photo{display:block; width:100%; max-height:46vh; border-radius:12px; background:#000; object-fit:contain; margin:6px 0}
+.cm-box .cm-sc{background:var(--paper); color:var(--paper-ink); border-radius:12px; padding:8px 10px 4px; margin:8px 0; overflow:hidden; max-width:100%; box-sizing:border-box}
+.cm-by svg{width:9px; height:9px; vertical-align:-1px; margin:0 1px 0 3px; fill:currentColor}
+.cm-box .chips{margin-top:12px}
+.cm-box label.cm-f{display:block; font-size:12.5px; opacity:.85; margin:10px 0 4px}
+.cm-box input[type=text], .cm-box textarea, .cm-box input[type=search]{width:100%; box-sizing:border-box; padding:9px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:16px}
+.cm-box textarea{min-height:64px; resize:vertical}
+.cm-list{display:flex; flex-direction:column; gap:6px; margin-top:10px; max-height:52vh; overflow-y:auto}
+.cm-list button{display:flex; justify-content:space-between; gap:10px; width:100%; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.05); color:#fff; font:inherit; font-size:14px; text-align:left; cursor:pointer}
+.cm-list button span{opacity:.6; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45%}
+.cm-chk{display:flex; align-items:center; gap:8px; margin:10px 0 0; font-size:13.5px}
+.cm-chk input{width:20px; height:20px}
+.cm-prog{margin-top:10px; font-size:13px; color:#5CF2FF}
 :root:not(#_):not(#__):not(#___) #img-btn[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:var(--green-ink)}
 #fold-pie .fp-img{pointer-events:none; transform:translate(var(--ox),var(--oy)); transition:transform .28s cubic-bezier(.2,.8,.3,1)}
 #fold-pie.sorting .fp-img, #fold-pie.imaging .fp-img, #fold-pie.imaging .pie-slice, #fold-pie.imaging .pie-lbl{transform:translate(calc(var(--ox) * 4.5),calc(var(--oy) * 4.5))}   /* v447 (demande) : en mode images, les parts s'écartent comme pour ranger */
@@ -2276,9 +2313,12 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       <div class="panel">
         <div class="group">
           <span class="label">Communauté</span>
-          <p class="muted" style="margin:0">Bientôt : un site pour partager vos licks.</p>
+          <!-- v550 : partage des licks (Supabase) -->
+          <div id="cm-acct" class="cm-acct"></div>
+          <div class="chips cm-tools"><button class="btn primary small" id="cm-pub">Publier un lick</button><button class="btn small" id="cm-reload" aria-label="Actualiser" title="Actualiser">Actualiser</button></div>
         </div>
       </div>
+      <div id="cm-grid" class="cm-grid" aria-live="polite"></div>
     </section>
   </div>
 
@@ -2352,7 +2392,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 549</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 550</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2462,6 +2502,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
 <script>
 (function(){
 const $=id=>document.getElementById(id)||document.createElement('div'); // élément absent : cible inerte
+// v550 : retour du lien de connexion de la Communauté (#access_token=…) — lu avant que l'appli ne change l'adresse
+const SB_HASH=(()=>{ const h=location.hash||''; return /access_token=|error_description=/.test(h)? h.slice(1) : ''; })();
 const mod=(n,m)=>((n%m)+m)%m;
 // les durées sont en croches ; une double croche vaut 1/2, un triolet 2/3 (croche) ou 4/3 (noire) : on arrondit au sixième pour éviter les erreurs d'arrondi
 const snap=v=>Math.round(v*6)/6;
@@ -4418,6 +4460,7 @@ function go(v){
   if(v==='licks' && state.view!=='licks') pieFly=true;   // v364 : le camembert arrive en volant
   peekHide(); try{ edChoose(false); }catch(_){}
   if(v==='settings'){ try{ credRender(); }catch(_){} }
+  if(v==='community'){ try{ cmAcct(); cmLoad(); }catch(_){} }
   if(v!=='play' && train.on) trainStop(true);   // v454 : quitter Jouer arrête l'entraînement
   if(mic && (mic.owner==='play'? v!=='play' : v!=='licks')) micStop();
   if(v!=='play'){ metroStop(); openMetro(false); }
@@ -9315,6 +9358,185 @@ try{ document.fonts && document.fonts.ready.then(()=>requestAnimationFrame(title
 if(TOUCH) $('ed-relever').hidden=true;   // v506 : sur l'ordi d'abord (essai)
 document.addEventListener('keydown',e=>{ if(vr && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(vr.mr) vrStop(); else vrClose(); } }, true);
 
+/* ---------- v550 (demande de l'utilisateur) : COMMUNAUTÉ, branchée sur Supabase ----------
+   Tout le monde voit et télécharge les licks partagés ; pour publier on se connecte par e-mail (lien « Log In »).
+   Une carte emporte tout : notes, accords, main gauche, mesure, tonalité, conseil, photo, vidéo (avec son son).
+   Le lick téléchargé arrive dans Mes licks › « Communauté », librement modifiable. */
+const SB_URL='https://fcmarkuhtfhvfwgixneb.supabase.co', SB_KEY='sb_publishable_b6SpxKg0yCN5aYSl0KR68g_Pbo0gU0f', SB_SITE='https://maxoumimil.github.io/randomuse/';
+let sbSes=LS.get('gl-sb');   // {at, rt, exp (ms), uid, email}
+const cm={list:[], loaded:false};
+function sbSave(s){ sbSes=s; LS.set('gl-sb', s); cmAcct(); }
+function sbFromTok(o){ let uid='', email='';
+  try{ const p=JSON.parse(decodeURIComponent(escape(atob(o.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))))); uid=p.sub||''; email=p.email||''; }catch(_){}
+  if(o.user){ uid=o.user.id||uid; email=o.user.email||email; }
+  return {at:o.access_token, rt:o.refresh_token, exp:Date.now()+((+o.expires_in||3600)*1000), uid, email}; }
+async function sbToken(){ if(!sbSes) return null;
+  if(Date.now() < sbSes.exp-60000) return sbSes.at;
+  try{ const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST', headers:{apikey:SB_KEY, 'Content-Type':'application/json'}, body:JSON.stringify({refresh_token:sbSes.rt})});
+    if(!r.ok){ if(r.status===400 || r.status===401) sbSave(null); return null; }
+    sbSave(sbFromTok(await r.json())); return sbSes.at; }catch(_){ return null; } }
+async function sbFetch(path, opt, auth){ opt=opt||{}; const h=Object.assign({apikey:SB_KEY}, opt.headers||{}), t=await sbToken();
+  if(t) h.Authorization='Bearer '+t; else if(auth){ const e=new Error('auth'); e.status=401; throw e; }
+  const r=await fetch(SB_URL+path, Object.assign({}, opt, {headers:h}));
+  if(!r.ok){ let m=''; try{ const j=await r.json(); m=j.message||j.error||''; }catch(_){} const e=new Error(m||('HTTP '+r.status)); e.status=r.status; throw e; }
+  const ct=r.headers.get('content-type')||''; return ct.includes('json')? r.json() : null; }
+const sbPub=p=>p? SB_URL+'/storage/v1/object/public/community/'+String(p).split('/').map(encodeURIComponent).join('/') : '';
+function cmBoot(){ if(!SB_HASH) return; const p=new URLSearchParams(SB_HASH);
+  if(p.get('access_token')){ sbSave(sbFromTok({access_token:p.get('access_token'), refresh_token:p.get('refresh_token'), expires_in:p.get('expires_in')})); setTimeout(()=>toast('Tu es connecté à la Communauté', 3000), 600); }
+  else if(p.get('error_description')) setTimeout(()=>toast('Connexion impossible : le lien a expiré ou a déjà servi. Redemande un lien.', 5000), 600); }
+function cmAcct(){ const el=document.getElementById('cm-acct'); if(!el) return; el.innerHTML='';
+  if(sbSes){ const s=document.createElement('span'); s.innerHTML='Connecté : <b></b>'; s.querySelector('b').textContent=sbSes.email||'ton compte';
+    const o=document.createElement('button'); o.className='btn small'; o.textContent='Se déconnecter'; o.onclick=sbLogout; el.append(s, o); return; }
+  const i=document.createElement('input'); i.type='email'; i.placeholder='Ton e-mail pour publier'; i.autocomplete='email'; i.value=LS.get('gl-sb-mail')||'';
+  const b=document.createElement('button'); b.className='btn small'; b.textContent='Recevoir le lien';
+  const h=document.createElement('p'); h.className='cm-help'; h.textContent='Tout le monde peut voir et télécharger les licks. Pour publier, connecte-toi : tu reçois un e-mail (en anglais) avec un lien « Log In ». Touche-le, et tu reviens ici connecté.';
+  const send=async()=>{ const m=i.value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){ toast('Écris une adresse e-mail valide.'); i.focus(); return; }
+    LS.set('gl-sb-mail', m); b.disabled=true;
+    try{ const r=await fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(SB_SITE),{method:'POST', headers:{apikey:SB_KEY, 'Content-Type':'application/json'}, body:JSON.stringify({email:m, create_user:true})});
+      if(r.status===429) toast('Trop de demandes : attends quelques minutes avant de redemander un lien.', 4500);
+      else if(!r.ok) toast("L'e-mail n'a pas pu être envoyé. Réessaie.");
+      else toast('E-mail envoyé à '+m+' : ouvre-le et touche « Log In ».', 6000); }
+    catch(_){ toast('Pas de connexion Internet.'); }
+    b.disabled=false; };
+  b.onclick=send; i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); send(); } };
+  el.append(i, b, h); }
+function sbLogout(){ const t=sbSes && sbSes.at; if(t) fetch(SB_URL+'/auth/v1/logout',{method:'POST', headers:{apikey:SB_KEY, Authorization:'Bearer '+t}}).catch(()=>{});
+  sbSave(null); toast('Déconnecté'); cmLoad(); }
+function cmMsg(t){ const g=document.getElementById('cm-grid'); if(!g) return; g.innerHTML=''; const p=document.createElement('p'); p.className='cm-msg'; p.textContent=t; g.appendChild(p); }
+async function cmLoad(){ if(!document.getElementById('cm-grid')) return; if(!cm.loaded) cmMsg('Chargement…');
+  try{ cm.list=(await sbFetch('/rest/v1/community_licks?select=*&order=created_at.desc&limit=200'))||[]; cm.loaded=true; cmRender(); }
+  catch(_){ if(!cm.loaded) cmMsg('Impossible de charger la Communauté. Vérifie ta connexion Internet.'); else toast('Pas de connexion à la Communauté.'); } }
+function cmLick(c){ const L=(c && c.lick && typeof c.lick==='object')? c.lick : {};
+  return {id:'cm:'+c.id, name:String(c.name||'Lick'), tip:String(c.tip||''), notes:Array.isArray(L.notes)? L.notes : [], chords:Array.isArray(L.chords)? L.chords : [], ...(Array.isArray(L.lh)? {lh:L.lh} : {}), key:(L.key && KEYS.some(k=>k.id===L.key))? L.key : null, ...lickMeta(L)}; }
+function cmRender(){ const g=document.getElementById('cm-grid'); if(!g) return; g.innerHTML='';
+  if(!cm.list.length){ cmMsg('Aucun lick partagé pour l\'instant. Sois le premier : touche « Publier un lick » !'); return; }
+  cm.list.forEach(c=>{ const b=document.createElement('button'); b.type='button'; b.className='cm-card'+(c.hidden? ' cm-hid' : '');
+    const art=document.createElement('div'); art.className='cm-art';
+    if(c.image_path){ const im=document.createElement('img'); im.loading='lazy'; im.alt=''; im.src=sbPub(c.image_path); art.appendChild(im); }
+    else { try{ art.innerHTML=lickMini(cmLick(c)); }catch(_){} }
+    if(c.video_path) art.insertAdjacentHTML('beforeend','<span class="cm-vid" title="Avec vidéo"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.2l6 3.8-6 3.8z"/></svg></span>');
+    const tx=document.createElement('div'); tx.className='cm-tx';
+    const n=document.createElement('div'); n.className='cm-nm'; n.textContent=c.name;
+    const by=document.createElement('div'); by.className='cm-by'; by.textContent=c.author||'Anonyme'; if(c.downloads){ by.insertAdjacentHTML('beforeend',' · <svg viewBox="0 0 10 10" aria-label="téléchargements"><path d="M4 0h2v5h2.5L5 9 1.5 5H4z"/></svg>'); by.appendChild(document.createTextNode(String(c.downloads))); }
+    tx.append(n, by); b.append(art, tx); b.onclick=()=>cmOpen(c); g.appendChild(b); }); }
+function cmPop(build){ const pop=document.createElement('div'); pop.className='cm-pop'; const box=document.createElement('div'); box.className='cm-box'; box.setAttribute('role','dialog');
+  pop.appendChild(box); document.body.appendChild(pop);
+  const close=()=>{ pop.querySelectorAll('video').forEach(v=>{ try{ v.pause(); }catch(_){} }); pop.remove(); removeEventListener('keydown', key, true); };
+  const key=e=>{ if(e.key==='Escape' && pop.isConnected && pop===[...document.querySelectorAll('.cm-pop')].pop()){ e.preventDefault(); e.stopPropagation(); close(); } };
+  addEventListener('keydown', key, true); pop.addEventListener('click', e=>{ if(e.target===pop) close(); });
+  build(box, close);
+  const x=document.createElement('button'); x.className='nm-back cm-x'; x.type='button'; x.setAttribute('aria-label','Fermer'); x.title='Fermer'; x.innerHTML=ICO_X; x.onclick=close; box.appendChild(x);
+  return close; }
+function cmScore(box, L){ const pin=document.createElement('div'); pin.className='cm-sc'; const sc=document.createElement('div'); sc.className='score peek-score'; pin.appendChild(sc); box.appendChild(pin);
+  try{ const k=keyObj(L.key||L.wk||'C'), pks=L.key? undefined : (L.wk? (L.mi? L.wk+'m' : L.wk) : undefined);
+    pin.style.width=Math.round(340*lickBars(L))+'px'; drawScore(sc, L, k.id, null, {whole:true, ks:pks}); pin.style.width='';
+    const sv=sc.querySelector('svg'); if(sv){ let w=+sv.getAttribute('width')||680; const h=+sv.getAttribute('height')||180;
+      try{ const bb=sv.getBBox(); if(bb.width) w=Math.max(w, Math.ceil(bb.x+bb.width+4)); }catch(_){}   // tout ce qui est dessiné, même au-delà de la largeur prévue
+      sv.setAttribute('viewBox','0 0 '+w+' '+h); sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; } }
+  catch(_){ pin.remove(); } }
+function cmOpen(c){ const L=cmLick(c), mine=!!(sbSes && c.user_id===sbSes.uid);
+  cmPop((box, close)=>{
+    const h=document.createElement('h3'); h.textContent=c.name;
+    const s=document.createElement('p'); s.className='cm-sub';
+    s.textContent='par '+(c.author||'Anonyme')+' · '+new Date(c.created_at).toLocaleDateString('fr-FR')+(c.downloads? ' · téléchargé '+c.downloads+' fois' : '')+(c.hidden? ' · masqué après signalements' : '');
+    box.append(h, s);
+    if(c.video_path){ const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='metadata'; v.src=sbPub(c.video_path);
+      const A=+(c.lick && c.lick.va)||0; if(A) v.addEventListener('loadedmetadata', ()=>{ try{ v.currentTime=A; }catch(_){} }, {once:true}); box.appendChild(v); }
+    if(c.image_path){ const im=document.createElement('img'); im.className='cm-photo'; im.alt=''; im.src=sbPub(c.image_path); box.appendChild(im); }
+    cmScore(box, L);
+    if(c.tip){ const t=document.createElement('p'); t.className='cm-tip'; t.textContent=c.tip; box.appendChild(t); }
+    const ch=document.createElement('div'); ch.className='chips';
+    const dl=document.createElement('button'); dl.className='btn primary small'; dl.textContent='Télécharger dans mes licks'; dl.onclick=()=>cmDownload(c, dl, close); ch.appendChild(dl);
+    if(mine){ const del=document.createElement('button'); del.className='btn small card-yes'; del.textContent='Retirer de la Communauté'; del.onclick=()=>cmDelete(c, del, close); ch.appendChild(del); }
+    else { const rp=document.createElement('button'); rp.className='btn small'; rp.textContent='Signaler'; rp.onclick=()=>cmReport(c, rp); ch.appendChild(rp); }
+    box.appendChild(ch); }); }
+async function cmDownload(c, btn, close){
+  if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
+  btn.disabled=true; btn.textContent='Téléchargement…';
+  try{ const L=cmLick(c);
+    const f=folderList().find(x=>!x.virtual && !x.cat && !x.builtin && x.name==='Communauté'), fid=f? f.id : await createFolder('Communauté', null);
+    const sig=ns=>JSON.stringify((ns||[]).map(n=>[n.s,n.d]));
+    if(custom.some(x=>x.folder===fid && x.name===L.name && sig(x.notes)===sig(L.notes))){ toast('Ce lick est déjà dans Mes licks › Communauté.'); close(); return; }
+    const clean=cleanImported({...L, folder:fid}); if(!clean) throw new Error('lick');
+    const id=await saveLick(null, {...clean, folder:fid});
+    if(c.video_path){ try{ const bl=await (await fetch(sbPub(c.video_path))).blob(); const m=c.lick||{}; await vidPut(id, {blob:bl, w:+m.vw||0, h:+m.vh||0, a:+m.va||0, b:+m.vb||null}); }
+      catch(_){ toast('Lick ajouté, mais la vidéo n\'a pas pu être téléchargée.', 3500); } }
+    if(config.active){ config.active=[...new Set(config.active.concat([id]))]; saveConfig(); }
+    sbFetch('/rest/v1/rpc/community_download',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({card:c.id})}).catch(()=>{});
+    c.downloads=(c.downloads||0)+1; cmRender(); close();
+    toast('« '+L.name+' » ajouté dans Mes licks › Communauté', 3500);
+  }catch(_){ btn.disabled=false; btn.textContent='Télécharger dans mes licks'; toast("Ce lick n'a pas pu être téléchargé."); } }
+async function cmReport(c, btn){
+  if(!sbSes){ toast('Connecte-toi (en haut de la page Communauté) pour signaler un lick.', 3500); return; }
+  if(!confirm('Signaler ce lick comme inapproprié ? Il est masqué automatiquement après 3 signalements.')) return;
+  btn.disabled=true;
+  try{ await sbFetch('/rest/v1/community_reports',{method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify({card_id:c.id})}, true); toast('Merci, le lick a été signalé.'); }
+  catch(e){ toast(e.status===409? 'Tu as déjà signalé ce lick.' : 'Le signalement n\'a pas pu être envoyé.'); if(e.status!==409) btn.disabled=false; } }
+async function cmDelete(c, btn, close){
+  if(!confirm('Retirer « '+c.name+' » de la Communauté ? Il reste dans tes licks.')) return;
+  btn.disabled=true;
+  try{ await sbFetch('/rest/v1/community_licks?id=eq.'+encodeURIComponent(c.id),{method:'DELETE', headers:{Prefer:'return=minimal'}}, true);
+    const ps=[c.image_path, c.video_path, c.audio_path].filter(Boolean);
+    if(ps.length) sbFetch('/storage/v1/object/community',{method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({prefixes:ps})}, true).catch(()=>{});
+    cm.list=cm.list.filter(x=>x.id!==c.id); cmRender(); close(); toast('Lick retiré de la Communauté'); }
+  catch(_){ btn.disabled=false; toast("Il n'a pas pu être retiré. Reconnecte-toi et réessaie."); } }
+function cmPublish(){
+  if(!sbSes){ toast('Connecte-toi d\'abord : écris ton e-mail en haut de la page.', 3500); const i=document.querySelector('#cm-acct input'); if(i) i.focus(); return; }
+  const mine=custom.filter(l=>Array.isArray(l.notes) && l.notes.length);
+  if(!mine.length){ toast("Tu n'as pas encore de lick à publier."); return; }
+  const fname=id=>{ const f=folderList().find(x=>x.id===id); return f? f.name : ''; };
+  cmPop((box, close)=>{
+    box.innerHTML='<h3>Publier un lick</h3><p class="cm-sub">Choisis le lick à partager.</p><input type="search" placeholder="Chercher un lick ou un dossier…" aria-label="Chercher"><div class="cm-list"></div>';
+    const q=box.querySelector('input'), list=box.querySelector('.cm-list');
+    const draw=()=>{ const s=q.value.trim().toLowerCase(); list.innerHTML='';
+      mine.filter(l=>!s || l.name.toLowerCase().includes(s) || fname(l.folder).toLowerCase().includes(s)).slice(0,300).forEach(l=>{
+        const b=document.createElement('button'); b.type='button'; b.textContent=l.name;
+        const sp=document.createElement('span'); sp.textContent=fname(l.folder)+(vidMeta.has(l.id)? ' · vidéo' : ''); b.appendChild(sp);
+        b.onclick=()=>{ close(); cmPubForm(l); }; list.appendChild(b); }); };
+    q.oninput=draw; draw(); }); }
+function cmPubForm(l){ const hasV=vidMeta.has(l.id); let photo=null;
+  cmPop((box, close)=>{
+    box.innerHTML='<h3>Publier « <span></span> »</h3>'
+      +'<label class="cm-f">Ton nom d\'artiste (visible par tous)</label><input type="text" class="cm-au" maxlength="40">'
+      +'<label class="cm-f">Titre</label><input type="text" class="cm-nmi" maxlength="60">'
+      +'<label class="cm-f">Un conseil pour le jouer (facultatif)</label><textarea class="cm-tipi" maxlength="300"></textarea>'
+      +(hasV? '<label class="cm-chk"><input type="checkbox" class="cm-wv" checked> Joindre la vidéo (avec son son)</label>' : '<p class="cm-sub" style="margin-top:10px">Pas de vidéo pour ce lick : tu peux en filmer une dans l\'éditeur.</p>')
+      +'<div class="chips"><button class="btn small cm-ph" type="button">Ajouter une photo</button></div><img class="cm-photo" alt="" hidden>'
+      +'<p class="cm-sub" style="margin-top:10px">En publiant, tu acceptes que tout le monde puisse voir ce lick et en télécharger une copie modifiable. Publie seulement ce que tu as le droit de partager.</p>'
+      +'<div class="chips"><button class="btn primary cm-go" type="button">Publier</button></div><p class="cm-prog" hidden></p>';
+    box.querySelector('h3 span').textContent=l.name;
+    const au=box.querySelector('.cm-au'), nm=box.querySelector('.cm-nmi'), tp=box.querySelector('.cm-tipi'), im=box.querySelector('.cm-photo'), pr=box.querySelector('.cm-prog'), go=box.querySelector('.cm-go');
+    au.value=LS.get('gl-pseudo')||''; nm.value=l.name; tp.value=l.tip||'';
+    box.querySelector('.cm-ph').onclick=()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+      inp.onchange=async()=>{ const f=inp.files && inp.files[0]; if(!f) return;
+        try{ photo=await fimgShrink(f); im.src=URL.createObjectURL(photo.blob); im.hidden=false; box.querySelector('.cm-ph').textContent='Changer la photo'; }
+        catch(_){ toast("Cette image n'a pas pu être ouverte."); } };
+      inp.click(); };
+    go.onclick=async()=>{ const A=au.value.trim(), N=nm.value.trim();
+      if(!A){ toast('Écris ton nom d\'artiste.'); au.focus(); return; } if(!N){ toast('Donne un titre au lick.'); nm.focus(); return; }
+      LS.set('gl-pseudo', A); go.disabled=true; pr.hidden=false;
+      const uid=sbSes && sbSes.uid, cid=(crypto.randomUUID? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch=>{ const r=Math.random()*16|0; return (ch==='x'? r : (r&3|8)).toString(16); }));
+      const up=async(name, blob, type)=>{ const p=uid+'/'+cid+'-'+name;
+        await sbFetch('/storage/v1/object/community/'+p,{method:'POST', headers:{'Content-Type':type||blob.type||'application/octet-stream', 'x-upsert':'false', 'cache-control':'31536000'}, body:blob}, true); return p; };
+      try{ if(!uid){ const e=new Error('auth'); e.status=401; throw e; }
+        const L={notes:l.notes, chords:l.chords||[], ...(Array.isArray(l.lh)? {lh:l.lh} : {}), key:l.key||null, ...lickMeta(l)};
+        let image_path=null, video_path=null;
+        if(photo){ pr.textContent='Envoi de la photo…'; image_path=await up('photo.jpg', photo.blob, 'image/jpeg'); }
+        const wv=box.querySelector('.cm-wv');
+        if(hasV && wv && wv.checked){ const rec=await vdbDo('readonly', s=>s.get(l.id));
+          if(rec && rec.blob){
+            if(rec.blob.size>25*1024*1024) toast('La vidéo est trop lourde (plus de 25 Mo) : le lick est publié sans elle.', 4500);
+            else { pr.textContent='Envoi de la vidéo… ('+(Math.round(rec.blob.size/104857.6)/10)+' Mo)'; const ext=/mp4/.test(rec.blob.type)? 'mp4' : 'webm';
+              video_path=await up('video.'+ext, rec.blob, rec.blob.type||('video/'+ext)); L.vw=rec.w||0; L.vh=rec.h||0; if(rec.a) L.va=rec.a; if(rec.b) L.vb=rec.b; } } }
+        pr.textContent='Publication…';
+        const row=await sbFetch('/rest/v1/community_licks',{method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=representation'}, body:JSON.stringify({id:cid, author:A, name:N, tip:tp.value.trim(), lick:L, image_path, video_path})}, true);
+        if(Array.isArray(row) && row[0]) cm.list.unshift(row[0]); cm.loaded=true; cmRender(); close();
+        toast('« '+N+' » est publié dans la Communauté !', 3500);
+      }catch(e){ go.disabled=false; pr.hidden=true;
+        toast(e.status===401 || e.status===403 || /jwt/i.test(e.message)? 'Ta connexion a expiré : reconnecte-toi en haut de la page.' : 'La publication a échoué. Réessaie.', 4000); } };
+  }); }
+$('cm-pub').onclick=cmPublish; $('cm-reload').onclick=()=>{ cmLoad(); };
+
 /* ---------- exporter / importer ---------- */
 $('export-btn').onclick=async()=>{
   const data={app:'Randomuse', format:1, exportedAt:new Date().toISOString(),
@@ -9640,7 +9862,8 @@ function boot(data){
   ed_.notes=[{s:7,d:1,g:null},{s:9,d:1,g:null},{s:11,d:1,g:null},{s:12,d:1,g:null}];
   ed_.chords=[{p:0,r:0,q:'maj7'}];
   state.folder=null;
-  go(location.hash==='#licks'?'licks':location.hash==='#reglages'?'settings':location.hash==='#communaute'?'community':'play');
+  try{ cmBoot(); }catch(_){}
+  go(SB_HASH?'community':location.hash==='#licks'?'licks':location.hash==='#reglages'?'settings':location.hash==='#communaute'?'community':'play');
   initStore();
 }
 window.claude?.hot?.snapshot?.(()=>({state:{...state}}));
