@@ -2319,7 +2319,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 542</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 543</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6595,12 +6595,12 @@ function lickMini(l){
   return '<svg class="lc-curve" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><path d="'+d+'" fill="none" stroke="url(#lcgv)" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }function lickBadges(l){
   const b=[];
-  if(l.ts!=='none') b.push(lickBars(l)+' mes.');
+  // v543 (demande) : plus le nombre de mesures ni le repère vidéo
   const key=l.key? keyObj(l.key).label : (l.wk? wzLab(l.wk)+(l.mi? 'm' : '') : (l.mi? 'Cm' : ''));
   if(key) b.push(key);
   if(Array.isArray(l.lh)) b.push('2 mains');
   let h=b.map(t=>'<span>'+t+'</span>').join('');
-  if(typeof vidMeta!=='undefined' && vidMeta.has(l.id)) h+='<span class="lc-vid">● vidéo</span>';
+
   return h? '<span class="lc-meta">'+h+'</span>' : '';
 }
 function renderFolderLicks(box, hasSubs, noLabel){
