@@ -1072,6 +1072,15 @@ html.touch .fcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 #sel-toggle[aria-pressed="true"]::before{transform:scale(1)}
 #sel-toggle:disabled{opacity:.5; cursor:default}
 /* aperçu de la partition au survol d'un lick */
+/* v540 : cartes de licks = mini-courbe néon + nom + repères */
+#list .lcard .card-open{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px}
+#list .lcard .lc-curve{width:82%; max-width:230px; height:auto; aspect-ratio:100/36; overflow:visible; filter:drop-shadow(0 0 3px rgba(183,123,255,.55)); pointer-events:none}
+#list .lcard .lc-curve path{stroke-width:var(--lcw,2.2)}
+html.touch #list .lcard .lc-curve{width:94%; --lcw:3.6}
+html.touch #list .lcard .lc-curve circle{r:2.3px}
+#list .lcard .lc-meta{display:flex; gap:4px; flex-wrap:wrap; justify-content:center; pointer-events:none}
+#list .lcard .lc-meta span{font:600 10px/1 var(--font-body); padding:3px 7px; border-radius:99px; background:rgba(255,255,255,.07); color:rgba(220,218,245,.85); border:1px solid rgba(255,255,255,.1); white-space:nowrap}
+#list .lcard .lc-meta .lc-vid{color:#FF8A8E; border-color:rgba(255,122,126,.35)}
 .lick-peek{position:fixed; z-index:40; display:none; width:min(360px, calc(100vw - 20px)); padding:8px 10px 4px; border-radius:14px;
   background:var(--paper); color:var(--paper-ink); box-shadow:var(--shadow-2); border:1px solid var(--line); pointer-events:none;
   opacity:0; transform:scale(.2); transition:opacity .12s ease, transform .14s cubic-bezier(.2,.8,.3,1)}
@@ -2306,7 +2315,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 539</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 540</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6561,6 +6570,30 @@ document.addEventListener('touchstart',e=>{
   const c=e.target.closest && e.target.closest('.card.acts-on');
   document.querySelectorAll('.card.acts-on').forEach(x=>{ if(x!==c) x.classList.remove('acts-on'); });
 },{passive:true, capture:true});
+/* v540 (demande de l'utilisateur : « quelque chose de plus visuel pour les licks ») : sur chaque carte, la COURBE du lick en petit
+   (comme la page Training : un trait par note, à sa hauteur, en dégradé néon, un point sur chaque attaque) + des repères discrets */
+function lickMini(l){
+  if(!document.getElementById('lc-defs')) document.body.insertAdjacentHTML('beforeend','<svg id="lc-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lcg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".5" stop-color="#B77BFF"/><stop offset="1" stop-color="#FF5FC8"/></linearGradient></defs></svg>');
+  const pts=[]; let pos=0;
+  (l.notes||[]).forEach(x=>{ if(x.s!==null && x.s!==undefined){ const top=Math.max(x.s, ...xOf(x).map(y=>y.s)); pts.push({a:pos, b:pos+x.d, m:top}); } pos=snap(pos+x.d); });
+  if(!pts.length) return '';
+  const T=Math.max(pts[pts.length-1].b, 1), lo=Math.min(...pts.map(p=>p.m)), hi=Math.max(...pts.map(p=>p.m)), span=Math.max(6, hi-lo);
+  const W=100, H=36, X=t=>5+t/T*(W-10), Y=m=>H-6-((m-lo)+(span-(hi-lo))/2)/span*(H-12), f=v=>v.toFixed(1);
+  let d='', dots='';
+  pts.forEach((p,i)=>{ const y=Y(p.m), x0=X(p.a), x1=Math.max(X(p.b)-1.4, x0+1.2);
+    d+=(i? ' L' : 'M')+f(x0)+' '+f(y)+' L'+f(x1)+' '+f(y); dots+='<circle cx="'+f(x0)+'" cy="'+f(y)+'" r="1.6"/>'; });
+  return '<svg class="lc-curve" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><path d="'+d+'" fill="none" stroke="url(#lcg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fff">'+dots+'</g></svg>';
+}
+function lickBadges(l){
+  const b=[];
+  if(l.ts!=='none') b.push(lickBars(l)+' mes.');
+  const key=l.key? keyObj(l.key).label : (l.wk? wzLab(l.wk)+(l.mi? 'm' : '') : (l.mi? 'Cm' : ''));
+  if(key) b.push(key);
+  if(Array.isArray(l.lh)) b.push('2 mains');
+  let h=b.map(t=>'<span>'+t+'</span>').join('');
+  if(typeof vidMeta!=='undefined' && vidMeta.has(l.id)) h+='<span class="lc-vid">● vidéo</span>';
+  return h? '<span class="lc-meta">'+h+'</span>' : '';
+}
 function renderFolderLicks(box, hasSubs, noLabel){
   const act=activeIds();
   const ls=orderBy(folderLicks(state.folder), 'l:'+state.folder);
@@ -6575,7 +6608,7 @@ function renderFolderLicks(box, hasSubs, noLabel){
     cb.onchange=()=>{ const cur=activeIds(); config.active=cb.checked? [...new Set(cur.concat(l.id))] : cur.filter(i=>i!==l.id); saveConfig(); card.classList.toggle('on',cb.checked); pendingSelDel=false; updSel(); foldTools(); };
     // v265 (demande de l'utilisateur) : la carte n'affiche que le nom du lick, centré (plus d'icône, de nombre de notes ni de « En rotation »)
     const body=document.createElement('label'); body.className='card-open'; body.htmlFor=cb.id;
-    body.innerHTML='<span class="card-name"></span>';
+    body.innerHTML=lickMini(l)+'<span class="card-name"></span>'+lickBadges(l);   // v540 (demande) : mini-courbe néon + petits repères
     body.querySelector('.card-name').textContent=l.name; if(l.builtin) body.querySelector('.card-name').insertAdjacentHTML('beforeend','<span class="tag">fourni</span>');
     // boutons Voir / Modifier / Supprimer : en haut à gauche, au survol (souris) ou après un appui long (tactile), comme les dossiers
     const acts=document.createElement('div'); acts.className='card-acts';
