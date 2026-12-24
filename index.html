@@ -2392,7 +2392,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 550</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 551</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9399,7 +9399,26 @@ function cmAcct(){ const el=document.getElementById('cm-acct'); if(!el) return; 
     catch(_){ toast('Pas de connexion Internet.'); }
     b.disabled=false; };
   b.onclick=send; i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); send(); } };
-  el.append(i, b, h); }
+  // v551 : sur téléphone, le lien s'ouvre souvent dans un AUTRE navigateur que l'appli installée → on peut le coller ici
+  const pi=document.createElement('input'); pi.type='url'; pi.placeholder='…ou colle ici le lien « Log In » reçu'; pi.autocomplete='off';
+  const pb=document.createElement('button'); pb.className='btn small'; pb.textContent='Valider';
+  const ph=document.createElement('p'); ph.className='cm-help'; ph.textContent='Sur téléphone : dans l\'e-mail, appuie longtemps sur « Log In » (sans l\'ouvrir), choisis « Copier l\'adresse du lien », puis colle-la ici.';
+  const go=()=>{ if(pi.value.trim()) sbLinkLogin(pi.value, pb); };
+  pb.onclick=go; pi.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } };
+  el.append(i, b, h, pi, pb, ph); }
+async function sbLinkLogin(txt, btn){ let u; try{ u=new URL(String(txt).trim()); }catch(_){ toast('Ce n\'est pas un lien valide : copie bien l\'adresse du bouton « Log In ».', 4000); return; }
+  const hp=new URLSearchParams((u.hash||'').slice(1));
+  if(hp.get('access_token')){ sbSave(sbFromTok({access_token:hp.get('access_token'), refresh_token:hp.get('refresh_token'), expires_in:hp.get('expires_in')})); toast('Tu es connecté à la Communauté', 3000); cmLoad(); return; }
+  const tok=u.searchParams.get('token'); if(!tok || !/supabase\.co$/.test(u.hostname)){ toast('Ce n\'est pas le lien de l\'e-mail Randomuse / Supabase.', 4000); return; }
+  if(btn) btn.disabled=true;
+  try{ let ok=null; const t0=u.searchParams.get('type')||'magiclink';
+    for(const type of [...new Set([t0, 'magiclink', 'signup', 'email'])]){
+      const r=await fetch(SB_URL+'/auth/v1/verify',{method:'POST', headers:{apikey:SB_KEY, 'Content-Type':'application/json'}, body:JSON.stringify({type, token_hash:tok})});
+      if(r.ok){ ok=await r.json(); break; } }
+    if(ok && ok.access_token){ sbSave(sbFromTok(ok)); toast('Tu es connecté à la Communauté', 3000); cmLoad(); }
+    else toast('Ce lien a expiré ou a déjà servi. Redemande un lien, puis colle-le sans l\'ouvrir.', 5000); }
+  catch(_){ toast('Pas de connexion Internet.'); }
+  if(btn) btn.disabled=false; }
 function sbLogout(){ const t=sbSes && sbSes.at; if(t) fetch(SB_URL+'/auth/v1/logout',{method:'POST', headers:{apikey:SB_KEY, Authorization:'Bearer '+t}}).catch(()=>{});
   sbSave(null); toast('Déconnecté'); cmLoad(); }
 function cmMsg(t){ const g=document.getElementById('cm-grid'); if(!g) return; g.innerHTML=''; const p=document.createElement('p'); p.className='cm-msg'; p.textContent=t; g.appendChild(p); }
