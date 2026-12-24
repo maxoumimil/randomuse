@@ -1285,6 +1285,13 @@ html.choose-open, html.choose-open body{overflow:hidden}
 .cm-acct input{flex:1 1 180px; min-width:0; height:40px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:16px}
 .cm-acct b{color:#fff}
 .cm-acct .cm-help{flex-basis:100%; margin:0; font-size:12px; opacity:.7; line-height:1.4}
+.cm-google{display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:46px; padding:0 18px; border-radius:999px; background:#fff; color:#1f1f1f; font-weight:600; font-size:15px; border:0}
+.cm-google svg{width:20px; height:20px; flex:none}
+.cm-mail{flex-basis:100%; margin-top:2px}
+.cm-mail summary{cursor:pointer; font-size:12.5px; color:rgba(255,255,255,.75); padding:4px 0; list-style-position:inside}
+.cm-mail[open]{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.cm-mail[open] summary{flex-basis:100%}
+.cm-mail input{flex:1 1 180px; min-width:0; height:40px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:16px}
 .cm-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:14px; margin-top:14px}
 .cm-card{position:relative; display:flex; flex-direction:column; padding:0; border:1px solid rgba(255,255,255,.12); border-radius:16px; overflow:hidden; background:linear-gradient(160deg, rgba(92,242,255,.08), rgba(255,95,200,.06)); color:#fff; cursor:pointer; text-align:left; font:inherit}
 .cm-card .cm-art{position:relative; aspect-ratio:4/3; display:grid; place-items:center; background:rgba(0,0,0,.25)}
@@ -2392,7 +2399,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 551</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 552</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9405,7 +9412,14 @@ function cmAcct(){ const el=document.getElementById('cm-acct'); if(!el) return; 
   const ph=document.createElement('p'); ph.className='cm-help'; ph.textContent='Sur téléphone : dans l\'e-mail, appuie longtemps sur « Log In » (sans l\'ouvrir), choisis « Copier l\'adresse du lien », puis colle-la ici.';
   const go=()=>{ if(pi.value.trim()) sbLinkLogin(pi.value, pb); };
   pb.onclick=go; pi.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } };
-  el.append(i, b, h, pi, pb, ph); }
+  // v552 (demande de l'utilisateur : « simple d'accès ») : connexion Google en un geste ; l'e-mail reste en secours, replié
+  const gb=document.createElement('button'); gb.type='button'; gb.className='btn cm-google';
+  gb.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continuer avec Google</span>';
+  gb.onclick=()=>{ gb.disabled=true; location.href=SB_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(SB_SITE); setTimeout(()=>{ gb.disabled=false; }, 8000); };
+  const gh=document.createElement('p'); gh.className='cm-help'; gh.textContent='Tout le monde peut voir et télécharger les licks. Pour publier, connecte-toi en un geste avec ton compte Google.';
+  const det=document.createElement('details'); det.className='cm-mail'; const sm=document.createElement('summary'); sm.textContent='Pas de compte Google ? Se connecter par e-mail';
+  det.append(sm, i, b, h, pi, pb, ph);
+  el.append(gb, gh, det); }
 async function sbLinkLogin(txt, btn){ let u; try{ u=new URL(String(txt).trim()); }catch(_){ toast('Ce n\'est pas un lien valide : copie bien l\'adresse du bouton « Log In ».', 4000); return; }
   const hp=new URLSearchParams((u.hash||'').slice(1));
   if(hp.get('access_token')){ sbSave(sbFromTok({access_token:hp.get('access_token'), refresh_token:hp.get('refresh_token'), expires_in:hp.get('expires_in')})); toast('Tu es connecté à la Communauté', 3000); cmLoad(); return; }
