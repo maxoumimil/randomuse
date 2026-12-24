@@ -2399,7 +2399,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 552</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 553</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9390,7 +9390,9 @@ async function sbFetch(path, opt, auth){ opt=opt||{}; const h=Object.assign({api
 const sbPub=p=>p? SB_URL+'/storage/v1/object/public/community/'+String(p).split('/').map(encodeURIComponent).join('/') : '';
 function cmBoot(){ if(!SB_HASH) return; const p=new URLSearchParams(SB_HASH);
   if(p.get('access_token')){ sbSave(sbFromTok({access_token:p.get('access_token'), refresh_token:p.get('refresh_token'), expires_in:p.get('expires_in')})); setTimeout(()=>toast('Tu es connecté à la Communauté', 3000), 600); }
-  else if(p.get('error_description')) setTimeout(()=>toast('Connexion impossible : le lien a expiré ou a déjà servi. Redemande un lien.', 5000), 600); }
+  else if(p.get('error_description')){ const d=String(p.get('error_description')).replace(/\+/g,' ').slice(0,160), c=p.get('error_code')||p.get('error')||'';   // v553 : le vrai message (avant : toujours « lien expiré »)
+    LS.set('gl-sb-err', {d, c, at:Date.now()});
+    setTimeout(()=>toast(/expired|otp/i.test(c+d)? 'Connexion impossible : le lien a expiré ou a déjà servi. Redemande un lien.' : 'Connexion impossible : '+d+(c? ' ('+c+')' : ''), 12000), 600); } }
 function cmAcct(){ const el=document.getElementById('cm-acct'); if(!el) return; el.innerHTML='';
   if(sbSes){ const s=document.createElement('span'); s.innerHTML='Connecté : <b></b>'; s.querySelector('b').textContent=sbSes.email||'ton compte';
     const o=document.createElement('button'); o.className='btn small'; o.textContent='Se déconnecter'; o.onclick=sbLogout; el.append(s, o); return; }
