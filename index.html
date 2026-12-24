@@ -2319,7 +2319,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 546</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 547</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6610,7 +6610,7 @@ function lickMini(l){
   // v543 (demande) : plus le nombre de mesures ni le repère vidéo
   const key=l.key? keyObj(l.key).label : (l.wk? wzLab(l.wk)+(l.mi? 'm' : '') : (l.mi? 'Cm' : ''));
   // v544 (demande) : la tonalité n'est plus affichée sur la carte (elle reste dans l'aperçu au survol)
-  if(Array.isArray(l.lh)) b.push('2 mains');
+  // v547 (demande) : plus de « 2 mains » non plus — les cartes n'ont plus de repères
   let h=b.map(t=>'<span>'+t+'</span>').join('');
 
   return h? '<span class="lc-meta">'+h+'</span>' : '';
