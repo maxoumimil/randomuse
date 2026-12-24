@@ -1283,7 +1283,7 @@ html.choose-open, html.choose-open body{overflow:hidden}
 :root:not(#_):not(#__):not(#___) .lcard{border-radius:5px}
 :root:not(#_):not(#__):not(#___) .lcard::before{border-radius:5px}
 .lcard{min-height:60px}
-#list.cat-grid .lcard{min-height:0; height:var(--cat-rh, 82px); align-self:stretch}   /* v367 (demande de l'utilisateur) : cartes de licks aussi hautes que la rangée */
+#list.cat-grid .lcard{min-height:0; height:calc(var(--cat-rh, 82px) - 22px); align-self:stretch}   /* v546 : la rangée = carte + nom en dessous (22 px) → 3 rangées tiennent avec les numéros de page */   /* v367 (demande de l'utilisateur) : cartes de licks aussi hautes que la rangée */
 #list.cat-grid .lcard .card-name{padding:0 5px; font-size:clamp(13px, 3.7vw, 17px); line-height:1.2; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto}   /* v362 : 4 cartes par rangée */
 :root:not(.th-neon) .lcard{filter:brightness(1.05)}
 .lcard .card-open{padding-top:4px}
@@ -2319,7 +2319,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 545</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 546</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
