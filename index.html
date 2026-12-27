@@ -1255,6 +1255,13 @@ html.choose-open, html.choose-open body{overflow:hidden}
 #sort-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center; flex:none; margin-left:auto}
 #sort-btn svg{width:22px; height:22px}
 #sort-btn[hidden]{display:none}
+/* v560 : poubelle des licks cochés, en bas à droite */
+:root:not(#_):not(#__):not(#___) #sel-del{position:fixed; z-index:45; right:calc(18px + env(safe-area-inset-right, 0px)); bottom:calc(18px + env(safe-area-inset-bottom, 0px)); width:52px; height:52px; padding:0; border-radius:50%; justify-content:center; gap:7px; border-color:var(--danger); font-size:14px; font-weight:700; box-shadow:0 6px 22px rgba(0,0,0,.45)}
+:root:not(#_):not(#__):not(#___) #sel-del svg{width:22px; height:22px; color:var(--danger); flex:none}
+#sel-del b{position:absolute; top:-5px; right:-5px; min-width:20px; height:20px; padding:0 5px; box-sizing:border-box; border-radius:10px; background:var(--danger); color:#fff; font-size:11.5px; line-height:20px; text-align:center}
+/**/:root:not(#_):not(#__):not(#___) #sel-del.confirm{width:auto; padding:0 18px 0 15px; border-radius:999px; background:var(--danger); color:#fff; border-color:var(--danger); box-shadow:0 0 18px rgba(255,80,110,.45)}
+:root:not(#_):not(#__):not(#___) #sel-del.confirm svg{color:#fff}
+#sel-del[hidden]{display:none}
 #add-sub{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center; flex:none}   /* v557 : rond et dessin centré, comme Ranger / Images */
 #add-sub svg{width:22px; height:22px}
 #add-sub[hidden]{display:none}
@@ -2437,7 +2444,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 559</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 560</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4508,6 +4515,7 @@ function go(v){
   peekHide(); try{ edChoose(false); }catch(_){}
   if(v==='settings'){ try{ credRender(); cmSetAcct(); }catch(_){} }
   if(v==='community'){ try{ cmAcct(); cmLoad(); }catch(_){} }
+  setTimeout(()=>{ try{ selDelUI(); }catch(_){} }, 0);   // v560 : la poubelle flottante n'existe que dans Mes licks
   if(v!=='play' && train.on) trainStop(true);   // v454 : quitter Jouer arrête l'entraînement
   if(mic && (mic.owner==='play'? v!=='play' : v!=='licks')) micStop();
   if(v!=='play'){ metroStop(); openMetro(false); }
@@ -4977,20 +4985,30 @@ function selActions(f, acts){
   if(!sel.length){ pendingSelDel=false; return acts; }
   if(sel.length===1){ const l=sel[0];
     const rb=iconBtn(ICO_NAME,'Renommer « '+l.name+' »',()=>{ renamingLick=l.id; pendingSelDel=false; renderList(); }); rb.dataset.sa='ren'; acts.appendChild(rb); }
-  const txt=sel.length===1? 'Supprimer ce lick ?' : 'Supprimer '+sel.length+' licks ?';
-  const del=iconBtn(ICO_TRASH, pendingSelDel? txt : (sel.length===1?'Supprimer le lick coché':'Supprimer les '+sel.length+' licks cochés'), null, 'danger');
-  if(pendingSelDel){ del.classList.add('confirm'); del.insertAdjacentText('beforeend', txt); }
-  del.onclick=async()=>{
-    if(!pendingSelDel){ pendingSelDel=true; renderList(); setTimeout(()=>{ if(pendingSelDel){ pendingSelDel=false; renderList(); } },4000); return; }
-    pendingSelDel=false; const ids=selLicks(f.id).map(l=>l.id);
-    try{ for(const id of ids){ await deleteLick(id); if(ed_.id===id) resetEditor(); }
-      if(config.active){ config.active=config.active.filter(i=>!ids.includes(i)); saveConfig(); }
-      toast(ids.length===1?'Lick supprimé':ids.length+' licks supprimés'); }
-    catch(e){ writeErr(e); }
-    renderList(); };
-  del.dataset.sa='del'; acts.appendChild(del);
+  // v560 (demande de l'utilisateur) : la poubelle des licks cochés est EN BAS À DROITE (#sel-del, visible aussi sur téléphone), plus ici
   return acts;
 }
+/* v560 : poubelle flottante en bas à droite — apparaît dès qu'un lick (ou plusieurs) est coché dans le dossier affiché.
+   1er appui : « Supprimer N licks ? » en rouge ; 2e appui (dans les 4 s) : suppression. */
+let selDelT=0;
+function selDelUI(){ let b=document.getElementById('sel-del');
+  if(!b){ b=document.createElement('button'); b.id='sel-del'; b.type='button'; b.className='disp-btn'; b.hidden=true; document.body.appendChild(b); b.onclick=selDelClick; }
+  const f=state.folder!=null && folderList().find(x=>x.id===state.folder);
+  const ed=document.getElementById('editor-sec');
+  const n=(state.view==='licks' && f && !sortMode && !readOnly && (!ed || ed.hidden))? selLicks(f.id).length : 0;
+  if(!n){ pendingSelDel=false; b.hidden=true; return; }
+  const appear=b.hidden; b.hidden=false; b.classList.toggle('confirm', pendingSelDel);
+  b.innerHTML=ICO_TRASH+(pendingSelDel? '<span>Supprimer '+(n===1? 'ce lick' : n+' licks')+' ?</span>' : (n>1? '<b>'+n+'</b>' : ''));
+  const lbl=n===1? 'Supprimer le lick coché' : 'Supprimer les '+n+' licks cochés'; b.setAttribute('aria-label', pendingSelDel? 'Confirmer : '+lbl : lbl); b.title=lbl;
+  if(appear && b.animate && !zoomRM()) b.animate([{transform:'scale(.3)', opacity:0},{transform:'scale(1.08)', opacity:1, offset:.7},{transform:'scale(1)', opacity:1}],{duration:220, easing:'cubic-bezier(.2,.8,.3,1)'}); }
+async function selDelClick(){ const f=state.folder!=null && folderList().find(x=>x.id===state.folder); if(!f) return;
+  if(!pendingSelDel){ pendingSelDel=true; selDelUI(); clearTimeout(selDelT); selDelT=setTimeout(()=>{ if(pendingSelDel){ pendingSelDel=false; selDelUI(); } }, 4000); return; }
+  pendingSelDel=false; clearTimeout(selDelT); const ids=selLicks(f.id).map(l=>l.id);
+  try{ for(const id of ids){ await deleteLick(id); if(ed_.id===id) resetEditor(); }
+    if(config.active){ config.active=config.active.filter(i=>!ids.includes(i)); saveConfig(); }
+    toast(ids.length===1? 'Lick supprimé' : ids.length+' licks supprimés'); }
+  catch(e){ writeErr(e); }
+  renderList(); }
 /* v371 (demande de l'utilisateur) : les boutons qui apparaissent quand on coche un lick (renommer, poubelle) arrivent
    progressivement et vite (zoom + fondu) au lieu d'apparaître d'un coup. Seuls les NOUVEAUX boutons s'animent. */
 let selShown=new Set();
@@ -6887,7 +6905,8 @@ function allOn(){ const ids=treeLicks(state.folder).map(l=>l.id), act=activeIds(
 function updSel(){ const b=$('sel-toggle'); if(!b) return; const on=allOn(), n=treeLicks(state.folder).length;
   const lbl=on?'Tout décocher':'Tout cocher';
   if(!b.firstChild) b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  b.setAttribute('aria-label',lbl); b.title=lbl; b.setAttribute('aria-pressed',on); b.disabled=!n; }
+  b.setAttribute('aria-label',lbl); b.title=lbl; b.setAttribute('aria-pressed',on); b.disabled=!n;
+  try{ selDelUI(); }catch(_){} }   // v560
 /* ---------- v338 (demande de l'utilisateur) : RANGER — changer l'ordre des cartes en les faisant glisser ----------
    Bouton ⇅ à côté du ✓ : mode rangement (les cartes ne s'ouvrent / ne se cochent plus) ; on fait glisser une carte,
    les autres s'écartent en douceur. Les dossiers se rangent entre eux, les licks entre eux. L'ordre est gardé dans
@@ -9625,6 +9644,8 @@ function cmPubForm(l){ const hasV=vidMeta.has(l.id); let photo=null;
       }catch(e){ go.disabled=false; pr.hidden=true;
         toast(e.status===401 || e.status===403 || /jwt/i.test(e.message)? 'Ta connexion a expiré : reconnecte-toi en haut de la page.' : 'La publication a échoué. Réessaie.', 4000); } };
   }); }
+// v560 : éditeur ouvert / fermé → la poubelle flottante se cache / revient
+try{ const es=document.getElementById('editor-sec'); if(es && window.MutationObserver) new MutationObserver(()=>{ try{ selDelUI(); }catch(_){} }).observe(es,{attributes:true, attributeFilter:['hidden']}); }catch(_){}
 // v559 : titre en haut à gauche de l'éditeur, toujours identique au champ « Nom » (dans les deux sens)
 (()=>{ const nmI=document.getElementById('ed-name'), hd=document.getElementById('ed-head'); if(!nmI || !hd) return;
   const D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
