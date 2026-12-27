@@ -1392,6 +1392,11 @@ html:not(.touch) #editor-sec .panel.editor > .ed-actions{position:absolute; top:
 html.touch #editor-sec:not([hidden]){padding-top:calc(4px + env(safe-area-inset-top, 0px))}
 #editor-sec #ed-close{position:absolute; top:6px; right:6px; z-index:6; width:30px; height:30px; padding:0; border-radius:50%; justify-content:center}
 #editor-sec #ed-close svg{width:14px; height:14px}
+#editor-sec .sheet{position:relative}
+#ed-head{position:absolute; z-index:6; top:10px; left:14px; width:calc(100% - 120px); max-width:520px; margin:0; padding:2px 4px; border:0; border-bottom:1px dashed transparent; border-radius:0; background:transparent; color:var(--ink, #fff); font:inherit; font-size:17px; font-weight:700; line-height:1.25; text-overflow:ellipsis; outline:none}
+#ed-head::placeholder{color:rgba(255,255,255,.4); font-weight:600}
+#ed-head:hover, #ed-head:focus{border-bottom-color:rgba(255,255,255,.35)}
+html.touch #ed-head{top:calc(10px + env(safe-area-inset-top, 0px)); font-size:16px; width:calc(100% - 140px)}
 /* v326 : lick de plus de 2 mesures = longue portée dans un ruban : il glisse sur Jouer (translate3d), défile au doigt / à la barre dans l'éditeur */
 .sc-roll{flex:none; will-change:transform; transform:translate3d(0,0,0)}
 .sc-roll>svg{display:block}
@@ -2432,7 +2437,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 558</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 559</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2467,6 +2472,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         <div class="sheet" style="padding:0;border:0;box-shadow:none">
           <!-- v331 : bandeau du haut retiré (gain de place) ; la croix de fermeture est dans le coin de la portée -->
           <button class="disp-btn" id="ed-close" aria-label="Fermer l'éditeur" title="Fermer l'éditeur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+          <!-- v559 (demande de l'utilisateur) : le titre du lick en haut à gauche, au-dessus de la portée (modifiable, lié au champ Nom) -->
+          <input id="ed-head" type="text" maxlength="60" placeholder="Titre du lick" aria-label="Titre du lick" autocomplete="off" spellcheck="false">
           <div class="score-wrap"><div class="score" id="ed-score" role="img" aria-label="Aperçu du lick en cours"></div></div>
         </div>
         <div class="group">
@@ -9618,6 +9625,15 @@ function cmPubForm(l){ const hasV=vidMeta.has(l.id); let photo=null;
       }catch(e){ go.disabled=false; pr.hidden=true;
         toast(e.status===401 || e.status===403 || /jwt/i.test(e.message)? 'Ta connexion a expiré : reconnecte-toi en haut de la page.' : 'La publication a échoué. Réessaie.', 4000); } };
   }); }
+// v559 : titre en haut à gauche de l'éditeur, toujours identique au champ « Nom » (dans les deux sens)
+(()=>{ const nmI=document.getElementById('ed-name'), hd=document.getElementById('ed-head'); if(!nmI || !hd) return;
+  const D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  Object.defineProperty(nmI,'value',{configurable:true, get(){ return D.get.call(this); }, set(v){ D.set.call(this, v); if(D.get.call(hd)!==String(v)) D.set.call(hd, v); }});
+  hd.value=nmI.value;
+  hd.addEventListener('input',()=>{ D.set.call(nmI, hd.value); nmI.dispatchEvent(new Event('input',{bubbles:true})); });
+  nmI.addEventListener('input',()=>{ if(hd.value!==nmI.value) D.set.call(hd, nmI.value); });
+  hd.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter' || e.key==='Escape'){ e.preventDefault(); hd.blur(); } });   // le clavier de l'ordi ne joue pas de notes pendant la frappe
+})();
 // v558 : Training → éditeur du lick affiché
 $('edit-cur').onclick=()=>{ const l=curLick(); if(!l){ toast('Aucun lick affiché.'); return; }
   if(l.builtin || readOnly){ toast(readOnly? "Tu peux voir ces licks mais pas les modifier." : "Ce lick est fourni avec l'appli : il ne peut pas être modifié."); return; }
