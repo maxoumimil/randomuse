@@ -1281,7 +1281,16 @@ html.choose-open, html.choose-open body{overflow:hidden}
 #cred-list li b{color:#fff}
 #cred-list a{color:#5CF2FF}
 /* v550 : Communauté */
-.cm-acct{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0 10px; font-size:13px; color:rgba(255,255,255,.8)}
+.cm-bar{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px}
+.cm-tools{margin-left:auto; display:flex; align-items:center; gap:10px}
+.cm-ico{width:42px; height:42px; display:grid; place-items:center; padding:0; border-radius:50%; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#fff; cursor:pointer}
+.cm-ico svg, .cm-pubb svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.cm-ico.spin svg{animation:cmSpin .8s linear infinite}
+@keyframes cmSpin{to{transform:rotate(360deg)}}
+.cm-pubb{display:inline-flex; align-items:center; gap:6px; min-height:42px}
+.cm-pubb svg{width:16px; height:16px; stroke-width:2.6}
+.cm-acct:empty{display:none}
+.cm-acct{flex:1 1 220px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:rgba(255,255,255,.8)}
 .cm-acct input{flex:1 1 180px; min-width:0; height:40px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:16px}
 .cm-acct b{color:#fff}
 .cm-acct .cm-help{flex-basis:100%; margin:0; font-size:12px; opacity:.7; line-height:1.4}
@@ -1292,7 +1301,8 @@ html.choose-open, html.choose-open body{overflow:hidden}
 .cm-mail[open]{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
 .cm-mail[open] summary{flex-basis:100%}
 .cm-mail input{flex:1 1 180px; min-width:0; height:40px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:16px}
-.cm-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:14px; margin-top:14px}
+.cm-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:12px; margin-top:14px}
+@media (min-width:700px){ .cm-grid{grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:14px} }
 .cm-card{position:relative; display:flex; flex-direction:column; padding:0; border:1px solid rgba(255,255,255,.12); border-radius:16px; overflow:hidden; background:linear-gradient(160deg, rgba(92,242,255,.08), rgba(255,95,200,.06)); color:#fff; cursor:pointer; text-align:left; font:inherit}
 .cm-card .cm-art{position:relative; aspect-ratio:4/3; display:grid; place-items:center; background:rgba(0,0,0,.25)}
 .cm-card .cm-art img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
@@ -2317,12 +2327,12 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
   <!-- ============ PAGE COMMUNAUTÉ ============ -->
   <div id="view-community" class="wrap" style="max-width:none" hidden>
     <section class="group">
-      <div class="panel">
-        <div class="group">
-          <span class="label" id="cm-title">Communauté</span>
-          <!-- v550 : partage des licks (Supabase) -->
-          <div id="cm-acct" class="cm-acct"></div>
-          <div class="chips cm-tools"><button class="btn primary small" id="cm-pub">Publier un lick</button><button class="btn small" id="cm-reload" aria-label="Actualiser" title="Actualiser">Actualiser</button></div>
+      <!-- v550 : partage des licks (Supabase) ; v555 (demande) : plus de cadre ni de texte, Publier à droite, Actualiser en symbole -->
+      <div class="cm-bar">
+        <div id="cm-acct" class="cm-acct"></div>
+        <div class="cm-tools">
+          <button class="cm-ico" id="cm-reload" type="button" aria-label="Actualiser" title="Actualiser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+          <button class="btn primary small cm-pubb" id="cm-pub" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Publier un lick</button>
         </div>
       </div>
       <div id="cm-grid" class="cm-grid" aria-live="polite"></div>
@@ -2390,6 +2400,13 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           </div>
         </div>
       </div>
+      <!-- v555 : compte de la Communauté (déplacé ici depuis la page Communauté) -->
+      <div class="panel">
+        <div class="group">
+          <span class="label">Compte Communauté</span>
+          <div id="set-cm"></div>
+        </div>
+      </div>
       <!-- v549 : crédits des photos libres (Wikimedia Commons) -->
       <div class="panel">
         <div class="group">
@@ -2399,7 +2416,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 554</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 556</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2738,7 +2755,7 @@ const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
    Rien n'est changé dans les données : à l'affichage, le dossier « Gammes » de Mélodies est remplacé par la part Gammes
    (ses sous-dossiers y vont directement), « Intervalles » de Mélodies devient « Mélodiques » et « Intervalles » de
    l'ancien « Accords et intervalles » devient « Harmoniques », tous deux dans la part Intervalles. */
-const CATS=[{id:'cat-mel', name:'Mélodies', cat:true}, {id:'cat-acc', name:'Accords et cadences', cat:true}, {id:'cat-int', name:'Fondamentaux', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}];   // v525 (demande de l'utilisateur) : la carte Cadences est retirée (en double avec Accords et cadences › Cadences)   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences ; v481 (demande) : Intervalles → Fondamentaux ; v486 (demande) : Gammes retirée (son contenu est dans Mélodies)
+const CATS=[{id:'cat-mel', name:'Licks', cat:true}, {id:'cat-acc', name:'Accords et cadences', cat:true}, {id:'cat-int', name:'Fondamentaux', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}];   // v525 (demande de l'utilisateur) : la carte Cadences est retirée (en double avec Accords et cadences › Cadences)   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences ; v481 (demande) : Intervalles → Fondamentaux ; v486 (demande) : Gammes retirée (son contenu est dans Mélodies)
 const normN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function catView(fs){
   const ids=new Set(fs.map(f=>f.id)), top=f=>!f.parent || !ids.has(f.parent) && !CATS.some(c=>c.id===f.parent);
@@ -4466,7 +4483,7 @@ document.addEventListener('keydown',e=>{
 function go(v){
   if(v==='licks' && state.view!=='licks') pieFly=true;   // v364 : le camembert arrive en volant
   peekHide(); try{ edChoose(false); }catch(_){}
-  if(v==='settings'){ try{ credRender(); }catch(_){} }
+  if(v==='settings'){ try{ credRender(); cmSetAcct(); }catch(_){} }
   if(v==='community'){ try{ cmAcct(); cmLoad(); }catch(_){} }
   if(v!=='play' && train.on) trainStop(true);   // v454 : quitter Jouer arrête l'entraînement
   if(mic && (mic.owner==='play'? v!=='play' : v!=='licks')) micStop();
@@ -9384,7 +9401,8 @@ async function sbToken(){ if(!sbSes) return null;
     sbSave(sbFromTok(await r.json())); return sbSes.at; }catch(_){ return null; } }
 async function sbFetch(path, opt, auth){ opt=opt||{}; const h=Object.assign({apikey:SB_KEY}, opt.headers||{}), t=await sbToken();
   if(t) h.Authorization='Bearer '+t; else if(auth){ const e=new Error('auth'); e.status=401; throw e; }
-  const r=await fetch(SB_URL+path, Object.assign({}, opt, {headers:h}));
+  let r=await fetch(SB_URL+path, Object.assign({}, opt, {headers:h}));
+  if(r.status===401 && t && !auth){ delete h.Authorization; r=await fetch(SB_URL+path, Object.assign({}, opt, {headers:h})); }   // connexion périmée : la lecture marche quand même sans compte
   if(!r.ok){ let m=''; try{ const j=await r.json(); m=j.message||j.error||''; }catch(_){} const e=new Error(m||('HTTP '+r.status)); e.status=r.status; throw e; }
   const ct=r.headers.get('content-type')||''; return ct.includes('json')? r.json() : null; }
 const sbPub=p=>p? SB_URL+'/storage/v1/object/public/community/'+String(p).split('/').map(encodeURIComponent).join('/') : '';
@@ -9394,9 +9412,8 @@ function cmBoot(){ if(!SB_HASH) return; const p=new URLSearchParams(SB_HASH);
     LS.set('gl-sb-err', {d, c, at:Date.now()});
     setTimeout(()=>toast(/expired|otp/i.test(c+d)? 'Connexion impossible : le lien a expiré ou a déjà servi. Redemande un lien.' : 'Connexion impossible : '+d+(c? ' ('+c+')' : ''), 12000), 600); } }
 function cmAcct(){ const el=document.getElementById('cm-acct'); if(!el) return; el.innerHTML='';
-  { const ti=document.getElementById('cm-title'); if(ti) ti.textContent=sbSes? 'Connecté' : 'Communauté'; }   // v554 (demande de l'utilisateur)
-  if(sbSes){ const s=document.createElement('span'); s.innerHTML='Connecté : <b></b>'; s.querySelector('b').textContent=sbSes.email||'ton compte';
-    const o=document.createElement('button'); o.className='btn small'; o.textContent='Se déconnecter'; o.onclick=sbLogout; el.append(s, o); return; }
+  cmSetAcct();   // v555 : le compte (adresse + Se déconnecter) est dans Réglages
+  if(sbSes) return;   // v555 (demande) : connecté = plus aucun texte au-dessus des cartes
   const i=document.createElement('input'); i.type='email'; i.placeholder='Ton e-mail pour publier'; i.autocomplete='email'; i.value=LS.get('gl-sb-mail')||'';
   const b=document.createElement('button'); b.className='btn small'; b.textContent='Recevoir le lien';
   const h=document.createElement('p'); h.className='cm-help'; h.textContent='Tout le monde peut voir et télécharger les licks. Pour publier, connecte-toi : tu reçois un e-mail (en anglais) avec un lien « Log In ». Touche-le, et tu reviens ici connecté.';
@@ -9419,10 +9436,14 @@ function cmAcct(){ const el=document.getElementById('cm-acct'); if(!el) return; 
   const gb=document.createElement('button'); gb.type='button'; gb.className='btn cm-google';
   gb.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continuer avec Google</span>';
   gb.onclick=()=>{ gb.disabled=true; location.href=SB_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(SB_SITE); setTimeout(()=>{ gb.disabled=false; }, 8000); };
-  const gh=document.createElement('p'); gh.className='cm-help'; gh.textContent='Tout le monde peut voir et télécharger les licks. Pour publier, connecte-toi en un geste avec ton compte Google.';
-  const det=document.createElement('details'); det.className='cm-mail'; const sm=document.createElement('summary'); sm.textContent='Pas de compte Google ? Se connecter par e-mail';
+  const det=document.createElement('details'); det.className='cm-mail'; const sm=document.createElement('summary'); sm.textContent='Pas de compte Google ? Par e-mail';
   det.append(sm, i, b, h, pi, pb, ph);
-  el.append(gb, gh, det); }
+  el.append(gb, det); }
+function cmSetAcct(){ const el=document.getElementById('set-cm'); if(!el) return; el.innerHTML='';
+  if(!sbSes){ const p=document.createElement('p'); p.className='io-help'; p.style.margin='0'; p.textContent='Tu n\'es pas connecté. Connecte-toi depuis la page Communauté pour publier tes licks.'; el.appendChild(p); return; }
+  const p=document.createElement('p'); p.className='io-help'; p.style.margin='0 0 8px'; p.innerHTML='Connecté : <b></b>'; p.querySelector('b').textContent=sbSes.email||'ton compte';
+  const o=document.createElement('button'); o.className='btn small'; o.textContent='Se déconnecter'; o.onclick=sbLogout;
+  const ch=document.createElement('div'); ch.className='chips'; ch.appendChild(o); el.append(p, ch); }
 async function sbLinkLogin(txt, btn){ let u; try{ u=new URL(String(txt).trim()); }catch(_){ toast('Ce n\'est pas un lien valide : copie bien l\'adresse du bouton « Log In ».', 4000); return; }
   const hp=new URLSearchParams((u.hash||'').slice(1));
   if(hp.get('access_token')){ sbSave(sbFromTok({access_token:hp.get('access_token'), refresh_token:hp.get('refresh_token'), expires_in:hp.get('expires_in')})); toast('Tu es connecté à la Communauté', 3000); cmLoad(); return; }
@@ -9571,7 +9592,9 @@ function cmPubForm(l){ const hasV=vidMeta.has(l.id); let photo=null;
       }catch(e){ go.disabled=false; pr.hidden=true;
         toast(e.status===401 || e.status===403 || /jwt/i.test(e.message)? 'Ta connexion a expiré : reconnecte-toi en haut de la page.' : 'La publication a échoué. Réessaie.', 4000); } };
   }); }
-$('cm-pub').onclick=cmPublish; $('cm-reload').onclick=()=>{ cmLoad(); };
+$('cm-pub').onclick=cmPublish;
+$('cm-reload').onclick=async()=>{ const b=$('cm-reload'); if(b.classList.contains('spin')) return; b.classList.add('spin'); const t0=Date.now();
+  try{ await cmLoad(); }finally{ setTimeout(()=>b.classList.remove('spin'), Math.max(0, 600-(Date.now()-t0))); } };
 
 /* ---------- exporter / importer ---------- */
 $('export-btn').onclick=async()=>{
