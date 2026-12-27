@@ -388,6 +388,8 @@ h1 span{color:var(--green)}
 .sheet{position:relative}
 #listen-btn{position:absolute; top:12px; right:12px; z-index:2; width:24px; height:24px; padding:0; border-radius:50%; justify-content:center}
 #listen-btn svg{width:12px; height:12px}
+#edit-cur{position:absolute; top:12px; right:42px; z-index:2; width:24px; height:24px; padding:0; border-radius:50%; justify-content:center}   /* v558 : à gauche de Écouter */
+#edit-cur svg{width:12px; height:12px}
 #listen-btn:hover{transform:scale(1.1)}
 /* déchiffrage (vérification au micro) : bouton rond à gauche du camembert, bulle de suivi en haut à gauche de la portée */
 #read-btn,#train-btn{width:48px; height:48px; padding:0; border-radius:50%; justify-content:center}
@@ -1157,6 +1159,8 @@ html.touch .lcard{-webkit-user-select:none; user-select:none; -webkit-touch-call
 :root.th-arcade:not(#_):not(#__):not(#___) .score-wrap{position:relative; z-index:0}
 :root.th-arcade:not(#_):not(#__):not(#___) #listen-btn{z-index:2; width:36px; height:36px; border-radius:0; border:0; background:#35D4F2; color:#0B0614; box-shadow:inset -3px -3px 0 rgba(0,0,0,.28), inset 3px 3px 0 rgba(255,255,255,.35)}
 :root.th-arcade:not(#_):not(#__):not(#___) #listen-btn svg{width:18px; height:18px; color:#0B0614}
+:root.th-arcade:not(#_):not(#__):not(#___) #edit-cur{width:36px; height:36px; right:54px; border-radius:0; border:0; background:#35D4F2; color:#0B0614; box-shadow:inset -3px -3px 0 rgba(0,0,0,.28), inset 3px 3px 0 rgba(255,255,255,.35)}
+:root.th-arcade:not(#_):not(#__):not(#___) #edit-cur svg{width:18px; height:18px; color:#0B0614}
 :root.th-arcade:not(#_):not(#__):not(#___) .arc-hud{display:flex; flex-direction:column; gap:3px; position:absolute; top:12px; left:18px; z-index:2; pointer-events:none}
 :root.th-arcade:not(#_):not(#__):not(#___) #arc-hi{font-family:"Silkscreen",monospace; font-weight:700; font-size:20px; line-height:1; color:#FFC531; text-shadow:2px 2px 0 #7A3E00}
 :root.th-arcade:not(#_):not(#__):not(#___) #arc-lives{display:flex; gap:6px}
@@ -1526,6 +1530,9 @@ body[data-view="play"] .bg-fx{opacity:1}
 .lick-meta:empty{display:none}
 /* v514 (demande de l'utilisateur) : Jouer, quand le logo RandoMuse est fixé en haut (écran tactile) : le titre du lick commence JUSTE
    après « RandoMuse », toujours au même endroit, aligné à gauche ; nom en haut, tonalité en petit dessous (--tb-pad mesuré en JS) */
+/* v558 (demande de l'utilisateur) : sur l'ordi, le titre du lick commence TOUJOURS au même endroit, vers le centre (avant : centré, il bougeait selon sa longueur) */
+:root:not(.tbb):not(#_):not(#__) #lick-title{justify-content:flex-start; text-align:left; padding-left:30%; box-sizing:border-box}
+:root:not(.tbb):not(#_):not(#__) #lick-name{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 :root.tbb:not(#_):not(#__):not(#___) #lick-title{flex-direction:column; align-items:flex-start; justify-content:center; text-align:left; gap:2px; padding-right:8px; min-height:40px}
 :root.tbb:not(#_):not(#__):not(#___) #lick-name{font-size:19px; line-height:1.12; max-width:100%; flex:none}
 :root.tbb:not(#_):not(#__):not(#___) #lick-meta{font-size:10px; padding:1px 8px; max-width:100%}
@@ -1687,6 +1694,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
   .sheet{padding:18px 10px 10px; border-radius:18px}
   .score{min-height:0}
   #listen-btn{top:8px; right:8px}
+  #edit-cur{top:8px; right:38px}
   .check-msg{top:8px; left:10px}
   #read-btn,#train-btn{width:38px; height:38px}
   #restart-btn{--rs-from:38px; width:28px; height:28px}
@@ -2273,6 +2281,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
     <section class="sheet" aria-labelledby="lick-name">
       <div class="score-wrap"><div class="score" id="score" role="img" aria-label="Partition du lick"></div></div>
       <button class="disp-btn" id="listen-btn" aria-label="Écouter le lick" title="Écouter le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <!-- v558 (demande de l'utilisateur) : ouvrir le lick affiché dans l'éditeur, à côté du bouton Écouter -->
+      <button class="disp-btn" id="edit-cur" aria-label="Modifier ce lick" title="Modifier ce lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 8l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <div class="check-msg" id="check-msg" role="status" aria-live="polite" hidden></div>
       <!-- v454 : entraînement sur un lick (tonalité demandée + progression) et écran de fin -->
       <div class="train-hud" id="train-hud" hidden></div>
@@ -2422,7 +2432,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 557</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 558</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9608,6 +9618,11 @@ function cmPubForm(l){ const hasV=vidMeta.has(l.id); let photo=null;
       }catch(e){ go.disabled=false; pr.hidden=true;
         toast(e.status===401 || e.status===403 || /jwt/i.test(e.message)? 'Ta connexion a expiré : reconnecte-toi en haut de la page.' : 'La publication a échoué. Réessaie.', 4000); } };
   }); }
+// v558 : Training → éditeur du lick affiché
+$('edit-cur').onclick=()=>{ const l=curLick(); if(!l){ toast('Aucun lick affiché.'); return; }
+  if(l.builtin || readOnly){ toast(readOnly? "Tu peux voir ces licks mais pas les modifier." : "Ce lick est fourni avec l'appli : il ne peut pas être modifié."); return; }
+  try{ if(train.on) trainStop(true); }catch(_){}
+  stop(); state.folder=l.folder||null; go('licks'); renderList(); loadEditor(l); };
 $('cm-pub').onclick=cmPublish;
 $('cm-reload').onclick=async()=>{ const b=$('cm-reload'); if(b.classList.contains('spin')) return; b.classList.add('spin'); const t0=Date.now();
   try{ await cmLoad(); }finally{ setTimeout(()=>b.classList.remove('spin'), Math.max(0, 600-(Date.now()-t0))); } };
