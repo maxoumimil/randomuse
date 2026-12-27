@@ -2319,7 +2319,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
     <section class="group">
       <div class="panel">
         <div class="group">
-          <span class="label">Communauté</span>
+          <span class="label" id="cm-title">Communauté</span>
           <!-- v550 : partage des licks (Supabase) -->
           <div id="cm-acct" class="cm-acct"></div>
           <div class="chips cm-tools"><button class="btn primary small" id="cm-pub">Publier un lick</button><button class="btn small" id="cm-reload" aria-label="Actualiser" title="Actualiser">Actualiser</button></div>
@@ -2399,7 +2399,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 553</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 554</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9394,6 +9394,7 @@ function cmBoot(){ if(!SB_HASH) return; const p=new URLSearchParams(SB_HASH);
     LS.set('gl-sb-err', {d, c, at:Date.now()});
     setTimeout(()=>toast(/expired|otp/i.test(c+d)? 'Connexion impossible : le lien a expiré ou a déjà servi. Redemande un lien.' : 'Connexion impossible : '+d+(c? ' ('+c+')' : ''), 12000), 600); } }
 function cmAcct(){ const el=document.getElementById('cm-acct'); if(!el) return; el.innerHTML='';
+  { const ti=document.getElementById('cm-title'); if(ti) ti.textContent=sbSes? 'Connecté' : 'Communauté'; }   // v554 (demande de l'utilisateur)
   if(sbSes){ const s=document.createElement('span'); s.innerHTML='Connecté : <b></b>'; s.querySelector('b').textContent=sbSes.email||'ton compte';
     const o=document.createElement('button'); o.className='btn small'; o.textContent='Se déconnecter'; o.onclick=sbLogout; el.append(s, o); return; }
   const i=document.createElement('input'); i.type='email'; i.placeholder='Ton e-mail pour publier'; i.autocomplete='email'; i.value=LS.get('gl-sb-mail')||'';
