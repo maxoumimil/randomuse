@@ -886,6 +886,7 @@ html.th-neon .fp-plus{stroke:#5CF2FF}
 /* v520 : fluidité — fondus des cartes sur le processeur graphique ; pendant que le carrousel tourne, les petites animations et halos des logos s'arrêtent */
 .c3-face, .c3-back, .c3-shade{will-change:opacity}
 .c3-field.c3-moving .c3-art, .c3-field.c3-moving .c3-art *{animation-play-state:paused !important}
+.c3-card:not(.c3-anim) .c3-art, .c3-card:not(.c3-anim) .c3-art *{animation-play-state:paused !important}   /* v564 : figés sauf la carte de devant, 3 s */
 .c3-field.c3-moving .c3-art.c3-sub, .c3-field.c3-moving .c3-art .c3-float{filter:none}
 .c3-field.c3-moving .c3-face{-webkit-box-reflect:none}   /* le reflet (très coûteux à redessiner) revient dès que le carrousel s'arrête : ~2× plus fluide */
 .c3-art .c3-float{animation:c3float 3.2s ease-in-out infinite; filter:drop-shadow(0 0 2.5px rgba(233,214,255,.9))}
@@ -2459,7 +2460,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 563</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 564</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6375,6 +6376,7 @@ function c3Render(f, subs, canAdd){
   c3.fixed=!!f.fixed;
   if(c3.fixed){ c3.grid=true; c3.gu=1; c3.gA=null; F.classList.add('c3-grid','c3-fixed'); } else F.classList.remove('c3-fixed');
   c3GridLay();
+  if(entering) setTimeout(c3Wake, 450);   // v564 : à l'arrivée, les logos s'animent 3 s puis se figent
   if(sorting && !c3.sorting){ c3.sorting=true; F.classList.add('c3-sorting'); if(!c3.grid) c3SetGrid(true); }
   else if(!sorting && c3.sorting){ c3.sorting=false; F.classList.remove('c3-sorting'); if(c3.grid) c3SetGrid(false); }
   const g=c3Geo();
@@ -6429,9 +6431,17 @@ function c3Tick(t){
     if(c._gx==null || !c3.gu){ c._gx=tg.x; c._gy=tg.y; return; }
     const ex=tg.x-c._gx, ey=tg.y-c._gy; if(Math.abs(ex)+Math.abs(ey)>.4){ const k=Math.min(1, dt*14); c._gx+=ex*k; c._gy+=ey*k; busy=true; } else { c._gx=tg.x; c._gy=tg.y; } });
   c3Draw();
-  { const mv=busy && !c3.grid; if(c3.mv!==mv){ c3.mv=mv; c3.field.classList.toggle('c3-moving', mv); } }   // v520
+  { const mv=busy && !c3.grid; if(c3.mv!==mv){ c3.mv=mv; c3.field.classList.toggle('c3-moving', mv); if(!mv) c3Wake(); } }   // v520 ; v564 : arrêt → la carte de devant s'anime 3 s
   if(busy) c3.raf=requestAnimationFrame(c3Tick); else c3.last=0;
 }
+/* v564 (fluidité, mesuré : 15 → 60 images/s sur téléphone moyen) : les logos animés des cartes sont FIGÉS ;
+   seule la carte qui arrive devant s'anime pendant 3 s, puis se fige à son tour (avant : 15 animations en continu). */
+function c3Wake(){ (c3.wks||[]).forEach(clearTimeout); c3.wks=[]; if(!c3.field) return;
+  c3.field.querySelectorAll('.c3-card.c3-anim').forEach(x=>x.classList.remove('c3-anim'));
+  const on=(el, at, dur)=>{ c3.wks.push(setTimeout(()=>el.classList.add('c3-anim'), at), setTimeout(()=>el.classList.remove('c3-anim'), at+dur)); };
+  // grille (accueil des 4 catégories, vue d'ensemble) : une vague, les cartes s'animent l'une après l'autre ; carrousel : celle de devant, 3 s
+  if(c3.grid) c3.items.map(c=>c.el).filter(Boolean).forEach((el,i)=>on(el, i*700, 1400));
+  else { const f=c3Front && c3Front(); if(f && f.el) on(f.el, 0, 3200); } }
 addEventListener('resize',()=>{ clearTimeout(c3.rz); c3.rz=setTimeout(()=>{ if(renaming) return;   // v480 : clavier du téléphone ouvert pour renommer → on ne redessine pas
   if(c3.field && c3.field.isConnected && fp.args && c3On() && (state.folder==null? '__root' : state.folder)===fp.args[0].id) c3Render(...fp.args); },160); });
 function fpRender(f, subs, canAdd){
