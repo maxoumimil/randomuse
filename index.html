@@ -2539,7 +2539,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 577</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 578</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8482,6 +8482,9 @@ function chkFlash(svg, seg, i){
 function chkMsg(txt,cls){
   const m=$('check-msg');
   if(!chk.on){ m.hidden=true; return; }
+  // v578 (demande de l'utilisateur) : plus de textes d'instruction en haut de la courbe (« À toi : 1re note… », « Joue le lick en… », compteur) ;
+  // seules les réactions restent : réussite (vert) et faute (rouge)
+  if(!cls){ m.hidden=true; return; }
   const errs=chk.err? ' · '+chk.err+' erreur'+(chk.err>1?'s':'') : '';
   m.hidden=false; m.className='check-msg'+(cls?' '+cls:'');
   m.textContent=txt || (chk.pos? chk.pos+' / '+chk.exp.length+errs : train.on? 'Joue le lick '+cueIn(state.key)+(chk.exp&&chk.exp[0]? ' · 1re note : '+chkName(chk.exp[0].midi) : '') : chk.rel? 'À toi : 1re note où tu veux, seuls les écarts comptent' : 'À toi, joue le lick');
