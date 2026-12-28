@@ -1285,6 +1285,8 @@ html.choose-open, html.choose-open body{overflow:hidden}
 :root:not(#_):not(#__):not(#___) #sel-move{position:fixed; z-index:45; right:calc(82px + env(safe-area-inset-right, 0px)); bottom:calc(18px + env(safe-area-inset-bottom, 0px)); width:52px; height:52px; padding:0; border-radius:50%; justify-content:center; border-color:rgba(92,242,255,.6); box-shadow:0 6px 22px rgba(0,0,0,.45)}
 :root:not(#_):not(#__):not(#___) #sel-move svg{width:23px; height:23px; color:#5CF2FF}
 #sel-move[hidden]{display:none}
+.crumb.crumb-home{display:inline-flex; align-items:center; padding-left:2px; padding-right:2px}
+.crumb.crumb-home svg{width:17px; height:17px; display:block}
 /* v568 : sur téléphone, plus petits et posés au niveau de la barre des pages (ils ne cachent plus le nom des dernières cartes) */
 html.touch:not(#_):not(#__):not(#___) #sel-del{width:40px; height:40px; right:calc(12px + env(safe-area-inset-right, 0px)); bottom:calc(1px + env(safe-area-inset-bottom, 0px))}
 html.touch:not(#_):not(#__):not(#___) #sel-del.confirm{width:auto; height:40px}
@@ -2516,7 +2518,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 573</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 574</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5535,6 +5537,9 @@ function renderList(){
     const cr=$('crumbs'); cr.innerHTML='';
     const crumb=(txt,id)=>{ const b=document.createElement('button'); b.className='crumb'; b.textContent=txt; b.onclick=()=>openFolder(id); cr.appendChild(b); cr.insertAdjacentHTML('beforeend','<span class="crumb-sep" aria-hidden="true">›</span>'); };
     crumb('Bibliothèque', null); path.slice(0,-1).forEach(p=>crumb(p.name,p.id));
+    // v574 (demande) : « Bibliothèque » reste dans le bandeau ; au début du chemin, une petite maison (chemin plus court)
+    { const h=cr.querySelector('.crumb'); if(h){ h.classList.add('crumb-home'); h.setAttribute('aria-label','Bibliothèque'); h.title='Bibliothèque';
+      h.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7M6.3 9.4V19.5h4.2v-5.2h3v5.2h4.2V9.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; } }
     const here=document.createElement('span'); here.className='crumb here'; here.setAttribute('aria-current','page'); here.textContent=f.name; cr.appendChild(here);
   }
   crumbClear(f);   // v441 : le chemin est à sa place AVANT de placer le camembert (sinon il le poussait de 34 px)
