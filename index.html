@@ -2478,7 +2478,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 568</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 569</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3820,11 +3820,19 @@ function neonFrame(){
   const ys=[]; const Pt=svg._pts||[];
   for(let j=0;j<Pt.length-1;j++){ const a=Pt[j], b=Pt[j+1]; if(a.k!==b.k) continue;
     if(a.x<=px && px<=b.x){ ys.push(b.x>a.x? a.y+(b.y-a.y)*(px-a.x)/(b.x-a.x) : a.y); break; } }
-  if(inNote && N.ny[P[c].i]) N.ny[P[c].i].forEach(y=>ys.push(y));
+  // v569 (signalé par l'utilisateur) : les autres notes de l'accord suivent leur BRIN dessiné (il part de la courbe et y revient en douceur) ;
+  // avant : hauteur finale tout de suite, donc le point sortait du trait pendant l'écart / le retour du brin
+  const strandY=(i, fb)=>{ const X=svg._xpts||[], XI=svg._xidx||[], out=[];
+    for(let s2=0; s2<X.length; s2++){ if(XI[s2]!==i) continue; const pts=X[s2]; let y=null;
+      for(let j=0;j<pts.length-1;j++){ const a=pts[j], b=pts[j+1]; if(a.x<=px && px<=b.x){ y=b.x>a.x? a.y+(b.y-a.y)*(px-a.x)/(b.x-a.x) : a.y; break; } }
+      if(y===null && pts.length) y=px<pts[0].x? pts[0].y : pts[pts.length-1].y;
+      out.push(y); }
+    return out.length? out : fb; };
+  if(inNote && N.ny[P[c].i]) strandY(P[c].i, N.ny[P[c].i]).forEach(y=>ys.push(y));
   // v346 : main gauche jouée en ce moment : son point sur la courbe du bas (+ ses accords)
   if(svg._pts2 && px>0){ while(dotPlanL.length && dotPlanL[0].t1<now-0.6) dotPlanL.shift(); const ql=dotPlanL.find(q=>q.t<=now && now<q.t1);
     if(ql){ const P2=svg._pts2; for(let j=0;j<P2.length-1;j++){ const a=P2[j], b=P2[j+1]; if(a.k!==b.k) continue; if(a.x<=px && px<=b.x){ ys.push(b.x>a.x? a.y+(b.y-a.y)*(px-a.x)/(b.x-a.x) : a.y); break; } }
-      if(N.ny[ql.i]) N.ny[ql.i].forEach(y=>ys.push(y)); } }
+      if(N.ny[ql.i]) strandY(ql.i, N.ny[ql.i]).forEach(y=>ys.push(y)); } }
   while(N.pool.length<ys.length){ const d=document.createElement('i'); d.className='cl-dot'; N.L.appendChild(d); N.pool.push({d, on:true, col:''}); }
   N.pool.forEach((q,j)=>{ const on=j<ys.length;
     if(on!==q.on){ q.d.style.visibility=on?'':'hidden'; q.on=on; }
@@ -4064,9 +4072,10 @@ function drawCurve(box, lick, keyId){
       else { for(let i=1;i<=14;i++){ const t=i/14, u=1-t; out.push({x:u*u*u*cx+3*u*u*t*q[1]+3*u*t*t*q[3]+t*t*t*q[5], y:u*u*u*cy+3*u*u*t*q[2]+3*u*t*t*q[4]+t*t*t*q[6]}); } cx=q[5]; cy=q[6]; } });
     return out; };
   const xd=e=>xdSegs(e).map(segD).join(' ');
-  const xpts=[];
-  evs.forEach(e=>{ if(e.midi!==null && e.xs.length){ const ss=xdSegs(e); ss.forEach(s=>xpts.push(segPts(s)));
+  const xpts=[], xidx=[];
+  evs.forEach((e,ei)=>{ if(e.midi!==null && e.xs.length){ const ss=xdSegs(e); ss.forEach(s=>{ xpts.push(segPts(s)); xidx.push(ei); });
     allD.push(ss.map(segD).join(' ')); } });
+  svg._xidx=xidx;   // v569 : brin → note (le point lumineux d'une note d'accord suit le dessin de son brin)
   el('path',{d:allD.join(' '),fill:'none',stroke:'url(#cgrad)','stroke-width':NEON?NW:CW,'stroke-linecap':'round','stroke-linejoin':'round','class':'cbase'});
   svg._xpts=xpts;   // v275 : brins des accords, pour les transformer avec la courbe
   // v267 (60 im/s) : la partie allumée (néon : trait vif + cœur blanc + halo ; autres thèmes : copie jaune) est un CALQUE à part,
