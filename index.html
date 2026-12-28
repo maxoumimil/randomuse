@@ -382,6 +382,9 @@ h1 span{color:var(--green)}
 .disp-btn{background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:var(--shadow-1);
   padding:9px 18px 9px 14px; transition:transform .15s, border-color .15s, box-shadow .15s}
 .disp-btn:hover{transform:translateY(-1px); border-color:var(--green); box-shadow:var(--shadow-2)}
+/* v572 (signalé par l'utilisateur) : sur écran tactile, le doigt posé = « survol » → le bouton se soulevait d'1 px (et restait soulevé) : il semblait bouger */
+html.touch .disp-btn:hover{transform:none}
+html.touch:not(#_):not(#__) #lk-bar .disp-btn:hover, html.touch:not(#_):not(#__) #lk-bar .disp-btn:active, html.touch:not(#_):not(#__) #sel-del:active, html.touch:not(#_):not(#__) #sel-move:active{transform:none}
 .disp-btn svg{color:var(--green)}
 .disp-btn:disabled{transform:none; box-shadow:none}
 /* bouton écouter : petit, en haut à droite de la portée */
@@ -2513,7 +2516,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 571</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 572</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
