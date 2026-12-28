@@ -2349,7 +2349,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
   <header class="top">
     <h1>Rando<span>Muse</span></h1>
     <nav class="nav" aria-label="Pages">
-      <button id="nav-licks">Mes licks</button>
+      <button id="nav-licks">Bibliothèque</button>
       <button id="nav-play" aria-current="page">Training</button><!-- v533 (demande) : Mes licks en premier, « Jouer » devient « Training » -->
       <button id="nav-community">Communauté</button>
       <button id="nav-settings" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.34,4.79 L10.61,2.1 L13.39,2.1 L13.66,4.79 L15.92,5.72 L18.02,4.01 L19.99,5.98 L18.28,8.08 L19.21,10.34 L21.9,10.61 L21.9,13.39 L19.21,13.66 L18.28,15.92 L19.99,18.02 L18.02,19.99 L15.92,18.28 L13.66,19.21 L13.39,21.9 L10.61,21.9 L10.34,19.21 L8.08,18.28 L5.98,19.99 L4.01,18.02 L5.72,15.92 L4.79,13.66 L2.1,13.39 L2.1,10.61 L4.79,10.34 L5.72,8.08 L4.01,5.98 L5.98,4.01 L8.08,5.72Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -2491,7 +2491,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       <!-- v319 : sauvegarde des licks (fichier) — remis à la demande de l'utilisateur, dans Réglages -->
       <div class="panel">
         <div class="group">
-          <span class="label">Sauvegarde de mes licks</span>
+          <span class="label">Sauvegarde de ma bibliothèque</span>
           <p class="io-help">Exporter crée un fichier avec tous tes licks et dossiers (sans les vidéos). Importer ajoute les licks d'un fichier exporté (ceux déjà présents ne sont pas doublés).</p>
           <div class="chips">
             <button class="btn small" id="export-btn">Exporter</button>
@@ -2516,7 +2516,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 572</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 573</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3500,7 +3500,7 @@ function renderPlay(){
     stop(); vfNotes=[];
     // v232 : même sans lick coché, le bouton du milieu garde son symbole et le cercle des tonalités s'affiche
     drawPie(); metroPlace(); updateDispBtn();
-    $('score').innerHTML='<div class="empty">Aucun lick en rotation. Coche-en au moins un dans <button class="link" id="empty-go">Mes licks</button>.</div>';
+    $('score').innerHTML='<div class="empty">Aucun lick en rotation. Coche-en au moins un dans <button class="link" id="empty-go">Bibliothèque</button>.</div>';
     $('empty-go').onclick=()=>go('licks');
     $('lick-name').textContent='Aucun lick'; $('lick-meta').textContent=''; $('tip').textContent=''; return;
   }
@@ -5124,7 +5124,7 @@ function movePick(ls, fromId){
       // chemin cliquable : Mes licks › Licks › Gammes
       const chain=[]; for(let id=cur, g=0; id!=null && g<12; id=parentOf(id), g++) chain.unshift(id);
       path.innerHTML=''; const crumb=(txt, id)=>{ const a=document.createElement('button'); a.type='button'; a.className='mv-crumb'; a.textContent=txt; a.onclick=()=>{ cur=id; draw(); }; return a; };
-      path.appendChild(crumb('Mes licks', null)); chain.forEach(id=>{ path.appendChild(document.createTextNode(' › ')); path.appendChild(crumb(nameOf(id), id)); });
+      path.appendChild(crumb('Bibliothèque', null)); chain.forEach(id=>{ path.appendChild(document.createTextNode(' › ')); path.appendChild(crumb(nameOf(id), id)); });
       if(cur!=null){ const up=document.createElement('button'); up.type='button'; up.className='mv-up'; up.innerHTML='<b>←</b> Remonter'; up.onclick=()=>{ cur=parentOf(cur); draw(); }; list.appendChild(up); }
       const ks=kids(cur);
       if(!ks.length){ const p=document.createElement('p'); p.className='cm-sub'; p.style.margin='6px 2px'; p.textContent='Pas de sous-dossier ici.'; list.appendChild(p); }
@@ -5534,7 +5534,7 @@ function renderList(){
     while(cur && guard++<50){ path.unshift(cur); const pid=effParent(cur,fl); cur=pid? fl.find(x=>x.id===pid) : null; }
     const cr=$('crumbs'); cr.innerHTML='';
     const crumb=(txt,id)=>{ const b=document.createElement('button'); b.className='crumb'; b.textContent=txt; b.onclick=()=>openFolder(id); cr.appendChild(b); cr.insertAdjacentHTML('beforeend','<span class="crumb-sep" aria-hidden="true">›</span>'); };
-    crumb('Mes licks', null); path.slice(0,-1).forEach(p=>crumb(p.name,p.id));
+    crumb('Bibliothèque', null); path.slice(0,-1).forEach(p=>crumb(p.name,p.id));
     const here=document.createElement('span'); here.className='crumb here'; here.setAttribute('aria-current','page'); here.textContent=f.name; cr.appendChild(here);
   }
   crumbClear(f);   // v441 : le chemin est à sa place AVANT de placer le camembert (sinon il le poussait de 34 px)
@@ -6068,7 +6068,7 @@ function fpSlide(anim){
    À chaque image seuls transform / opacity changent (fluide), et la boucle s'arrête quand tout est immobile.
    Rangement (⇅) et images des dossiers gardent l'ancien camembert. */
 const c3={field:null, ring:null, items:[], map:new Map(), pos:0, vel:0, target:0, drag:null, raf:0, last:0, fid:undefined, W:0, H:0, cw:0, ch:0, wacc:0};
-const C3_ROOT={id:'__root', name:'Mes licks', virtual:true, fixed:true};   // v485 (demande) : première page FIXE = cartes en grille, pas de carrousel   // v478 : « dossier » racine du carrousel
+const C3_ROOT={id:'__root', name:'Bibliothèque', virtual:true, fixed:true};   // v485 (demande) : première page FIXE = cartes en grille, pas de carrousel   // v478 : « dossier » racine du carrousel
 function c3On(){ return true; }   // v474 : le mode images reste dans le carrousel ; v495 : le rangement aussi (en grille)
 function c3RM(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } }
 function c3Geo(){ const n=c3.items.length, ring=n>=5 && n<=12, step=ring? 360/n : 34;
@@ -9230,8 +9230,8 @@ function trChoose(){
     rw.appendChild(b); kb.appendChild(rw);
     if(still && b.animate) b.animate([{transform:'translate(0,190px) rotate('+(k?12:-12)+'deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],{duration:380, delay:k*50, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); };
   mk('#5CF2FF', 'Ce lick', l.name, ()=>trClose(()=>trOpen(l.id)), 0);
-  mk('#FF5FC8', 'Ma sélection', ids.length>1? ids.length+' licks cochés, dans l\'ordre de la boucle' : 'coche au moins 2 licks dans Mes licks',
-    ()=>{ if(ids.length<2){ toast('Coche au moins 2 licks dans Mes licks pour les travailler ensemble.', 3500); return; } trClose(()=>setTimeout(()=>selPick(ids), 60)); }, 1);
+  mk('#FF5FC8', 'Ma sélection', ids.length>1? ids.length+' licks cochés, dans l\'ordre de la boucle' : 'coche au moins 2 licks dans la Bibliothèque',
+    ()=>{ if(ids.length<2){ toast('Coche au moins 2 licks dans la Bibliothèque pour les travailler ensemble.', 3500); return; } trClose(()=>setTimeout(()=>selPick(ids), 60)); }, 1);
   document.body.appendChild(pop);
 }
 /* v563 (demande de l'utilisateur) : « Ma sélection » montre d'abord TOUS les licks de la boucle en touches (même clavier, mêmes couleurs),
@@ -9818,7 +9818,7 @@ function cmOpen(c){ if(cmIsFolder(c)){ cmOpenFolder(c); return; } const L=cmLick
     cmScore(box, L);
     if(c.tip){ const t=document.createElement('p'); t.className='cm-tip'; t.textContent=c.tip; box.appendChild(t); }
     const ch=document.createElement('div'); ch.className='chips';
-    const dl=document.createElement('button'); dl.className='btn primary small'; dl.textContent='Télécharger dans mes licks'; dl.onclick=()=>cmDownload(c, dl, close); ch.appendChild(dl);
+    const dl=document.createElement('button'); dl.className='btn primary small'; dl.textContent='Télécharger dans ma bibliothèque'; dl.onclick=()=>cmDownload(c, dl, close); ch.appendChild(dl);
     if(mine){ const del=document.createElement('button'); del.className='btn small card-yes'; del.textContent='Retirer de la Communauté'; del.onclick=()=>cmDelete(c, del, close); ch.appendChild(del); }
     else { const rp=document.createElement('button'); rp.className='btn small'; rp.textContent='Signaler'; rp.onclick=()=>cmReport(c, rp); ch.appendChild(rp); }
     box.appendChild(ch); }); }
@@ -9828,7 +9828,7 @@ async function cmDownload(c, btn, close){
   try{ const L=cmLick(c);
     const f=folderList().find(x=>!x.virtual && !x.cat && !x.builtin && x.name==='Communauté'), fid=f? f.id : await createFolder('Communauté', null);
     const sig=ns=>JSON.stringify((ns||[]).map(n=>[n.s,n.d]));
-    if(custom.some(x=>x.folder===fid && x.name===L.name && sig(x.notes)===sig(L.notes))){ toast('Ce lick est déjà dans Mes licks › Communauté.'); close(); return; }
+    if(custom.some(x=>x.folder===fid && x.name===L.name && sig(x.notes)===sig(L.notes))){ toast('Ce lick est déjà dans Bibliothèque › Communauté.'); close(); return; }
     const clean=cleanImported({...L, folder:fid}); if(!clean) throw new Error('lick');
     const id=await saveLick(null, {...clean, folder:fid});
     if(c.video_path){ try{ const bl=await (await fetch(sbPub(c.video_path))).blob(); const m=c.lick||{}; await vidPut(id, {blob:bl, w:+m.vw||0, h:+m.vh||0, a:+m.va||0, b:+m.vb||null}); }
@@ -9836,8 +9836,8 @@ async function cmDownload(c, btn, close){
     if(config.active){ config.active=[...new Set(config.active.concat([id]))]; saveConfig(); }
     sbFetch('/rest/v1/rpc/community_download',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({card:c.id})}).catch(()=>{});
     c.downloads=(c.downloads||0)+1; cmRender(); close();
-    toast('« '+L.name+' » ajouté dans Mes licks › Communauté', 3500);
-  }catch(_){ btn.disabled=false; btn.textContent='Télécharger dans mes licks'; toast("Ce lick n'a pas pu être téléchargé."); } }
+    toast('« '+L.name+' » ajouté dans Bibliothèque › Communauté', 3500);
+  }catch(_){ btn.disabled=false; btn.textContent='Télécharger dans ma bibliothèque'; toast("Ce lick n'a pas pu être téléchargé."); } }
 async function cmReport(c, btn){
   if(!sbSes){ toast('Connecte-toi (en haut de la page Communauté) pour signaler un lick.', 3500); return; }
   if(!confirm('Signaler ce lick comme inapproprié ? Il est masqué automatiquement après 3 signalements.')) return;
@@ -9971,7 +9971,7 @@ async function cmDownloadFolder(c, btn, close){
     if(config.active && newIds.length){ config.active=[...new Set(config.active.concat(newIds))]; saveConfig(); }
     sbFetch('/rest/v1/rpc/community_download',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({card:c.id})}).catch(()=>{});
     c.downloads=(c.downloads||0)+1; cmRender(); close();
-    toast('Dossier « '+nn+' » ajouté dans Mes licks › Communauté ('+newIds.length+' lick'+(newIds.length>1?'s':'')+')'+(bad? ' · '+bad+' élément(s) non récupéré(s)' : ''), 4500);
+    toast('Dossier « '+nn+' » ajouté dans Bibliothèque › Communauté ('+newIds.length+' lick'+(newIds.length>1?'s':'')+')'+(bad? ' · '+bad+' élément(s) non récupéré(s)' : ''), 4500);
   }catch(_){ btn.disabled=false; btn.textContent='Télécharger le dossier'; toast("Ce dossier n'a pas pu être téléchargé."); } }
 function cmPublish(){
   if(!sbSes){ toast('Connecte-toi d\'abord : écris ton e-mail en haut de la page.', 3500); const i=document.querySelector('#cm-acct input'); if(i) i.focus(); return; }
@@ -10077,7 +10077,7 @@ $('export-btn').onclick=async()=>{
     let file=null, ok=false;
     try{ file=new File([text], filename, {type:'application/json'}); ok=navigator.canShare({files:[file]}); }catch(_){}
     if(ok){
-      try{ await navigator.share({files:[file], title:'Mes licks Randomuse'}); toast('Licks exportés'); return; }
+      try{ await navigator.share({files:[file], title:'Ma bibliothèque Randomuse'}); toast('Licks exportés'); return; }
       catch(e){ if(e && e.name==='AbortError') return; shareFailed=true; }   // partage annulé : on ne fait rien
     }
   }
