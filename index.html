@@ -1341,6 +1341,32 @@ html.touch:not(#_):not(#__):not(#___) #sel-del svg, html.touch:not(#_):not(#__):
 .cm-pubb{display:inline-flex; align-items:center; gap:6px; min-height:42px}
 .cm-pubb svg{width:16px; height:16px; stroke-width:2.6}
 .cm-acct:empty{display:none}
+/* v571 : dossiers partagés */
+.cm-tools{flex-wrap:wrap; justify-content:flex-end}
+.cm-pubf{border:1.5px solid rgba(92,242,255,.5)}
+.cm-pubf svg{stroke-width:2 !important}
+.cm-card.cm-fold .cm-art{background:linear-gradient(160deg, rgba(92,242,255,.14), rgba(183,123,255,.12))}
+.cm-card.cm-fold .cm-art > .cm-fico{width:44%; height:auto; color:#5CF2FF; filter:drop-shadow(0 0 8px rgba(92,242,255,.5))}
+.cm-fbadge{position:absolute; left:6px; bottom:6px; display:flex; align-items:center; gap:4px; padding:2px 7px 2px 5px; border-radius:999px; background:rgba(0,0,0,.6); color:#fff; font-size:11px; font-weight:700}
+.cm-fbadge .cm-fico{width:13px; height:13px; color:#5CF2FF}
+.cmf-tree{display:flex; flex-direction:column; gap:4px; margin:10px 0 4px; max-height:42vh; overflow-y:auto}
+.cmf-h{display:flex; align-items:center; gap:6px; font-weight:700; font-size:13.5px; color:#fff; margin-top:4px}
+.cmf-h .cm-fico{width:16px; height:16px; color:#5CF2FF; flex:none}
+.cmf-l{align-self:flex-start; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); color:#fff; border-radius:10px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; text-align:left}
+.cmf-v{font-style:normal; font-size:10px; color:#FF5FC8}
+/* v572 (demande de l'utilisateur) : la Communauté en LISTE (le plus récent en haut) */
+:root:not(#_) .cm-grid{display:flex; flex-direction:column; gap:8px; max-width:760px; margin-left:auto; margin-right:auto}
+:root:not(#_) .cm-card{flex-direction:row; align-items:center; gap:12px; padding:8px; border-radius:14px; width:100%; box-sizing:border-box}
+:root:not(#_) .cm-card .cm-art{width:84px; flex:none; aspect-ratio:4/3; border-radius:10px; overflow:hidden}
+:root:not(#_) .cm-card .cm-art .lc-curve{width:88%}
+:root:not(#_) .cm-card .cm-vid{right:4px; top:4px; width:18px; height:18px}
+:root:not(#_) .cm-card .cm-vid svg{width:9px; height:9px}
+:root:not(#_) .cm-fbadge{display:none}
+:root:not(#_) .cm-card .cm-tx{padding:0; flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px}
+.cm-card .cm-who{font-size:12px; font-weight:700; color:#5CF2FF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+:root:not(#_) .cm-card .cm-nm{font-size:15px}
+:root:not(#_) .cm-card .cm-by{font-size:11.5px; margin-top:1px}
+.cm-card.cm-fold .cm-who::before{content:""}
 .cm-acct{flex:1 1 220px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:rgba(255,255,255,.8)}
 .cm-acct input{flex:1 1 180px; min-width:0; height:40px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:16px}
 .cm-acct b{color:#fff}
@@ -2402,6 +2428,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         <div id="cm-acct" class="cm-acct"></div>
         <div class="cm-tools">
           <button class="cm-ico" id="cm-reload" type="button" aria-label="Actualiser" title="Actualiser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+          <button class="btn small cm-pubb cm-pubf" id="cm-pubf" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>Publier un dossier</button>
           <button class="btn primary small cm-pubb" id="cm-pub" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Publier un lick</button>
         </div>
       </div>
@@ -2486,7 +2513,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 570</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 571</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9745,13 +9772,22 @@ function cmRender(){ const g=document.getElementById('cm-grid'); if(!g) return; 
   if(!cm.list.length){ cmMsg('Aucun lick partagé pour l\'instant. Sois le premier : touche « Publier un lick » !'); return; }
   cm.list.forEach(c=>{ const b=document.createElement('button'); b.type='button'; b.className='cm-card'+(c.hidden? ' cm-hid' : '');
     const art=document.createElement('div'); art.className='cm-art';
+    const isF=cmIsFolder(c);
     if(c.image_path){ const im=document.createElement('img'); im.loading='lazy'; im.alt=''; im.src=sbPub(c.image_path); art.appendChild(im); }
+    else if(isF) art.innerHTML=ICO_CMFOLD;
     else { try{ art.innerHTML=lickMini(cmLick(c)); }catch(_){} }
-    if(c.video_path) art.insertAdjacentHTML('beforeend','<span class="cm-vid" title="Avec vidéo"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.2l6 3.8-6 3.8z"/></svg></span>');
+    if(isF){ const nl=((c.lick&&c.lick.licks)||[]).length; b.classList.add('cm-fold'); art.insertAdjacentHTML('beforeend','<span class="cm-fbadge">'+ICO_CMFOLD+'<b>'+nl+'</b></span>'); }
+    if(c.video_path || (isF && ((c.lick&&c.lick.licks)||[]).some(x=>x.vp))) art.insertAdjacentHTML('beforeend','<span class="cm-vid" title="Avec vidéo"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.2l6 3.8-6 3.8z"/></svg></span>');
+    // v572 (demande de l'utilisateur) : LISTE — le plus récent en haut ; nom de l'utilisateur, nom du dossier / lick, date et heure du partage
     const tx=document.createElement('div'); tx.className='cm-tx';
+    const who=document.createElement('div'); who.className='cm-who'; who.textContent=c.author||'Anonyme';
     const n=document.createElement('div'); n.className='cm-nm'; n.textContent=c.name;
-    const by=document.createElement('div'); by.className='cm-by'; by.textContent=c.author||'Anonyme'; if(c.downloads){ by.insertAdjacentHTML('beforeend',' · <svg viewBox="0 0 10 10" aria-label="téléchargements"><path d="M4 0h2v5h2.5L5 9 1.5 5H4z"/></svg>'); by.appendChild(document.createTextNode(String(c.downloads))); }
-    tx.append(n, by); b.append(art, tx); b.onclick=()=>cmOpen(c); g.appendChild(b); }); }
+    const by=document.createElement('div'); by.className='cm-by';
+    const d=new Date(c.created_at), when=isNaN(d)? '' : d.toLocaleDateString('fr-FR',{day:'2-digit', month:'2-digit', year:'numeric'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit', minute:'2-digit'});
+    const kind=isF? 'Dossier · '+((c.lick&&c.lick.licks)||[]).length+' lick'+(((c.lick&&c.lick.licks)||[]).length>1?'s':'') : 'Lick';
+    by.textContent=kind+(when? ' · '+when : '');
+    if(c.downloads){ by.insertAdjacentHTML('beforeend',' · <svg viewBox="0 0 10 10" aria-label="téléchargements"><path d="M4 0h2v5h2.5L5 9 1.5 5H4z"/></svg>'); by.appendChild(document.createTextNode(String(c.downloads))); }
+    tx.append(who, n, by); b.append(art, tx); b.onclick=()=>cmOpen(c); g.appendChild(b); }); }
 function cmPop(build){ const pop=document.createElement('div'); pop.className='cm-pop'; const box=document.createElement('div'); box.className='cm-box'; box.setAttribute('role','dialog');
   pop.appendChild(box); document.body.appendChild(pop);
   const close=()=>{ pop.querySelectorAll('video').forEach(v=>{ try{ v.pause(); }catch(_){} }); pop.remove(); removeEventListener('keydown', key, true); };
@@ -9767,7 +9803,7 @@ function cmScore(box, L){ const pin=document.createElement('div'); pin.className
       try{ const bb=sv.getBBox(); if(bb.width) w=Math.max(w, Math.ceil(bb.x+bb.width+4)); }catch(_){}   // tout ce qui est dessiné, même au-delà de la largeur prévue
       sv.setAttribute('viewBox','0 0 '+w+' '+h); sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; } }
   catch(_){ pin.remove(); } }
-function cmOpen(c){ const L=cmLick(c), mine=!!(sbSes && c.user_id===sbSes.uid);
+function cmOpen(c){ if(cmIsFolder(c)){ cmOpenFolder(c); return; } const L=cmLick(c), mine=!!(sbSes && c.user_id===sbSes.uid);
   cmPop((box, close)=>{
     const h=document.createElement('h3'); h.textContent=c.name;
     const s=document.createElement('p'); s.className='cm-sub';
@@ -9809,10 +9845,131 @@ async function cmDelete(c, btn, close){
   if(!confirm('Retirer « '+c.name+' » de la Communauté ? Il reste dans tes licks.')) return;
   btn.disabled=true;
   try{ await sbFetch('/rest/v1/community_licks?id=eq.'+encodeURIComponent(c.id),{method:'DELETE', headers:{Prefer:'return=minimal'}}, true);
-    const ps=[c.image_path, c.video_path, c.audio_path].filter(Boolean);
+    const B=cmIsFolder(c)? c.lick : null;
+    const ps=[c.image_path, c.video_path, c.audio_path].concat(B? (B.licks||[]).map(x=>x.vp).concat((B.imgs||[]).map(x=>x.p)) : []).filter(Boolean);
     if(ps.length) sbFetch('/storage/v1/object/community',{method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({prefixes:ps})}, true).catch(()=>{});
-    cm.list=cm.list.filter(x=>x.id!==c.id); cmRender(); close(); toast('Lick retiré de la Communauté'); }
+    cm.list=cm.list.filter(x=>x.id!==c.id); cmRender(); close(); toast((cmIsFolder(c)? 'Dossier' : 'Lick')+' retiré de la Communauté'); }
   catch(_){ btn.disabled=false; toast("Il n'a pas pu être retiré. Reconnecte-toi et réessaie."); } }
+/* ---------- v571 (demande de l'utilisateur) : PARTAGER UN DOSSIER ----------
+   Une carte « dossier » = category 'folder' ; lick = paquet {type:'folder', folders:[{k,name,parent}], licks:[{f, …lick, vp}], imgs:[{f,p,c}]}
+   (k = numéro du dossier dans le paquet, 0 = le dossier partagé). Tout part : sous-dossiers, licks, conseils, vidéos (avec leur son),
+   photos des dossiers et leur cadrage. Téléchargé → recréé tel quel dans Mes licks › Communauté, librement modifiable. */
+const ICO_CMFOLD='<svg class="cm-fico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const cmIsFolder=c=>!!(c && (c.category==='folder' || (c.lick && c.lick.type==='folder')));
+function cmFolderPath(id){ const fl=folderList(), out=[]; let x=fl.find(y=>y.id===id), g=0;
+  while(x && g++<10){ out.unshift(x.name); const p=effParent(x,fl); x=fl.find(y=>y.id===p) || CATS.find(c=>c.id===p); if(x && x.cat){ out.unshift(x.name); break; } }
+  return out.join(' › '); }
+function cmPublishFolder(){
+  if(!sbSes){ toast('Connecte-toi d\'abord : touche « Continuer avec Google ».', 3500); return; }
+  const fl=folderList(), mine=fl.filter(x=>!x.virtual && !x.cat && !x.builtin && treeLicks(x.id).some(l=>!l.builtin));
+  if(!mine.length){ toast("Tu n'as pas encore de dossier avec des licks à partager."); return; }
+  cmPop((box, close)=>{
+    box.innerHTML='<h3>Publier un dossier</h3><p class="cm-sub">Choisis le dossier à partager : ses sous-dossiers, licks, vidéos et photos partent avec lui.</p><input type="search" placeholder="Chercher un dossier…" aria-label="Chercher"><div class="cm-list"></div>';
+    const q=box.querySelector('input'), list=box.querySelector('.cm-list');
+    const items=mine.map(f=>({f, path:cmFolderPath(f.id), n:treeLicks(f.id).filter(l=>!l.builtin).length})).sort((a,b)=>a.path.localeCompare(b.path,'fr'));
+    const draw=()=>{ const s=q.value.trim().toLowerCase(); list.innerHTML='';
+      items.filter(it=>!s || it.path.toLowerCase().includes(s)).slice(0,300).forEach(it=>{ const b=document.createElement('button'); b.type='button'; b.textContent=it.f.name;
+        const sp=document.createElement('span'); sp.textContent=it.n+' lick'+(it.n>1?'s':'')+' · '+it.path; b.appendChild(sp);
+        b.onclick=()=>{ close(); cmPubFolderForm(it.f); }; list.appendChild(b); }); };
+    q.oninput=draw; draw(); }); }
+function cmBundle(fid){
+  const fl=folderList(), K=new Map([[fid,0]]), folders=[{k:0, name:(fl.find(x=>x.id===fid)||{}).name||'Dossier', parent:null}];
+  for(let i=0;i<folders.length;i++){ const id=[...K.entries()].find(([,k])=>k===folders[i].k)[0];
+    childFolders(id, fl).filter(x=>!x.virtual && !x.cat && !x.builtin).forEach(ch=>{ if(K.has(ch.id)) return; const k=folders.length; K.set(ch.id,k); folders.push({k, name:ch.name, parent:folders[i].k}); }); }
+  const licks=[]; K.forEach((k,id)=>folderLicks(id).filter(l=>!l.builtin).forEach(l=>licks.push({src:l, f:k})));
+  return {K, folders, licks}; }
+function cmPubFolderForm(f){
+  const B=cmBundle(f.id), nv=B.licks.filter(x=>vidMeta.has(x.src.id)).length, ni=[...B.K.keys()].filter(id=>fimg.urls.has(id)).length;
+  cmPop((box, close)=>{
+    box.innerHTML='<h3>Publier « <span></span> »</h3><p class="cm-sub cmf-sum"></p>'
+      +'<label class="cm-f">Ton nom d\'artiste (visible par tous)</label><input type="text" class="cm-au" maxlength="40">'
+      +'<label class="cm-f">Nom du dossier</label><input type="text" class="cm-nmi" maxlength="60">'
+      +'<label class="cm-f">Présentation (facultatif)</label><textarea class="cm-tipi" maxlength="300" placeholder="Ex. 12 licks pour travailler le II-V-I mineur"></textarea>'
+      +(nv? '<label class="cm-chk"><input type="checkbox" class="cm-wv" checked> Joindre les vidéos ('+nv+', avec leur son)</label>' : '')
+      +'<p class="cm-sub" style="margin-top:10px">En publiant, tu acceptes que tout le monde puisse voir ce dossier et en télécharger une copie modifiable. Publie seulement ce que tu as le droit de partager.</p>'
+      +'<div class="chips"><button class="btn primary cm-go" type="button">Publier le dossier</button></div><p class="cm-prog" hidden></p>';
+    box.querySelector('h3 span').textContent=f.name;
+    box.querySelector('.cmf-sum').textContent=B.licks.length+' lick'+(B.licks.length>1?'s':'')+(B.folders.length>1? ' · '+(B.folders.length-1)+' sous-dossier'+(B.folders.length>2?'s':'') : '')+(nv? ' · '+nv+' vidéo'+(nv>1?'s':'') : '')+(ni? ' · '+ni+' photo'+(ni>1?'s':'') : '');
+    const au=box.querySelector('.cm-au'), nm=box.querySelector('.cm-nmi'), tp=box.querySelector('.cm-tipi'), pr=box.querySelector('.cm-prog'), go=box.querySelector('.cm-go');
+    au.value=LS.get('gl-pseudo')||''; nm.value=f.name;
+    go.onclick=async()=>{ const A=au.value.trim(), N=nm.value.trim();
+      if(!A){ toast('Écris ton nom d\'artiste.'); au.focus(); return; } if(!N){ toast('Donne un nom au dossier.'); nm.focus(); return; }
+      if(B.licks.length>150){ toast('Ce dossier est trop gros (150 licks au maximum).', 3500); return; }
+      LS.set('gl-pseudo', A); go.disabled=true; pr.hidden=false;
+      const uid=sbSes && sbSes.uid, cid=(crypto.randomUUID? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch=>{ const r=Math.random()*16|0; return (ch==='x'? r : (r&3|8)).toString(16); }));
+      const up=async(name, blob, type)=>{ const p=uid+'/'+cid+'-'+name;
+        await sbFetch('/storage/v1/object/community/'+p,{method:'POST', headers:{'Content-Type':type||blob.type||'application/octet-stream', 'x-upsert':'false', 'cache-control':'31536000'}, body:blob}, true); return p; };
+      try{ if(!uid){ const e=new Error('auth'); e.status=401; throw e; }
+        const folders=B.folders.map(x=>{ const o={k:x.k, name:x.k===0? N : x.name, parent:x.parent}; return o; });
+        // photos des dossiers (avec leur cadrage)
+        const imgs=[]; let pi=0; const crop=fimgCrop();
+        for(const [id,k] of B.K){ const u=fimg.urls.get(id); if(!u) continue; pi++; pr.textContent='Envoi des photos… ('+pi+'/'+ni+')';
+          try{ const bl=await (await fetch(u)).blob(); const p=await up('p'+k+'.jpg', bl, bl.type||'image/jpeg'); imgs.push({f:k, p, c:crop[id]||null}); }catch(_){} }
+        // licks (+ vidéos)
+        const wv=box.querySelector('.cm-wv'), licks=[]; let vi=0;
+        for(let j=0;j<B.licks.length;j++){ const {src:l, f:k}=B.licks[j];
+          const o={f:k, name:l.name, tip:l.tip||'', notes:l.notes, chords:l.chords||[], ...(Array.isArray(l.lh)? {lh:l.lh} : {}), key:l.key||null, ...lickMeta(l)};
+          if(wv && wv.checked && vidMeta.has(l.id)){ const rec=await vdbDo('readonly', s=>s.get(l.id));
+            if(rec && rec.blob && rec.blob.size<=25*1024*1024){ vi++; pr.textContent='Envoi des vidéos… ('+vi+'/'+nv+')'; const ext=/mp4/.test(rec.blob.type)? 'mp4' : 'webm';
+              try{ o.vp=await up('v'+j+'.'+ext, rec.blob, rec.blob.type||('video/'+ext)); o.vw=rec.w||0; o.vh=rec.h||0; if(rec.a) o.va=rec.a; if(rec.b) o.vb=rec.b; }catch(_){} } }
+          licks.push(o); }
+        pr.textContent='Publication…';
+        const root=imgs.find(x=>x.f===0);
+        const row=await sbFetch('/rest/v1/community_licks',{method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=representation'},
+          body:JSON.stringify({id:cid, author:A, name:N, tip:tp.value.trim(), category:'folder', lick:{type:'folder', folders, licks, imgs}, image_path:root? root.p : null, video_path:null})}, true);
+        if(Array.isArray(row) && row[0]) cm.list.unshift(row[0]); cm.loaded=true; cmRender(); close();
+        toast('Dossier « '+N+' » publié dans la Communauté !', 3500);
+      }catch(e){ go.disabled=false; pr.hidden=true;
+        toast(e.status===401 || e.status===403 || /jwt/i.test(e.message)? 'Ta connexion a expiré : reconnecte-toi.' : 'La publication a échoué. Réessaie.', 4000); } };
+  }); }
+function cmOpenFolder(c){ const Bd=c.lick||{}, mine=!!(sbSes && c.user_id===sbSes.uid), fs=Bd.folders||[], ls=Bd.licks||[];
+  cmPop((box, close)=>{
+    const h=document.createElement('h3'); h.textContent=c.name;
+    const s=document.createElement('p'); s.className='cm-sub';
+    s.textContent='Dossier · par '+(c.author||'Anonyme')+' · '+new Date(c.created_at).toLocaleDateString('fr-FR')+(c.downloads? ' · téléchargé '+c.downloads+' fois' : '')+(c.hidden? ' · masqué après signalements' : '');
+    box.append(h, s);
+    if(c.image_path){ const im=document.createElement('img'); im.className='cm-photo'; im.alt=''; im.src=sbPub(c.image_path); box.appendChild(im); }
+    if(c.tip){ const t=document.createElement('p'); t.className='cm-tip'; t.textContent=c.tip; box.appendChild(t); }
+    // contenu : chaque dossier et ses licks (un lick touché = son aperçu)
+    const wrap=document.createElement('div'); wrap.className='cmf-tree';
+    const addF=(k, depth)=>{ const f=fs.find(x=>x.k===k); if(!f) return;
+      const hd=document.createElement('div'); hd.className='cmf-h'; hd.style.paddingLeft=(depth*14)+'px'; hd.innerHTML=ICO_CMFOLD; hd.appendChild(document.createTextNode(' '+f.name)); wrap.appendChild(hd);
+      ls.filter(x=>x.f===k).forEach(x=>{ const b=document.createElement('button'); b.type='button'; b.className='cmf-l'; b.style.marginLeft=(depth*14+18)+'px';
+        b.textContent=x.name; if(x.vp) b.insertAdjacentHTML('beforeend',' <i class="cmf-v">▶</i>');
+        b.onclick=()=>{ const L=cmLick({id:c.id+'-'+x.name, name:x.name, tip:x.tip, lick:x}); cmPop((b2)=>{ const h2=document.createElement('h3'); h2.textContent=x.name; b2.appendChild(h2);
+          if(x.vp){ const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='metadata'; v.src=sbPub(x.vp); b2.appendChild(v); }
+          cmScore(b2, L); if(x.tip){ const t=document.createElement('p'); t.className='cm-tip'; t.textContent=x.tip; b2.appendChild(t); } }); };
+        wrap.appendChild(b); });
+      fs.filter(x=>x.parent===k).forEach(x=>addF(x.k, depth+1)); };
+    addF(0, 0); box.appendChild(wrap);
+    const ch=document.createElement('div'); ch.className='chips';
+    const dl=document.createElement('button'); dl.className='btn primary small'; dl.textContent='Télécharger le dossier'; dl.onclick=()=>cmDownloadFolder(c, dl, close); ch.appendChild(dl);
+    if(mine){ const del=document.createElement('button'); del.className='btn small card-yes'; del.textContent='Retirer de la Communauté'; del.onclick=()=>cmDelete(c, del, close); ch.appendChild(del); }
+    else { const rp=document.createElement('button'); rp.className='btn small'; rp.textContent='Signaler'; rp.onclick=()=>cmReport(c, rp); ch.appendChild(rp); }
+    box.appendChild(ch); }); }
+async function cmDownloadFolder(c, btn, close){
+  if(readOnly){ toast("Tu peux voir ces licks mais pas les modifier."); return; }
+  const Bd=c.lick||{}, fs=Bd.folders||[], ls=Bd.licks||[], im=Bd.imgs||[];
+  btn.disabled=true; btn.textContent='Téléchargement…';
+  try{ const top=folderList().find(x=>!x.virtual && !x.cat && !x.builtin && x.name==='Communauté'), topId=top? top.id : await createFolder('Communauté', null);
+    // nom libre si un dossier du même nom existe déjà dans Communauté
+    const taken=new Set(folderList().filter(x=>x.parent===topId).map(x=>x.name)); let rn=String(c.name||(fs.find(x=>x.k===0)||{}).name||'Dossier').slice(0,40), nn=rn, n2=2; while(taken.has(nn)) nn=rn+' ('+(n2++)+')';
+    const map={};
+    const mk=async(k, parentId)=>{ const f=fs.find(x=>x.k===k); if(!f) return; map[k]=await createFolder(k===0? nn : String(f.name||'Dossier').slice(0,40), parentId);
+      for(const ch of fs.filter(x=>x.parent===k)) await mk(ch.k, map[k]); };
+    await mk(0, topId);
+    const newIds=[]; let vi=0, vn=ls.filter(x=>x.vp).length, bad=0;
+    for(const x of ls){ const fid=map[x.f]; if(!fid) continue;
+      const clean=cleanImported({...x, folder:fid}); if(!clean){ bad++; continue; }
+      const id=await saveLick(null, {...clean, folder:fid}); newIds.push(id);
+      if(x.vp){ vi++; btn.textContent='Vidéos… '+vi+'/'+vn; try{ const bl=await (await fetch(sbPub(x.vp))).blob(); await vidPut(id, {blob:bl, w:+x.vw||0, h:+x.vh||0, a:+x.va||0, b:+x.vb||null}); }catch(_){ bad++; } } }
+    for(const p of im){ const fid=map[p.f]; if(!fid || !p.p) continue;
+      try{ const bl=await (await fetch(sbPub(p.p))).blob(); await fimgPut(fid, bl); const cr=p.c; if(cr && [cr.fx,cr.fy,cr.z,cr.iw,cr.ih].every(v=>typeof v==='number' && isFinite(v))) fimgCropSet(fid, cr); }catch(_){} }
+    if(config.active && newIds.length){ config.active=[...new Set(config.active.concat(newIds))]; saveConfig(); }
+    sbFetch('/rest/v1/rpc/community_download',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({card:c.id})}).catch(()=>{});
+    c.downloads=(c.downloads||0)+1; cmRender(); close();
+    toast('Dossier « '+nn+' » ajouté dans Mes licks › Communauté ('+newIds.length+' lick'+(newIds.length>1?'s':'')+')'+(bad? ' · '+bad+' élément(s) non récupéré(s)' : ''), 4500);
+  }catch(_){ btn.disabled=false; btn.textContent='Télécharger le dossier'; toast("Ce dossier n'a pas pu être téléchargé."); } }
 function cmPublish(){
   if(!sbSes){ toast('Connecte-toi d\'abord : écris ton e-mail en haut de la page.', 3500); const i=document.querySelector('#cm-acct input'); if(i) i.focus(); return; }
   const mine=custom.filter(l=>Array.isArray(l.notes) && l.notes.length);
@@ -9884,7 +10041,7 @@ $('edit-cur').onclick=()=>{ const l=curLick(); if(!l){ toast('Aucun lick affich�
   if(l.builtin || readOnly){ toast(readOnly? "Tu peux voir ces licks mais pas les modifier." : "Ce lick est fourni avec l'appli : il ne peut pas être modifié."); return; }
   try{ if(train.on) trainStop(true); }catch(_){}
   stop(); state.folder=l.folder||null; go('licks'); renderList(); loadEditor(l); };
-$('cm-pub').onclick=cmPublish;
+$('cm-pub').onclick=cmPublish; $('cm-pubf').onclick=cmPublishFolder;   // v571
 $('cm-reload').onclick=async()=>{ const b=$('cm-reload'); if(b.classList.contains('spin')) return; b.classList.add('spin'); const t0=Date.now();
   try{ await cmLoad(); }finally{ setTimeout(()=>b.classList.remove('spin'), Math.max(0, 600-(Date.now()-t0))); } };
 
