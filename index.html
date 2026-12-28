@@ -2446,7 +2446,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 561</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 562</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4535,7 +4535,8 @@ function go(v){
   if(v==='settings'){ try{ credRender(); cmSetAcct(); }catch(_){} }
   if(v==='community'){ try{ cmAcct(); cmLoad(); }catch(_){} }
   setTimeout(()=>{ try{ selDelUI(); }catch(_){} }, 0);   // v560 : la poubelle flottante n'existe que dans Mes licks
-  if(v!=='play' && train.on) trainStop(true);   // v454 : quitter Jouer arrête l'entraînement
+  if(v!=='play' && train.on) trainStop(true);
+  if(v!=='play' && selRun && selRun.on) selStop(true);   // v562   // v454 : quitter Jouer arrête l'entraînement
   if(mic && (mic.owner==='play'? v!=='play' : v!=='licks')) micStop();
   if(v!=='play'){ metroStop(); openMetro(false); }
   // en quittant Jouer, le changement automatique se met en pause (on relance avec ▶ au retour)
@@ -8753,12 +8754,12 @@ const ICO_TRAIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy=
 /* v454 (demande) : le bouton d'entraînement est sur la page Jouer (lick affiché) ; il s'allume pendant l'entraînement, un clic l'arrête */
 { const b=$('train-btn'); b.innerHTML=ICO_TRAIN;
   // v464 : la cible remplace aussi l'œil — allumée pendant un entraînement OU le jeu libre ; un clic arrête, sinon ouvre le clavier des modes
-  b.onclick=()=>{ if(train.on){ trainStop(); return; } if(mic && mic.owner==='play'){ micStop(); return; }
-    const l=curLick(); if(l && activeIds().length) trOpen(l.id); }; }
+  b.onclick=()=>{ if(train.on){ trainStop(); return; } if(selRun.on){ selStop(); return; } if(mic && mic.owner==='play'){ micStop(); return; }
+    const l=curLick(); if(l && activeIds().length) trChoose(); }; }   // v562 : d'abord « Ce lick » / « Ma sélection »
 function trainBtn(){ const b=document.getElementById('train-btn'); if(!b) return;
   const free=!train.on && !!mic && mic.owner==='play', on=train.on || free;
   b.setAttribute('aria-pressed',on);
-  const t=train.on? 'Arrêter l\'entraînement' : free? 'Arrêter l\'exploration' : 'Jouer le lick : exploration ou entraînement (12 tonalités)'; b.title=t; b.setAttribute('aria-label',t); }
+  const t=train.on? 'Arrêter l\'entraînement' : (selRun && selRun.on)? 'Arrêter « Ma sélection »' : free? 'Arrêter l\'exploration' : 'Jouer le lick : exploration ou entraînement (12 tonalités)'; b.title=t; b.setAttribute('aria-label',t); }
 /* v455 (demande de l'utilisateur) : 5 NIVEAUX enchaînés — demi-tons, tons, quartes, quintes, hasard.
    Un niveau terminé SANS FAUTE → niveau suivant tout de suite ; avec des fautes → écran pour le recommencer.
    Niveaux « cycle » (prévisibles) : dès qu'une tonalité est finie, on peut jouer la suivante sans attendre.
@@ -8775,6 +8776,7 @@ function trainKeys(start, lv){
 }
 async function trainStart(id, lv, timed){
   const l=byId(id); if(!l) return;
+  if(selRun && selRun.on) selStop(true);   // v562
   if(!train.on){ train.prevDisp=state.display; train.prevKey=state.key; train.hadMic=!!mic && mic.owner==='play'; }
   lv=lv||0;
   const start=l.key||train.prevKey||state.key;
@@ -8844,7 +8846,7 @@ function trainStop(quiet){
   trainBtn();
 }
 function trainHud(){
-  const h=$('train-hud'); if(!train.on){ h.hidden=true; return; }
+  const h=$('train-hud'); if(!train.on){ if(selRun && selRun.on){ selHud(); return; } h.hidden=true; return; }
   const k=keyObj(state.key);
   h.innerHTML='<span class="th-lv"></span><span class="th-lbl">'+(cueIsChord()? 'Joue sur' : 'Joue en')+'</span><b class="th-key"></b><span class="th-n"></span><span class="th-dots">'
     +train.keys.map((_,j)=>'<i class="'+(j<train.i?'done':j===train.i?'cur':'')+'"></i>').join('')+'</span>'
@@ -9079,7 +9081,61 @@ function trClose(cb){
   if(cb) cb();
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && trPop.el) trClose(); });
+/* ---------- v562 (demande de l'utilisateur) : la cible propose d'abord 2 cases — « Ce lick » (entraînement habituel)
+   ou « Ma sélection » : les licks cochés (la boucle), dans l'ordre ; un lick joué sans faute → le suivant (même tonalité).
+   Étape 1 : ordre de la boucle (l'ordre au hasard viendra ensuite). ---------- */
+var selRun={on:false, ids:[], i:0, hadMic:false};   // var : lu aussi par trainHud / go avant cette ligne
+function trChoose(){
+  const l=curLick(); if(!l || trPop.el) return;
+  const ids=activeIds().filter(id=>byId(id)), still=!reduceM();
+  const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
+  pop.innerHTML='<div class="nm-box"><div class="tr-wrap"><div class="tr-head"><button class="nm-back tr-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nm-name tr-title">Entraînement</div></div>'
+    +'<div class="nm-kb tr-kb" role="group" aria-label="Que travailler ?"></div></div></div>';
+  pop.querySelector('.nm-back').addEventListener('click',e=>{ e.stopPropagation(); trClose(); });
+  pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box') || e.target.classList.contains('tr-wrap')) trClose(); });
+  const kb=pop.querySelector('.tr-kb');
+  const mk=(col, nm, sub, fn, k)=>{ const rw=document.createElement('div'); rw.className='nm-row';
+    const b=document.createElement('button'); b.type='button'; b.className='nm-key tr-key tr-free'; b.style.setProperty('--c', col);
+    b.innerHTML='<span class="tr-txt"><span class="tr-nm"></span><small class="tr-sub"></small></span>';
+    b.querySelector('.tr-nm').textContent=nm; b.querySelector('.tr-sub').textContent=sub; b.setAttribute('aria-label', nm+' : '+sub);
+    b.addEventListener('click',e=>{ e.stopPropagation(); fn(); });
+    rw.appendChild(b); kb.appendChild(rw);
+    if(still && b.animate) b.animate([{transform:'translate(0,190px) rotate('+(k?12:-12)+'deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],{duration:380, delay:k*50, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); };
+  mk('#5CF2FF', 'Ce lick', l.name, ()=>trClose(()=>trOpen(l.id)), 0);
+  mk('#FF5FC8', 'Ma sélection', ids.length>1? ids.length+' licks cochés, dans l\'ordre de la boucle' : 'coche au moins 2 licks dans Mes licks',
+    ()=>{ if(ids.length<2){ toast('Coche au moins 2 licks dans Mes licks pour les travailler ensemble.', 3500); return; } trClose(()=>selStart()); }, 1);
+  document.body.appendChild(pop);
+}
+function selHud(){ const h=$('train-hud'); if(!selRun.on){ if(!train.on) h.hidden=true; return; }
+  const n=selRun.ids.length, l=byId(selRun.ids[selRun.i]);
+  h.innerHTML='<span class="th-lv">Ma sélection</span><span class="th-lbl"></span><span class="th-n"></span><span class="th-dots">'
+    +selRun.ids.map((_,j)=>'<i class="'+(j<selRun.i?'done':j===selRun.i?'cur':'')+'"></i>').join('')+'</span>'
+    +'<button type="button" aria-label="Arrêter « Ma sélection »" title="Arrêter « Ma sélection »">'+ICO_X+'</button>';
+  h.querySelector('.th-lbl').textContent=l? l.name : '';
+  h.querySelector('.th-n').textContent=(selRun.i+1)+'/'+n;
+  h.querySelector('button').onclick=()=>selStop();
+  h.hidden=false; }
+function selGo(i){ selRun.i=i; state.cur=selRun.ids[i]; keyFor=state.cur; stop(); renderPlay(); if(chk.on) chkReset(); selHud(); trainBtn(); }
+async function selStart(){
+  const ids=activeIds().filter(id=>byId(id)); if(ids.length<2) return;
+  if(train.on) trainStop(true);
+  Object.assign(selRun,{on:true, ids, i:0, hadMic:!!mic && mic.owner==='play'});
+  if(!paused){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }   // pas de changement de lick automatique
+  if(state.view!=='play') go('play');
+  selGo(0);
+  if(!(mic && mic.owner==='play')) await micStart('play'); else chkReset();
+  if(selRun.on) chkMsg('Ma sélection : joue « '+byId(selRun.ids[0]).name+' »');
+}
+function selStop(quiet){ if(!selRun.on) return; selRun.on=false; clearTimeout(chk.timer);
+  const h=$('train-hud'); if(!train.on) h.hidden=true;
+  if(!selRun.hadMic && mic && mic.owner==='play') micStop();
+  if(!quiet && chk.on) chkReset(); trainBtn(); }
 function chkFinish(){  if(train.on){ trainWin(); return; }
+  // v562 : « Ma sélection » : lick réussi → le suivant (après le dernier : on recommence au premier)
+  if(selRun.on && !chk.err){ chk.done=true; chk.fin=false; showThumb(); sfx('win');
+    const last=selRun.i>=selRun.ids.length-1, nx=last? 0 : selRun.i+1;
+    chkMsg(last? 'Toute la sélection est réussie ! On recommence au début.' : 'Bravo ! Lick suivant : « '+((byId(selRun.ids[nx])||{}).name||'')+' »','win');
+    chk.timer=setTimeout(()=>{ if(selRun.on) selGo(nx); }, 1300); return; }
   chk.done=true; chk.fin=true;
   chkMsg(chk.err? 'Lick fini avec '+chk.err+' erreur'+(chk.err>1?'s':'')+', rejoue-le !' : 'Bravo, sans faute !', chk.err?'bad':'win');
   if(!chk.err){ showThumb(); sfx('win'); }
