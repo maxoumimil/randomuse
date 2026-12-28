@@ -1282,6 +1282,11 @@ html.choose-open, html.choose-open body{overflow:hidden}
 :root:not(#_):not(#__):not(#___) #sel-move{position:fixed; z-index:45; right:calc(82px + env(safe-area-inset-right, 0px)); bottom:calc(18px + env(safe-area-inset-bottom, 0px)); width:52px; height:52px; padding:0; border-radius:50%; justify-content:center; border-color:rgba(92,242,255,.6); box-shadow:0 6px 22px rgba(0,0,0,.45)}
 :root:not(#_):not(#__):not(#___) #sel-move svg{width:23px; height:23px; color:#5CF2FF}
 #sel-move[hidden]{display:none}
+/* v568 : sur téléphone, plus petits et posés au niveau de la barre des pages (ils ne cachent plus le nom des dernières cartes) */
+html.touch:not(#_):not(#__):not(#___) #sel-del{width:40px; height:40px; right:calc(12px + env(safe-area-inset-right, 0px)); bottom:calc(1px + env(safe-area-inset-bottom, 0px))}
+html.touch:not(#_):not(#__):not(#___) #sel-del.confirm{width:auto; height:40px}
+html.touch:not(#_):not(#__):not(#___) #sel-move{width:40px; height:40px; right:calc(60px + env(safe-area-inset-right, 0px)); bottom:calc(1px + env(safe-area-inset-bottom, 0px))}
+html.touch:not(#_):not(#__):not(#___) #sel-del svg, html.touch:not(#_):not(#__):not(#___) #sel-move svg{width:20px; height:20px}
 .mv-path{display:flex; flex-wrap:wrap; align-items:center; gap:2px}
 .mv-crumb{border:0; background:none; padding:2px 3px; color:#5CF2FF; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer}
 .mv-crumb:last-child{color:#fff}
@@ -2130,7 +2135,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 30px 60px -24px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.4)}
 :root.th-neon:not(#_) .score-msg{color:#9592BC}
 /* courbe : pas encore jouée = trait fin et sombre ; partie jouée = trait vif + cœur blanc + halo (svg._neon) */
-:root.th-neon:not(#_) .curve-svg.neon path.cbase{stroke-opacity:.55}   /* v350 (demande de l'utilisateur) : courbe pas encore jouée un peu plus claire (v351 : 55 %, avant .48 puis .34) */
+:root.th-neon:not(#_) .curve-svg.neon path.cbase{stroke-opacity:.68; filter:drop-shadow(0 0 2.5px rgba(183,123,255,.55))}   /* v568 (demande) : un tout petit peu lumineuse */   /* v350 (demande de l'utilisateur) : courbe pas encore jouée un peu plus claire (v351 : 55 %, avant .48 puis .34) */
 :root.th-neon:not(#_) .curve-svg.neon .nlit-w{stroke-opacity:.85}
 :root.th-neon:not(#_) .curve-svg.neon .nhead{stroke:#FFFFFF; stroke-opacity:.55; stroke-width:1.2}
 .curve-svg .ngrid{stroke:currentColor; stroke-opacity:.12; stroke-width:1}   /* v451 : degrés des accords, tous thèmes */
@@ -2473,7 +2478,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 567</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 568</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3778,7 +3783,7 @@ function spanPts(P){
 }
 const CW=8; // épaisseur du trait de la courbe
 /* v266 — thème Néon : trait fin, couleurs selon la hauteur (du haut vers le bas) */
-const NW=2.4;
+const NW=3;   // v568 (demande) : trait légèrement plus épais (avant 2.4)
 const NEON_STOPS=[[0,'#5CF2FF'],[.16,'#7FF5E4'],[.32,'#FFE15A'],[.46,'#FFB347'],[.58,'#FF8A6B'],[.7,'#FF5FC8'],[.83,'#B77BFF'],[1,'#4F9BFF']];
 function neonCol(f){ f=Math.max(0,Math.min(1,f)); let j=0; while(j<NEON_STOPS.length-2 && NEON_STOPS[j+1][0]<f) j++;
   const [o0,c0]=NEON_STOPS[j], [o1,c1]=NEON_STOPS[j+1], u=(f-o0)/(o1-o0||1), h=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
