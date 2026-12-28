@@ -2539,7 +2539,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 578</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 579</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8352,7 +8352,7 @@ function chkReset(){
   clearTimeout(chk.timer);
   // mode courbe = déchiffrage relatif : 1re note libre, puis seuls les écarts entre les notes comptent
   // v454 : entraînement = vraies notes de la tonalité demandée (pas relatif), même sur la courbe
-  chk.rel=state.display==='curve' && !train.on; chk.ref=null;
+  chk.rel=state.display==='curve' && !train.on && !(selRun && selRun.on); chk.ref=null;   // v579 (demande) : « Ma sélection » = vraies hauteurs dans la tonalité, même sur la courbe
   chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false; chk.fin=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
   chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
