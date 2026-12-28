@@ -472,8 +472,8 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 /* v563 : « Ma sélection » — tous les licks de la boucle en touches, cochés ; on décoche ceux qu'on ne veut pas */
 .tr-pop .nm-kb.sel-kb{max-height:min(60dvh, 540px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
 /* v577 (signalé par l'utilisateur) : avec beaucoup de licks, « C'est parti » passait sous l'écran → la liste défile, le reste (tonalité + boutons) reste visible */
-.ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{flex:0 1 auto; min-height:90px; max-height:max(90px, calc(100dvh - 330px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))}
-@media (max-height:600px){ .ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{max-height:max(80px, calc(100dvh - 290px))} .tr-pop .sel-kbtn{height:30px} }
+.ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{flex:0 1 auto; min-height:90px; max-height:max(90px, calc(100dvh - 190px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))}
+@media (max-height:600px){ .ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{max-height:max(80px, calc(100dvh - 170px))} .tr-pop .sel-kbtn{height:30px} }
 .ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{overflow-x:hidden; scrollbar-width:thin; display:flex; flex-direction:column}
 .ch-pop.tr-pop:not(#_) .sel-kb .nm-row{width:100%; box-sizing:border-box; flex:none}
 .ch-pop.tr-pop:not(#_) .sel-kb .nm-key{min-width:0; flex:1 1 0}
@@ -491,6 +491,8 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .sel-bar{display:flex; gap:var(--trg, 8px); width:100%}
 .tr-pop .sel-bar .nm-key{max-width:none; height:var(--trk, 56px); border-radius:12px; font-size:clamp(14px, 2.3dvh, 16px); font-weight:700}
 .tr-pop .sel-bar .sel-all{flex:1 1 0; --c:#5CF2FF; border:1.5px solid rgba(92,242,255,.55); background:rgba(92,242,255,.1); color:#fff}
+.tr-pop .sel-sp{visibility:hidden; pointer-events:none}
+.ch-pop.tr-pop:not(#_) .sel-kb .nm-key.sel-sp{max-width:none; flex:1 1 0; min-width:0; height:var(--trk, 56px)}
 .tr-pop .sel-bar .sel-go{flex:2 1 0; --c:#FF5FC8; background:var(--c); color:#120F22}
 .tr-pop .sel-bar .sel-go:disabled{opacity:.4}
 /* v458 : chrono de l'entraînement (HUD) + meilleur temps sur les touches du choix de mode */
@@ -2539,7 +2541,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 579</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 580</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9291,15 +9293,13 @@ function selPick(ids){
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
   pop.innerHTML='<div class="nm-box"><div class="tr-wrap"><div class="tr-head"><button class="nm-back tr-back" type="button" aria-label="Retour" title="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nm-name tr-title">Ma sélection</div></div>'
     +'<div class="nm-kb tr-kb sel-kb" role="group" aria-label="Licks à travailler"></div>'
-    // v576 (demande de l'utilisateur) : tous les licks dans UNE tonalité précise, ou chacun dans la sienne
-    +'<div class="tr-cue sel-cue" role="group" aria-label="Tonalité"><button type="button" data-km="fix">Une tonalité pour tous</button><button type="button" data-km="own">Celle de chaque lick</button></div>'
-    +'<div class="sel-keys" role="group" aria-label="Tonalité pour tous"></div>'
-    +'<div class="sel-bar"><button type="button" class="nm-key sel-all"></button><button type="button" class="nm-key sel-go"></button></div></div></div>';
+    // v580 (demande) : à gauche « Choisir la tonalité » (cercle sur fond flou → l'entraînement démarre), à droite tout cocher / décocher
+    +'<div class="sel-bar"><button type="button" class="nm-key sel-go"></button><button type="button" class="nm-key sel-all"></button></div></div></div>';
   pop.querySelector('.nm-back').addEventListener('click',e=>{ e.stopPropagation(); trClose(()=>setTimeout(trChoose, 60)); });
   pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box') || e.target.classList.contains('tr-wrap')) trClose(); });
   const kb=pop.querySelector('.sel-kb'), all=pop.querySelector('.sel-all'), go=pop.querySelector('.sel-go'), keys=[];
   const upd=()=>{ keys.forEach(([b,id])=>{ const o=on.has(id); b.classList.toggle('off', !o); b.setAttribute('aria-pressed', o); });
-    const n=on.size; go.textContent=n>=1? 'C\'est parti ('+n+')' : 'Coche un lick'; go.disabled=!n;
+    const n=on.size; go.textContent=n>=1? 'Choisir la tonalité' : 'Coche un lick'; go.disabled=!n;
     all.textContent=n===ids.length? 'Tout décocher' : 'Tout cocher'; };
   for(let r=0; r<ids.length; r+=2){ const rw=document.createElement('div'); rw.className='nm-row';
     ids.slice(r, r+2).forEach((id,ci)=>{ const l=byId(id), j=r+ci;
@@ -9310,23 +9310,27 @@ function selPick(ids){
         if(still && b.animate) b.animate([{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:140}); });
       rw.appendChild(b); keys.push([b,id]);
       if(still && b.animate && j<16) b.animate([{transform:'translate(0,160px) rotate('+(ci?14:-14)+'deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],{duration:360, delay:j*35, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); });
+    if(rw.children.length===1){ const sp=document.createElement('span'); sp.className='nm-key sel-sp'; sp.setAttribute('aria-hidden','true'); rw.appendChild(sp); }   // v580 : nombre impair → le dernier garde sa taille
     kb.appendChild(rw); }
   all.addEventListener('click',e=>{ e.stopPropagation(); if(on.size===ids.length) on.clear(); else ids.forEach(id=>on.add(id)); upd(); });
-  // v576 : choix de la tonalité (retenu pour la prochaine fois)
-  let km='fix', kk=state.key; try{ const o=JSON.parse(localStorage.getItem('gl-selkey')||'null'); if(o){ km=o.m==='own'? 'own' : 'fix'; if(o.k && KEYS.some(k=>k.id===o.k)) kk=o.k; } }catch(_){}
-  const cueEl=pop.querySelector('.sel-cue'), keysEl=pop.querySelector('.sel-keys');
-  KEYS.forEach(K=>{ const b=document.createElement('button'); b.type='button'; b.className='sel-kbtn'; b.dataset.k=K.id; b.textContent=K.label; b.setAttribute('aria-label','Tout en '+K.label);
-    b.addEventListener('click',e=>{ e.stopPropagation(); kk=K.id; km='fix'; updK(); }); keysEl.appendChild(b); });
-  const updK=()=>{ cueEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.km===km)); cueEl.dataset.on=km;
-    keysEl.classList.toggle('off', km!=='fix'); keysEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', km==='fix' && x.dataset.k===kk)); };
-  cueEl.querySelectorAll('button').forEach(x=>x.addEventListener('click',e=>{ e.stopPropagation(); km=x.dataset.km; updK(); }));
-  updK();
-  go.addEventListener('click',e=>{ e.stopPropagation(); if(!on.size) return;
+  // v580 : « Choisir la tonalité » → cercle des tonalités (fond flou) ; toucher une tonalité lance l'entraînement, tous les licks dans cette tonalité
+  go.addEventListener('click',e=>{ e.stopPropagation(); if(!on.size){ toast('Coche au moins un lick.'); return; }
     const pick=ids.filter(id=>on.has(id));
-    try{ localStorage.setItem('gl-selout', JSON.stringify(ids.filter(id=>!on.has(id)))); localStorage.setItem('gl-selkey', JSON.stringify({m:km, k:kk})); }catch(_){}
-    trClose(()=>selStart(pick, km==='fix'? kk : null)); });
+    try{ localStorage.setItem('gl-selout', JSON.stringify(ids.filter(id=>!on.has(id)))); }catch(_){}
+    selKeyOpen(k=>{ try{ localStorage.setItem('gl-selkey', JSON.stringify({m:'fix', k})); }catch(_){} trClose(()=>selStart(pick, k)); }); });
   upd(); document.body.appendChild(pop);
 }
+/* v580 : cercle des tonalités (même camembert flou que dans l'éditeur) ; then(cléChoisie) */
+function selKeyOpen(then){
+  if(wz.el) return;
+  const pop=document.createElement('div'); pop.className='ch-pop wz-pop sel-wz'; wz.el=pop; wz.mi=false;
+  pop.innerHTML='<div class="ch-pop-in"><p class="ch-pop-t"></p><svg viewBox="-118 -118 236 236" role="list"></svg></div>';
+  pop.addEventListener('click',e=>{ e.stopPropagation(); if(e.target===pop || e.target.classList.contains('ch-pop-in')) wzClose(); });
+  document.body.appendChild(pop);
+  wzTitle('Tous les licks dans quelle tonalité ?');
+  let cur=state.key; try{ const o=JSON.parse(localStorage.getItem('gl-selkey')||'null'); if(o && o.k && KEYS.some(k=>k.id===o.k)) cur=o.k; }catch(_){}
+  const items=KEYS.map(k=>({lab:wzLab(k.id), sub:WZ_ARM[k.id], v:k.id, on:k.id===cur, aria:'Tout en '+wzLab(k.id)}));
+  wzPie(items, {lab:'✕', fs:16, aria:'Fermer', go:()=>wzClose()}, it=>{ const k=it.v; wzClose(()=>then(k)); }, {fly:true, wait:0, fs:15}); }
 function selHud(){ const h=$('train-hud'); if(!selRun.on){ if(!train.on) h.hidden=true; return; }
   const n=selRun.ids.length, l=byId(selRun.ids[selRun.i]);
   h.innerHTML='<span class="th-lv">Ma sélection</span><span class="th-lbl"></span><span class="th-n"></span><span class="th-dots">'
