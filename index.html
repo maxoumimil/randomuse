@@ -2473,7 +2473,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 566</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 567</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3447,7 +3447,7 @@ function cueIsChord(l){ if(l===undefined) l=byId(state.cur); return cue==='chord
 function cueLbl(keyId, l){ if(l===undefined) l=byId(state.cur); const c=cue==='chord' && firstChord(l); return c? chordName(keyObj(keyId), c) : keyObj(keyId).label; }
 function cueIn(keyId, l){ return (cueIsChord(l)? 'sur ' : 'en ')+cueLbl(keyId, l); }
 function lickMetaTxt(lick, k){
-  if(cueIsChord(lick)) return '1er accord '+cueLbl(k.id, lick);
+  // v567 (demande de l'utilisateur) : plus le « 1er accord » sous le titre non plus (l'annonce se voit déjà au centre de la courbe)
   return '';   // v515 (demande de l'utilisateur) : plus les noms d'accords sous le titre ; v516 : ni la tonalité
 }
 function renderPlay(){
