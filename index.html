@@ -470,7 +470,13 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .tr-key.got .tr-star{color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.8)}
 .tr-pop .tr-key.locked{opacity:.5}
 /* v563 : « Ma sélection » — tous les licks de la boucle en touches, cochés ; on décoche ceux qu'on ne veut pas */
-.tr-pop .nm-kb.sel-kb{max-height:min(60dvh, 540px); overflow-y:auto; -webkit-overflow-scrolling:touch}
+.tr-pop .nm-kb.sel-kb{max-height:min(60dvh, 540px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+/* v577 (signalé par l'utilisateur) : avec beaucoup de licks, « C'est parti » passait sous l'écran → la liste défile, le reste (tonalité + boutons) reste visible */
+.ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{flex:0 1 auto; min-height:90px; max-height:max(90px, calc(100dvh - 330px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))}
+@media (max-height:600px){ .ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{max-height:max(80px, calc(100dvh - 290px))} .tr-pop .sel-kbtn{height:30px} }
+.ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{overflow-x:hidden; scrollbar-width:thin; display:flex; flex-direction:column}
+.ch-pop.tr-pop:not(#_) .sel-kb .nm-row{width:100%; box-sizing:border-box; flex:none}
+.ch-pop.tr-pop:not(#_) .sel-kb .nm-key{min-width:0; flex:1 1 0}
 .tr-pop .nm-key.tr-key.sel-k{justify-content:space-between; text-align:left; gap:8px; padding:0 12px; transition:opacity .18s, filter .18s, transform .12s}
 .tr-pop .tr-key.sel-k .tr-txt{min-width:0; flex:1 1 auto}
 .tr-pop .tr-key.sel-k .tr-nm{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(13px, 2.1dvh, 15px)}
@@ -2533,7 +2539,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 576</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 577</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
