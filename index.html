@@ -477,6 +477,11 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .tr-key.sel-k.off{opacity:.33; filter:saturate(.25)}
 .tr-pop .sel-chk{width:22px; height:22px; border-radius:50%; flex:none; display:grid; place-items:center; background:var(--c); color:#120F22; font-size:13px; font-weight:900; line-height:1}
 .tr-pop .tr-key.sel-k.off .sel-chk{background:transparent; box-shadow:inset 0 0 0 2px rgba(255,255,255,.55); color:transparent}
+.tr-pop .sel-cue{width:100%; box-sizing:border-box}
+.tr-pop .sel-keys{display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; width:100%; transition:opacity .2s}
+.tr-pop .sel-keys.off{opacity:.3; pointer-events:auto}
+.tr-pop .sel-kbtn{height:clamp(32px, 5dvh, 40px); border-radius:10px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#fff; font:inherit; font-weight:700; font-size:clamp(13px, 2.2dvh, 15px); cursor:pointer; padding:0}
+.tr-pop .sel-kbtn[aria-pressed="true"]{background:linear-gradient(135deg,#5CF2FF,#B77BFF); color:#0A0918; border-color:transparent; box-shadow:0 0 12px rgba(183,123,255,.55)}
 .tr-pop .sel-bar{display:flex; gap:var(--trg, 8px); width:100%}
 .tr-pop .sel-bar .nm-key{max-width:none; height:var(--trk, 56px); border-radius:12px; font-size:clamp(14px, 2.3dvh, 16px); font-weight:700}
 .tr-pop .sel-bar .sel-all{flex:1 1 0; --c:#5CF2FF; border:1.5px solid rgba(92,242,255,.55); background:rgba(92,242,255,.1); color:#fff}
@@ -2528,7 +2533,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 575</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 576</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9277,6 +9282,9 @@ function selPick(ids){
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
   pop.innerHTML='<div class="nm-box"><div class="tr-wrap"><div class="tr-head"><button class="nm-back tr-back" type="button" aria-label="Retour" title="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nm-name tr-title">Ma sélection</div></div>'
     +'<div class="nm-kb tr-kb sel-kb" role="group" aria-label="Licks à travailler"></div>'
+    // v576 (demande de l'utilisateur) : tous les licks dans UNE tonalité précise, ou chacun dans la sienne
+    +'<div class="tr-cue sel-cue" role="group" aria-label="Tonalité"><button type="button" data-km="fix">Une tonalité pour tous</button><button type="button" data-km="own">Celle de chaque lick</button></div>'
+    +'<div class="sel-keys" role="group" aria-label="Tonalité pour tous"></div>'
     +'<div class="sel-bar"><button type="button" class="nm-key sel-all"></button><button type="button" class="nm-key sel-go"></button></div></div></div>';
   pop.querySelector('.nm-back').addEventListener('click',e=>{ e.stopPropagation(); trClose(()=>setTimeout(trChoose, 60)); });
   pop.addEventListener('click',e=>{ if(e.target===pop || e.target.classList.contains('nm-box') || e.target.classList.contains('tr-wrap')) trClose(); });
@@ -9295,10 +9303,19 @@ function selPick(ids){
       if(still && b.animate && j<16) b.animate([{transform:'translate(0,160px) rotate('+(ci?14:-14)+'deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],{duration:360, delay:j*35, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); });
     kb.appendChild(rw); }
   all.addEventListener('click',e=>{ e.stopPropagation(); if(on.size===ids.length) on.clear(); else ids.forEach(id=>on.add(id)); upd(); });
+  // v576 : choix de la tonalité (retenu pour la prochaine fois)
+  let km='fix', kk=state.key; try{ const o=JSON.parse(localStorage.getItem('gl-selkey')||'null'); if(o){ km=o.m==='own'? 'own' : 'fix'; if(o.k && KEYS.some(k=>k.id===o.k)) kk=o.k; } }catch(_){}
+  const cueEl=pop.querySelector('.sel-cue'), keysEl=pop.querySelector('.sel-keys');
+  KEYS.forEach(K=>{ const b=document.createElement('button'); b.type='button'; b.className='sel-kbtn'; b.dataset.k=K.id; b.textContent=K.label; b.setAttribute('aria-label','Tout en '+K.label);
+    b.addEventListener('click',e=>{ e.stopPropagation(); kk=K.id; km='fix'; updK(); }); keysEl.appendChild(b); });
+  const updK=()=>{ cueEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.km===km)); cueEl.dataset.on=km;
+    keysEl.classList.toggle('off', km!=='fix'); keysEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', km==='fix' && x.dataset.k===kk)); };
+  cueEl.querySelectorAll('button').forEach(x=>x.addEventListener('click',e=>{ e.stopPropagation(); km=x.dataset.km; updK(); }));
+  updK();
   go.addEventListener('click',e=>{ e.stopPropagation(); if(!on.size) return;
     const pick=ids.filter(id=>on.has(id));
-    try{ localStorage.setItem('gl-selout', JSON.stringify(ids.filter(id=>!on.has(id)))); }catch(_){}
-    trClose(()=>selStart(pick)); });
+    try{ localStorage.setItem('gl-selout', JSON.stringify(ids.filter(id=>!on.has(id)))); localStorage.setItem('gl-selkey', JSON.stringify({m:km, k:kk})); }catch(_){}
+    trClose(()=>selStart(pick, km==='fix'? kk : null)); });
   upd(); document.body.appendChild(pop);
 }
 function selHud(){ const h=$('train-hud'); if(!selRun.on){ if(!train.on) h.hidden=true; return; }
@@ -9310,11 +9327,14 @@ function selHud(){ const h=$('train-hud'); if(!selRun.on){ if(!train.on) h.hidde
   h.querySelector('.th-n').textContent=(selRun.i+1)+'/'+n;
   h.querySelector('button').onclick=()=>selStop();
   h.hidden=false; }
-function selGo(i){ selRun.i=i; state.cur=selRun.ids[i]; keyFor=state.cur; stop(); renderPlay(); if(chk.on) chkReset(); selHud(); trainBtn(); }
-async function selStart(pick){
+function selGo(i){ selRun.i=i; state.cur=selRun.ids[i]; keyFor=state.cur;
+  // v576 : tonalité imposée à tous, ou celle dans laquelle chaque lick a été écrit
+  { const l=byId(state.cur); const want=selRun.key || (l && (l.key || (l.wk && keyObj(l.wk).id))) || null; if(want && KEYS.some(k=>k.id===want) && state.key!==want){ state.key=want; renderKeys(); } }
+  stop(); renderPlay(); if(chk.on) chkReset(); selHud(); trainBtn(); }
+async function selStart(pick, key){
   const ids=(pick||activeIds()).filter(id=>byId(id)); if(!ids.length) return;
   if(train.on) trainStop(true);
-  Object.assign(selRun,{on:true, ids, i:0, hadMic:!!mic && mic.owner==='play'});
+  Object.assign(selRun,{on:true, ids, i:0, hadMic:!!mic && mic.owner==='play', key:key||null});
   if(!paused){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }   // pas de changement de lick automatique
   if(state.view!=='play') go('play');
   selGo(0);
