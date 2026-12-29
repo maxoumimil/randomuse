@@ -2202,6 +2202,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
 :root.th-neon:not(#_) .curve-svg.neon .nhead{stroke:#FFFFFF; stroke-opacity:.55; stroke-width:1.2}
 .curve-svg .ngrid{stroke:currentColor; stroke-opacity:.12; stroke-width:1}   /* v451 : degrés des accords, tous thèmes */
 .curve-svg .nlab{fill:currentColor; fill-opacity:.62; font-family:var(--font-body); font-size:12px; font-weight:600}
+.curve-svg .ndeg{fill:#FF5C72; fill-opacity:.6; font-family:var(--font-body); font-size:9.5px; font-weight:600; pointer-events:none}   /* v581 : degré de la 1re note */
 :root.th-neon:not(#_) .curve-svg.neon .ngrid{stroke:rgba(255,255,255,.09); stroke-opacity:1; stroke-width:1}
 :root.th-neon:not(#_) .curve-svg.neon .nlab{fill:#B5B2D8; fill-opacity:1; font-family:var(--font-body); font-size:12px; font-weight:500}
 /* portée (VexFlow dessine en noir) : lignes et notes claires sur la nuit ; note jouée = cyan lumineux */
@@ -2541,7 +2542,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 580</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 581</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4082,6 +4083,13 @@ function drawCurve(box, lick, keyId){
   NCH.forEach(c=>{ const x=X(c.p); if(x<L-2 || x>W-R+2) return;
     el('line',{x1:x.toFixed(1),x2:x.toFixed(1),y1:21,y2:H-3,'class':'ngrid'});
     const t=el('text',{x:(x+4).toFixed(1),y:15,'class':'nlab'},chordDeg(c)); const tt=document.createElementNS(NS,'title'); tt.textContent=chordName(k,c); t.appendChild(tt); });
+  // v581 (demande) : degré de la 1re note du lick (par rapport à la tonalité), petit, rouge discret, juste au-dessus de la courbe
+  { const e0=eR.find(e=>e.midi!==null) || eL.find(e=>e.midi!==null);
+    if(e0){ const MAJ=[0,2,4,5,7,9,11], dg=((((e0.g||DEGDEF[mod(e0.s,12)])-1)%7)+7)%7, df=mod(e0.s-MAJ[dg]+6,12)-6;
+      const lab=(df<0? '♭'.repeat(-df) : '♯'.repeat(df))+(dg+1);
+      const yTop=Math.min(...[e0.midi].concat(e0.xs.map(y=>y.midi)).map(m=>Y(m,e0.hand)));
+      const x0=X(e0.pos)+3, nearCh=NCH.some(c=>Math.abs(X(c.p)-x0)<44), up=yTop-9>=(nearCh? 30 : 11);   // pas sur le degré de l'accord
+      el('text',{x:x0.toFixed(1), y:(up? yTop-9 : Math.max(...[e0.midi].concat(e0.xs.map(y=>y.midi)).map(m=>Y(m,e0.hand)))+17).toFixed(1),'class':'ndeg'},lab); } }
   // position de chaque note (pour le point lumineux qui suit la lecture)
   svg._nx=evs.map(e=>e.midi===null? null : {x0:X(e.pos), x1:X(e.pos+e.d)});
   // courbe lissée, interrompue par les silences
