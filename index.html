@@ -470,7 +470,8 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .tr-key.got .tr-star{color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.8)}
 .tr-pop .tr-key.locked{opacity:.5}
 /* v563 : « Ma sélection » — tous les licks de la boucle en touches, cochés ; on décoche ceux qu'on ne veut pas */
-.tr-pop .nm-kb.sel-kb{max-height:min(60dvh, 540px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+.tr-pop .nm-kb.sel-kb{max-height:min(60dvh, 540px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y}
+.ch-pop.tr-pop .nm-box{overscroll-behavior:contain}   /* v585 : le défilement de la fenêtre ne passe pas à la page derrière */
 /* v577 (signalé par l'utilisateur) : avec beaucoup de licks, « C'est parti » passait sous l'écran → la liste défile, le reste (tonalité + boutons) reste visible */
 .ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{flex:0 1 auto; min-height:90px; max-height:max(90px, calc(100dvh - 190px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))}
 @media (max-height:600px){ .ch-pop.tr-pop:not(#_) .nm-kb.sel-kb{max-height:max(80px, calc(100dvh - 170px))} .tr-pop .sel-kbtn{height:30px} }
@@ -2563,7 +2564,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 584</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 585</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4768,7 +4769,8 @@ if(TOUCH){
   freezeVh(); addEventListener('resize',freezeVh); addEventListener('orientationchange',()=>{ vhW=0; setTimeout(freezeVh,300); });
   document.addEventListener('touchmove',e=>{
     if(state.view!=='play' || !(narrow.matches || phoneLike())) return;
-    if(e.target.closest && e.target.closest('#metro-pop, .clef-menu')) return;
+    // v585 (demande) : les fenêtres qui défilent (liste « Ma sélection » avec beaucoup de licks…) gardent le défilement au doigt
+    if(e.target.closest && e.target.closest('#metro-pop, .clef-menu, .ch-pop .nm-box')) return;
     if(e.cancelable) e.preventDefault();
   },{passive:false});
   // DEUX doigts qui glissent à gauche / à droite = page suivante / précédente (Jouer → Mes licks → Communauté → Réglages)
@@ -4842,7 +4844,7 @@ if(TOUCH){
       if(t2&&t2.on){ t2.dx=0; t2end(); }
       t2= i<0? null : {x:m.x,y:m.y,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:m.x,lt:performance.now()}; }
     else if(e.touches.length===1 && !t2busy){ const t=e.touches[0], i=PAGES.findIndex(p=>p[0]===state.view);
-      const skip=e.target.closest && e.target.closest('input, textarea, select, #metro-pop, .clef-menu, #editor-sec');
+      const skip=e.target.closest && e.target.closest('input, textarea, select, #metro-pop, .clef-menu, #editor-sec, .ch-pop');   // v585 : pas de changement de page depuis une fenêtre ouverte
       t2= (i<0 || skip || t.clientY>band())? null : {one:true,x:t.clientX,y:t.clientY,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:t.clientX,lt:performance.now()};
       // v280 : la page passe sur sa propre couche dès que le doigt se pose (pas d'à-coup au premier mouvement)
       if(t2) t2.v.style.willChange='transform, opacity'; }
