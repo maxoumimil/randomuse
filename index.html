@@ -2564,7 +2564,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 586</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 587</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3647,7 +3647,19 @@ function lhTrain(){ try{ return !!(train && train.on); }catch(_){ return false; 
 function splitOn(){ if(lhAuto()) return true; if(state.display==='curve' && !lhTrain()) return lhFree; return true; }
 function lhUI(){ const b=document.getElementById('lh-btn'), cw=document.getElementById('clef-wrap'); if(!b) return;
   const show=state.display==='curve' && !lhTrain(), auto=lhAuto(), on=auto || lhFree;
-  b.hidden=!show; if(cw) cw.style.display=show? 'none' : '';   // la clé ne sert à rien sur la courbe : place pour ce bouton sur téléphone
+  // v587 (demande) : passage portée ↔ courbe = la clé se transforme en mains (et inversement), vite et en douceur :
+  // l'ancien bouton tourne en rétrécissant et s'efface, le nouveau arrive en tournant et grandit, à la même place
+  const was=lhUI.shown; lhUI.shown=show;
+  const swap=()=>{ b.hidden=!show; if(cw) cw.style.display=show? 'none' : ''; };
+  let still=true; try{ still=!matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
+  const cb=document.getElementById('clef-btn');
+  if(was===undefined || was===show || !still || !b.animate || !cb){ if(lhUI.anim){ lhUI.anim.cancel(); lhUI.anim=null; } swap(); }
+  else { const tok=lhUI.tok=(lhUI.tok||0)+1, outEl=show? cb : b, inEl=show? b : cb;
+    if(lhUI.anim){ lhUI.anim.cancel(); }
+    const a=outEl.animate([{transform:'scale(1) rotate(0deg)', opacity:1, filter:'blur(0)'},{transform:'scale(.25) rotate(-110deg)', opacity:0, filter:'blur(2px)'}],{duration:140, easing:'cubic-bezier(.5,0,.9,.6)', fill:'forwards'});
+    lhUI.anim=a;
+    a.onfinish=()=>{ if(tok!==lhUI.tok) return; a.cancel(); lhUI.anim=null; swap();
+      inEl.animate([{transform:'scale(.25) rotate(110deg)', opacity:0, filter:'blur(2px)'},{transform:'scale(1.08) rotate(-6deg)', opacity:1, filter:'blur(0)', offset:.75},{transform:'scale(1) rotate(0deg)', opacity:1, filter:'blur(0)'}],{duration:240, easing:'cubic-bezier(.2,.8,.2,1)'}); }; }   // la clé ne sert à rien sur la courbe : place pour ce bouton sur téléphone
   b.setAttribute('aria-pressed', on); b.classList.toggle('lh-auto', auto);
   const t=auto? 'Main gauche libre : automatique pendant « Ma sélection »' : on? 'Main gauche libre (sous le point de partage) : activée' : 'Main gauche libre : jouer des accords à la main gauche sans être corrigé';
   b.title=t; b.setAttribute('aria-label',t); }
