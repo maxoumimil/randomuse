@@ -2486,6 +2486,14 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <button class="btn small" id="midi-btn">Connecter un clavier MIDI</button>
             <span class="sync" id="midi-status">Branche ton clavier en USB : il est reconnu tout seul.</span>
           </div>
+          <!-- v583 (demande) : point de partage réglable : en dessous, la main gauche accompagne sans être corrigée -->
+          <span class="label" style="margin-top:14px">Main gauche libre</span>
+          <p class="io-help">En déchiffrage, les touches jouées sous ce point sonnent mais ne sont pas corrigées : tu peux accompagner le lick avec des accords à la main gauche.</p>
+          <div class="chips" style="align-items:center">
+            <button class="btn small" id="split-dn" aria-label="Point de partage plus grave">−</button>
+            <span class="sync" id="split-lbl" style="min-width:150px; text-align:center">Do 4 (do central)</span>
+            <button class="btn small" id="split-up" aria-label="Point de partage plus aigu">+</button>
+          </div>
         </div>
       </div>
       <!-- v322 : instrument écouté par le déchiffrage au micro -->
@@ -2542,7 +2550,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 582</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 583</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7865,12 +7873,24 @@ addEventListener('focus', ()=>midiRescan()); document.addEventListener('visibili
 /* touches enfoncées en ce moment (note → instant de l'appui) : sert à reconnaître les notes jouées ensemble */
 const midiHeld=new Map();
 const CHORD_WIN=150; // ms : des touches enfoncées à moins de 150 ms d'écart forment un accord (éditeur)
+// v583 : point de partage du clavier MIDI en déchiffrage (do central par défaut) : en dessous = main gauche libre.
+// Réglable dans Réglages (localStorage 'gl-split'), de do2 à do5 ; 0 = désactivé (toutes les touches corrigées)
+let MIDI_SPLIT=60;
+try{ const v=parseInt(localStorage.getItem('gl-split'),10); if(v===0 || (v>=36 && v<=72)) MIDI_SPLIT=v; }catch(_){}
+const SPLIT_NM=['Do','Do♯','Ré','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
+function splitUI(){ const b=document.getElementById('split-lbl'); if(!b) return;
+  b.textContent=!MIDI_SPLIT? 'Désactivée (tout est corrigé)' : SPLIT_NM[MIDI_SPLIT%12]+' '+(Math.floor(MIDI_SPLIT/12)-1)+(MIDI_SPLIT===60? ' (do central)' : '');
+  document.getElementById('split-dn').disabled=!MIDI_SPLIT; document.getElementById('split-up').disabled=MIDI_SPLIT>=72; }
+function splitSet(v){ MIDI_SPLIT=v; try{ localStorage.setItem('gl-split', String(v)); }catch(_){} splitUI(); }
+document.getElementById('split-dn').onclick=()=>splitSet(MIDI_SPLIT<=36? 0 : MIDI_SPLIT-1);
+document.getElementById('split-up').onclick=()=>splitSet(!MIDI_SPLIT? 36 : Math.min(72, MIDI_SPLIT+1));
+splitUI();
 function onMidi(e){
   const [st,note,vel]=e.data; const cmd=st&0xf0;
   if(cmd===0x80||(cmd===0x90&&!vel)){
     midiHeld.delete(note);
     if(rec) recOff(note, e.timeStamp||performance.now());
-    if(state.view==='play' && mic && mic.midi && mic.owner==='play') chkRelease(note);
+    if(state.view==='play' && mic && mic.midi && mic.owner==='play' && note>=MIDI_SPLIT) chkRelease(note);
     return;
   }
   if(cmd!==0x90) return;
@@ -7880,7 +7900,8 @@ function onMidi(e){
   // page Jouer : le clavier sonne (un clavier maître n'a pas de son) et, en déchiffrage, la note est vérifiée tout de suite
   if(state.view==='play'){
     ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master);
-    if(mic && mic.midi && mic.owner==='play') chkNote(note);
+    // v583 (demande) : sous le do central = main gauche libre (accompagnement) : elle sonne mais n'est pas corrigée
+    if(mic && mic.midi && mic.owner==='play' && note>=MIDI_SPLIT) chkNote(note);
     return;
   }
   // v248 : sur les autres pages (et dans Mes licks sans l'éditeur), le clavier sonne aussi
@@ -8610,7 +8631,7 @@ const chkName=x=>{ const k=keyObj(state.key); return spell(k, x, x-60-shiftFor(k
 function chkChord(m,t){
   if(!chk.att) chk.att=new Set();
   chk.att.add(m);   // touches de cette tentative d'accord
-  const held=[...midiHeld.keys()];
+  const held=[...midiHeld.keys()].filter(h=>h>=MIDI_SPLIT);   // v583 : la main gauche (sous le do central) ne compte pas
   let main=null;
   if(!chk.rel){
     const need=t.xd.map(dm=>mod(t.pc+dm,12));
