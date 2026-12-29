@@ -2214,7 +2214,12 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
   html .play-btns{gap:2px; padding-left:3px; padding-right:3px}
   html .play-btns .btn-grp{gap:1px}
   html .play-btns :is(#pause-btn,#prev-btn,#next-btn,#metro-btn,#clef-btn,#pie-btn,#read-btn,#train-btn,#lh-btn){width:33px; height:33px}
-}.curve-svg .ndeg{fill:#FF5C72; fill-opacity:.6; font-family:var(--font-body); font-size:9.5px; font-weight:600; pointer-events:none}   /* v581 : degré de la 1re note */
+}/* v588 (demande) : éteint = UNE main (gauche), au centre ; allumé = elle glisse à sa place et la main droite apparaît */
+#lh-btn .lh-l{transform:translateX(5.6px); transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#lh-btn .lh-r{transform-origin:17.8px 15px; transform:scale(.15); opacity:0; transition:transform .34s cubic-bezier(.3,1.6,.5,1) .05s, opacity .18s .05s}
+#lh-btn[aria-pressed="true"] .lh-l{transform:none}
+#lh-btn[aria-pressed="true"] .lh-r{transform:none; opacity:1}
+@media (prefers-reduced-motion: reduce){ #lh-btn .lh-l, #lh-btn .lh-r{transition:none} }.curve-svg .ndeg{fill:#FF5C72; fill-opacity:.6; font-family:var(--font-body); font-size:9.5px; font-weight:600; pointer-events:none}   /* v581 : degré de la 1re note */
 :root.th-neon:not(#_) .curve-svg.neon .ngrid{stroke:rgba(255,255,255,.09); stroke-opacity:1; stroke-width:1}
 :root.th-neon:not(#_) .curve-svg.neon .nlab{fill:#B5B2D8; fill-opacity:1; font-family:var(--font-body); font-size:12px; font-weight:500}
 /* portée (VexFlow dessine en noir) : lignes et notes claires sur la nuit ; note jouée = cyan lumineux */
@@ -2432,7 +2437,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
       <!-- v586 (demande) : en mode courbe, bouton « main gauche libre » (deux petites mains) À LA PLACE du bouton de clé (le cercle ne bouge pas) ; automatique pendant « Ma sélection » -->
-      <button class="disp-btn" id="lh-btn" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="1.8" y="11.6" width="7.4" height="8.6" rx="2.8"/></g><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3.1 12.4V7.6M5.5 12V5.4M7.9 12.4V6.8M8.6 15.6l2.1-2.9"/></g><g transform="translate(24,0) scale(-1,1)"><g fill="currentColor"><rect x="1.8" y="11.6" width="7.4" height="8.6" rx="2.8"/></g><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3.1 12.4V7.6M5.5 12V5.4M7.9 12.4V6.8M8.6 15.6l2.1-2.9"/></g></g></svg></button>
+      <button class="disp-btn" id="lh-btn" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g class="lh-l"><g fill="currentColor"><rect x="1.8" y="11.6" width="7.4" height="8.6" rx="2.8"/></g><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3.1 12.4V7.6M5.5 12V5.4M7.9 12.4V6.8M8.6 15.6l2.1-2.9"/></g></g><g class="lh-r"><g transform="translate(24,0) scale(-1,1)"><g fill="currentColor"><rect x="1.8" y="11.6" width="7.4" height="8.6" rx="2.8"/></g><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3.1 12.4V7.6M5.5 12V5.4M7.9 12.4V6.8M8.6 15.6l2.1-2.9"/></g></g></g></svg></button>
       <div class="metro-wrap" id="metro-wrap">
       <button class="disp-btn" id="metro-btn" aria-pressed="false" aria-expanded="false" aria-controls="metro-pop" aria-label="Métronome" title="Métronome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 3h5.6L19 21H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 17h12" stroke="currentColor" stroke-width="1.8"/><path d="M12 17l4.6-9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.8" cy="7" r="1.6" fill="currentColor"/></svg></button>
       <div class="metro-pop" id="metro-pop" role="dialog" aria-label="Métronome">
@@ -2564,7 +2569,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 587</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 588</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
