@@ -2214,12 +2214,13 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
   html .play-btns{gap:2px; padding-left:3px; padding-right:3px}
   html .play-btns .btn-grp{gap:1px}
   html .play-btns :is(#pause-btn,#prev-btn,#next-btn,#metro-btn,#clef-btn,#pie-btn,#read-btn,#train-btn,#lh-btn){width:33px; height:33px}
-}/* v588 (demande) : éteint = UNE main (gauche), au centre ; allumé = elle glisse à sa place et la main droite apparaît */
-#lh-btn .lh-l{transform:translateX(5.6px); transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-#lh-btn .lh-r{transform-origin:17.8px 15px; transform:scale(.15); opacity:0; transition:transform .34s cubic-bezier(.3,1.6,.5,1) .05s, opacity .18s .05s}
-#lh-btn[aria-pressed="true"] .lh-l{transform:none}
-#lh-btn[aria-pressed="true"] .lh-r{transform:none; opacity:1}
-@media (prefers-reduced-motion: reduce){ #lh-btn .lh-l, #lh-btn .lh-r{transition:none} }.curve-svg .ndeg{fill:#FF5C72; fill-opacity:.6; font-family:var(--font-body); font-size:9.5px; font-weight:600; pointer-events:none}   /* v581 : degré de la 1re note */
+}/* v589 (demande) : éteint = UNE main (la DROITE), au centre ; allumé = elle glisse à sa place et la main gauche apparaît */
+#lh-btn .lh-r{transform:translateX(-5.6px); transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#lh-btn .lh-l{transform-origin:6.2px 15px; transform:scale(.15); opacity:0; transition:transform .34s cubic-bezier(.3,1.6,.5,1) .05s, opacity .18s .05s}
+#lh-btn[aria-pressed="true"] .lh-l{transform:none; opacity:1}
+#lh-btn[aria-pressed="true"] .lh-r{transform:none}
+@media (prefers-reduced-motion: reduce){ #lh-btn .lh-l, #lh-btn .lh-r{transition:none} }
+.curve-svg .ndeg{fill:#FF5C72; fill-opacity:.6; font-family:var(--font-body); font-size:9.5px; font-weight:600; pointer-events:none}   /* v581 : degré de la 1re note */
 :root.th-neon:not(#_) .curve-svg.neon .ngrid{stroke:rgba(255,255,255,.09); stroke-opacity:1; stroke-width:1}
 :root.th-neon:not(#_) .curve-svg.neon .nlab{fill:#B5B2D8; fill-opacity:1; font-family:var(--font-body); font-size:12px; font-weight:500}
 /* portée (VexFlow dessine en noir) : lignes et notes claires sur la nuit ; note jouée = cyan lumineux */
@@ -2569,7 +2570,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 588</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 589</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
