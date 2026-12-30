@@ -468,6 +468,11 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .nm-key.tr-key{max-width:none; height:64px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; padding:0 10px}
 .tr-pop .tr-star{font-size:24px; line-height:1; color:rgba(255,255,255,.35); display:inline-block}
 .tr-pop .tr-key.got .tr-star{color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.8)}
+/* v599 : 3 étoiles par mode */
+.tr-stars{display:inline-flex; gap:1px; line-height:1; flex:none}
+.tr-stars i{font-style:normal; display:inline-block; font-size:clamp(14px, 2.4dvh, 19px); color:rgba(255,255,255,.3)}
+.tr-stars i.on{color:#FFE15A; text-shadow:0 0 9px rgba(255,225,90,.8)}
+.tr-page .tp-card h3 b .tr-stars i{font-size:15px}
 .tr-pop .tr-key.locked{opacity:.5}
 /* v563 : « Ma sélection » — tous les licks de la boucle en touches, cochés ; on décoche ceux qu'on ne veut pas */
 .tr-pop .nm-kb.sel-kb{max-height:min(60dvh, 540px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y}
@@ -2683,7 +2688,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 598</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 599</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9349,14 +9354,16 @@ function trainWin(){
   const L=TRAIN_LV[train.lv], last=train.i>=train.keys.length-1;
   if(last){
     trainClockStop();
-    if(train.errs){ trainEnd(false); return; }
-    // v457 : mode réussi sans faute → étoile gagnée, puis retour au clavier des modes (l'étoile s'y allume)
-    const id=train.id, lv=train.lv, had=trStars(id).includes(L.id); trStarAdd(id, lv);
-    const ms=trainMs(), b=train.timed? trBestSet(id, lv, ms) : {rank:-1, first:true};
+    // v599 : 3 étoiles moins une par faute ; 3 fautes ou plus = pas d'étoile (écran de fin)
+    const nS=Math.max(0, 3-train.errs);
+    if(!nS){ trainEnd(false); return; }
+    const id=train.id, lv=train.lv, prev=trStarN(id, L.id); trStarSet(id, lv, nS);
+    const ms=trainMs(), b=(train.timed && !train.errs)? trBestSet(id, lv, ms) : {rank:-1, first:true};   // record de temps : seulement sans faute
     chk.done=true; chk.fin=false;
-    if(!train.timed) chkMsg(L.name+' : sans faute ! ★','win'); else
-    chkMsg(L.name+' : sans faute ! ★ en '+trFmt(ms)+(b.rank===0 && !b.first? ' · nouveau record !' : b.rank>0? ' · '+(b.rank+1)+'e meilleur temps' : (!b.first? ' (record '+trFmt(b.best)+')' : '')),'win');
-    train.t=setTimeout(()=>{ if(!train.on || train.id!==id) return; trainStop(); trOpen(id, had? null : lv, b.rank>=0? {lv, rank:b.rank} : null); }, 1600);
+    const head=L.name+' : '+(train.errs? train.errs+' faute'+(train.errs>1?'s':'')+' · ' : 'sans faute ! ')+trStarTxt(nS);
+    if(!train.timed || train.errs) chkMsg(head,'win'); else
+    chkMsg(head+' en '+trFmt(ms)+(b.rank===0 && !b.first? ' · nouveau record !' : b.rank>0? ' · '+(b.rank+1)+'e meilleur temps' : (!b.first? ' (record '+trFmt(b.best)+')' : '')),'win');
+    train.t=setTimeout(()=>{ if(!train.on || train.id!==id) return; trainStop(); trOpen(id, nS>prev? {lv, from:prev, to:nS} : null, b.rank>=0? {lv, rank:b.rank} : null); }, 1600);
     return;
   }
   if(L.rand){ trainWait('Bravo ! Attends la tonalité…', train.i+1); return; }
@@ -9381,7 +9388,7 @@ function trainEnd(all){
     chkMsg(L.name+' : '+n+' erreur'+(n>1?'s':''),'bad');
     e.innerHTML='<div><h3></h3><p></p><div class="te-btns"><button type="button" class="btn primary" id="te-again">Recommencer</button><button type="button" class="btn" id="te-done">Autre mode</button></div></div>';
     e.querySelector('h3').textContent=L.name+' : terminé';
-    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+(train.timed? ' en '+trFmt(trainMs()) : '')+'. Réussis toutes les tonalités sans faute pour gagner l\'étoile (et un record de temps).';
+    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+(train.timed? ' en '+trFmt(trainMs()) : '')+'. Pas d\'étoile cette fois : 0 faute = ★★★, 1 faute = ★★☆, 2 fautes = ★☆☆ (et un record de temps sans faute).';
     const lv=train.lv, id=train.id, tm=train.timed; $('te-again').onclick=()=>trainStart(id, lv, tm);
     $('te-done').onclick=()=>{ trainStop(); trOpen(id); };
     e.hidden=false; return;
@@ -9394,15 +9401,22 @@ function trainEnd(all){
    Une ÉTOILE s'allume sur la touche d'un mode quand toutes ses tonalités ont été réussies sans faute (gardée sur l'appareil). */
 const TR_KEY='gl-trainstars';
 function trAll(){ try{ const o=JSON.parse(localStorage.getItem(TR_KEY)||'{}'); return o&&typeof o==='object'? o : {}; }catch(_){ return {}; } }
-function trStars(id){ const a=trAll()[id]; return Array.isArray(a)? a : []; }
-function trStarAdd(id, lv){ const o=trAll(), s=new Set(Array.isArray(o[id])? o[id] : []); s.add(TRAIN_LV[lv].id); o[id]=[...s];
+/* v599 (demande) : 3 ÉTOILES par mode : 0 faute = 3, 1 faute = 2, 2 fautes = 1, 3 fautes ou plus = 0 ; on garde le MEILLEUR score.
+   Stockage par lick : {semi:3, tons:1, …} (ancien format = liste des modes gagnés sans faute → 3 étoiles chacun) */
+function trStarMap(id){ const a=trAll()[id]; if(Array.isArray(a)){ const o={}; a.forEach(k=>{ o[k]=3; }); return o; } return (a && typeof a==='object')? a : {}; }
+function trStarN(id, lvId){ const n=+trStarMap(id)[lvId]; return n>0? Math.min(3,n) : 0; }
+function trStarSet(id, lv, n){ const o=trAll(), m=trStarMap(id), k=TRAIN_LV[lv].id; if(n>(m[k]||0)) m[k]=n; o[id]=m;
   try{ localStorage.setItem(TR_KEY, JSON.stringify(o)); }catch(_){} }
+const TR_STAR_FREE=6;   // « Au hasard » : au moins 6 étoiles sur les 12 des 4 premiers modes
+function trStarSum4(id){ return TRAIN_LV.slice(0,4).reduce((t,L)=>t+trStarN(id, L.id), 0); }
+function trStarsHtml(n){ let h='<span class="tr-stars" aria-hidden="true">'; for(let k=0;k<3;k++) h+='<i class="'+(k<n?'on':'')+'">★</i>'; return h+'</span>'; }
+const trStarTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const TR_NAMES=['Par ½ ton','Par ton','Par quarte','Par quinte','Au hasard'];
 const trPop={el:null};
 function trOpen(id, fresh, recLv){
   const l=byId(id); if(!l || trPop.el) return;
   const tt=trTimes(id);
-  const st=trStars(id), four=TRAIN_LV.slice(0,4).every(L=>st.includes(L.id));
+  const sum4=trStarSum4(id), four=sum4>=TR_STAR_FREE;   // v599 : hasard débloqué à 6 étoiles sur 12
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
   // v466 : la flèche retour est dans la ligne du titre (← nom ⏱), tout le bloc a la même largeur
   pop.innerHTML='<div class="nm-box"><div class="tr-wrap"><div class="tr-head"><button class="nm-back tr-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nm-name tr-title"></div>'
@@ -9449,14 +9463,15 @@ function trOpen(id, fresh, recLv){
     n++; }
   [[0,1],[2,3],[4]].forEach((row,ri)=>{ const rw=document.createElement('div'); rw.className='nm-row';
     row.forEach((lv,ci)=>{
-      const L=TRAIN_LV[lv], lock=L.rand && !four, got=st.includes(L.id);
+      const L=TRAIN_LV[lv], lock=L.rand && !four, nS=trStarN(id, L.id), got=nS>0;
       const b=document.createElement('button'); b.type='button'; b.className='nm-key tr-key'+(lock?' locked':'')+(got?' got':'');
       b.style.setProperty('--c', kbCol(lv/4));
-      b.innerHTML='<span class="tr-txt"><span class="tr-nm"></span></span><span class="tr-star" aria-hidden="true">'+(got?'★':'☆')+'</span>';
+      const shownN=(fresh && fresh.lv===lv)? fresh.from : nS;   // étoiles qu'on vient de gagner : allumées ensuite, une par une
+      b.innerHTML='<span class="tr-txt"><span class="tr-nm"></span>'+(lock? '<small class="tr-sub">'+sum4+' / '+TR_STAR_FREE+' ★</small>' : '')+'</span>'+trStarsHtml(lock? 0 : shownN);
       b.querySelector('.tr-nm').textContent=(lock?'🔒 ':'')+TR_NAMES[lv];
-      b.setAttribute('aria-label', TR_NAMES[lv]+(got?' (étoile gagnée)':'')+(lock?' (verrouillé)':''));
+      b.setAttribute('aria-label', TR_NAMES[lv]+' : '+nS+' étoile'+(nS>1?'s':'')+' sur 3'+(lock?' (verrouillé : '+sum4+' étoiles sur '+TR_STAR_FREE+')':''));
       b.addEventListener('click',e=>{ e.stopPropagation();
-        if(lock){ toast('Gagne d\'abord les 4 étoiles (½ ton, ton, quarte, quinte) pour débloquer le hasard.'); return; }
+        if(lock){ toast('Gagne au moins '+TR_STAR_FREE+' étoiles sur les 12 (½ ton, ton, quarte, quinte) pour débloquer le hasard : tu en as '+sum4+'.'); return; }
         // v459 (demande) : le texte de la case dézoome, la case se sépare en deux : horloge (chrono) / horloge barrée (sans chrono)
         const h=e.target.closest && e.target.closest('.tr-half');
         if(h){ const tm=h.dataset.tm==='1'; trClose(()=>trainStart(id, lv, tm)); return; }
@@ -9468,10 +9483,11 @@ function trOpen(id, fresh, recLv){
         b.animate([{transform:'translate('+dx+'px,'+dy+'px) rotate('+(ci%2?18:-18)+'deg) scale(.5)', opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],
           {duration:380, delay:n*40, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards'}); }
       // étoile qu'on vient de gagner : elle s'allume en grossissant
-      if(fresh===lv){ const s=b.querySelector('.tr-star'); s.textContent='☆';
-        setTimeout(()=>{ s.textContent='★'; b.classList.add('got');
-          if(s.animate) s.animate([{transform:'scale(0) rotate(-90deg)'},{transform:'scale(1.8) rotate(10deg)', offset:.6},{transform:'scale(1)'}],{duration:600, easing:'cubic-bezier(.2,1.3,.4,1)'});
-          sfx('win'); }, 520); }
+      if(fresh && fresh.lv===lv){ const is=[...b.querySelectorAll('.tr-stars i')];
+        for(let k=fresh.from;k<fresh.to;k++){ const s=is[k]; if(!s) continue;
+          setTimeout(()=>{ s.classList.add('on'); b.classList.add('got');
+            if(s.animate) s.animate([{transform:'scale(0) rotate(-90deg)'},{transform:'scale(1.8) rotate(10deg)', offset:.6},{transform:'scale(1)'}],{duration:600, easing:'cubic-bezier(.2,1.3,.4,1)'});
+            if(k===fresh.to-1) sfx('win'); }, 520+(k-fresh.from)*260); } }
       n++; });
     kb.appendChild(rw); });
   document.body.appendChild(pop);
@@ -9509,16 +9525,17 @@ function trSplit(b){
 /* v461 : page « Chronos » d'un lick — une carte par type d'entraînement avec ses 5 meilleurs temps (le nouveau en jaune) */
 function trTimesPage(id, recLv){
   const l=byId(id); if(!l || document.querySelector('.tr-page')) return;
-  const tt=trTimes(id), st=trStars(id), pg=document.createElement('div');
+  const tt=trTimes(id), pg=document.createElement('div');
   pg.className='tr-page'; pg.setAttribute('role','dialog'); pg.setAttribute('aria-label','Mes chronos');
   pg.innerHTML='<div class="tp-head"><button type="button" class="nm-back tp-back" aria-label="Retour" title="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
     +'<div class="tp-tt"><h2>'+ICO_CLOCK+'<span>Chronos</span></h2><p></p></div><span aria-hidden="true"></span></div><div class="tp-grid"></div>';
   pg.querySelector('.tp-tt p').textContent=l.name;
   const g=pg.querySelector('.tp-grid');
   TRAIN_LV.forEach((L,lv)=>{ const top=tt[L.id]||[], c=document.createElement('section'); c.className='tp-card'; c.style.setProperty('--c', kbCol(lv/4));
-    c.innerHTML='<h3><span></span><b aria-hidden="true">'+(st.includes(L.id)?'★':'☆')+'</b></h3><ol></ol>';
+    const nS=trStarN(id, L.id);
+    c.innerHTML='<h3><span></span><b aria-hidden="true">'+trStarsHtml(nS)+'</b></h3><ol></ol>';
     c.querySelector('h3 span').textContent=TR_NAMES[lv];
-    if(st.includes(L.id)) c.classList.add('got');
+    if(nS) c.classList.add('got');
     const ol=c.querySelector('ol');
     for(let j=0;j<5;j++){ const li=document.createElement('li');
       li.innerHTML='<span class="tp-rk"></span><span class="tp-t"></span>';
