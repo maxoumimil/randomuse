@@ -2683,7 +2683,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 596</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 597</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8083,6 +8083,12 @@ function lhJudge(note){
     const t=ex[pos], low=Math.min(0, ...((t.xd && t.xd.length)? t.xd : [0])), target=chk.ref+(t.midi-ex[pos-1].midi)+low;
     if(note<target-LH_GAP){ lhKeys.add(note); return; }   // main gauche
     chkNote(note); return;
+  }
+  // v597 (bug signalé : la main gauche jouée 3 octaves plus bas était prise pour le début du lick) : au DÉBUT, on se repère sur l'octave
+  // ÉCRITE de la 1re note : plus grave qu'une octave + une quarte sous elle = main gauche (la mélodie peut être jouée une octave plus bas ou plus haut)
+  if(chk.on && !chk.done && ex.length && pos===0 && ex[0]){
+    const t=ex[0], low=Math.min(0, ...((t.xd && t.xd.length)? t.xd : [0]));
+    if(note < t.midi+low-12-LH_GAP){ lhKeys.add(note); return; }
   }
   // début du lick (ou lick fini : la touche relance) : on regroupe les touches jouées ensemble
   lhBuf.push(note); clearTimeout(lhBufT);
