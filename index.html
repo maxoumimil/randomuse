@@ -2621,7 +2621,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           </div>
           <!-- v592 (demande) : plus de point de partage fixe : la séparation suit la main droite -->
           <span class="label" style="margin-top:14px">Main gauche libre</span>
-          <p class="io-help">En déchiffrage, ta main gauche peut accompagner le lick avec des accords, où tu veux sur le clavier : tout ce que tu joues plus d'une quarte sous la note attendue sonne mais n'est pas corrigé. En mode courbe, active-la avec le bouton aux deux mains ; sur la portée et dans « Ma sélection », elle est toujours active.</p>
+          <p class="io-help">En déchiffrage, ta main gauche peut accompagner le lick avec des accords, où tu veux sur le clavier : tout ce que tu joues plus d'une quarte sous la note attendue sonne mais n'est pas corrigé. Elle est toujours active sur les licks à une portée. Sur les licks à deux portées, tes deux mains sont corrigées, chacune avec sa partie.</p>
         </div>
       </div>
       <!-- v322 : instrument écouté par le déchiffrage au micro -->
@@ -2683,7 +2683,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 593</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 594</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3760,12 +3760,16 @@ function updateDispBtn(){
 }
 /* v584 (demande) : « main gauche libre » (point de partage MIDI, réglé dans Réglages) :
    portée / entraînement = toujours ; courbe (exploration) = seulement si le bouton #lh-btn est allumé ; « Ma sélection » = automatique */
-var lhFree=false; try{ lhFree=localStorage.getItem('gl-lhfree')==='1'; }catch(_){}
+// v594 (demande : « sur un lick à une portée, la main gauche fait ce qu'elle veut ») : main gauche libre ALLUMÉE par défaut (aussi en mode courbe) ;
+// le bouton aux deux mains permet seulement de la couper. Remise à « allumée » une fois sur chaque appareil ('gl-lhmig594').
+var lhFree=true; try{ if(localStorage.getItem('gl-lhmig594')) lhFree=localStorage.getItem('gl-lhfree')!=='0'; else { localStorage.setItem('gl-lhmig594','1'); localStorage.setItem('gl-lhfree','1'); } }catch(_){}
+function lhTwo(){ try{ const l=curLick(); return !!(l && Array.isArray(l.lh) && l.lh.length); }catch(_){ return false; } }   // lick à deux portées : les deux mains sont corrigées (v593), pas de bouton
 function lhAuto(){ try{ return !!(selRun && selRun.on); }catch(_){ return false; } }
 function lhTrain(){ try{ return !!(train && train.on); }catch(_){ return false; } }
-function splitOn(){ if(lhAuto()) return true; if(state.display==='curve' && !lhTrain()) return lhFree; return true; }
+// v594 (demande : « le bouton ne sert à rien ») : main gauche libre TOUJOURS active (licks à une portée ; les licks à deux portées ont les deux mains corrigées)
+function splitOn(){ return true; }
 function lhUI(){ const b=document.getElementById('lh-btn'), cw=document.getElementById('clef-wrap'); if(!b) return;
-  const show=state.display==='curve' && !lhTrain(), auto=lhAuto(), on=auto || lhFree;
+  const show=false, auto=lhAuto(), on=auto || lhFree;   // v594 : bouton retiré (toujours caché), la clé reste en mode courbe
   // v587 (demande) : passage portée ↔ courbe = la clé se transforme en mains (et inversement), vite et en douceur :
   // l'ancien bouton tourne en rétrécissant et s'efface, le nouveau arrive en tournant et grandit, à la même place
   const was=lhUI.shown; lhUI.shown=show;
