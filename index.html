@@ -2621,7 +2621,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           </div>
           <!-- v592 (demande) : plus de point de partage fixe : la séparation suit la main droite -->
           <span class="label" style="margin-top:14px">Main gauche libre</span>
-          <p class="io-help">En déchiffrage, ta main gauche peut accompagner le lick avec des accords, où tu veux sur le clavier : tout ce que tu joues plus d'une quarte sous la note attendue sonne mais n'est pas corrigé. Elle est toujours active sur les licks à une portée. Sur les licks à deux portées, tes deux mains sont corrigées, chacune avec sa partie.</p>
+          <p class="io-help">Pendant « Ma sélection », ta main gauche peut accompagner les licks à une portée avec des accords, où tu veux sur le clavier : tout ce que tu joues plus d'une quarte sous la note attendue sonne mais n'est pas corrigé. Ailleurs, toutes les touches sont corrigées. Sur les licks à deux portées, tes deux mains sont corrigées, chacune avec sa partie.</p>
         </div>
       </div>
       <!-- v322 : instrument écouté par le déchiffrage au micro -->
@@ -2683,7 +2683,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 594</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 595</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3767,7 +3767,8 @@ function lhTwo(){ try{ const l=curLick(); return !!(l && Array.isArray(l.lh) && 
 function lhAuto(){ try{ return !!(selRun && selRun.on); }catch(_){ return false; } }
 function lhTrain(){ try{ return !!(train && train.on); }catch(_){ return false; } }
 // v594 (demande : « le bouton ne sert à rien ») : main gauche libre TOUJOURS active (licks à une portée ; les licks à deux portées ont les deux mains corrigées)
-function splitOn(){ return true; }
+// v595 (demande) : main gauche libre SEULEMENT pendant « Ma sélection » (plusieurs licks enchaînés) ; ailleurs toutes les touches sont corrigées
+function splitOn(){ return lhAuto(); }
 function lhUI(){ const b=document.getElementById('lh-btn'), cw=document.getElementById('clef-wrap'); if(!b) return;
   const show=false, auto=lhAuto(), on=auto || lhFree;   // v594 : bouton retiré (toujours caché), la clé reste en mode courbe
   // v587 (demande) : passage portée ↔ courbe = la clé se transforme en mains (et inversement), vite et en douceur :
@@ -8614,7 +8615,7 @@ function chkReset(){
   // v454 : entraînement = vraies notes de la tonalité demandée (pas relatif), même sur la courbe
   chk.rel=state.display==='curve' && !train.on && !(selRun && selRun.on); chk.ref=null;   // v579 (demande) : « Ma sélection » = vraies hauteurs dans la tonalité, même sur la courbe
   chk.gen=(chk.gen||0)+1;   // v593
-  chk.sig=chkSig(); chk.exp=chkTargets(); if(chk.L) chk.rel=false; chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false; chk.fin=false;
+  chk.sig=chkSig(); chk.exp=chkTargets(); if(chk.L) chk.rel=false; chk.iv=!!(selRun && selRun.on) && !chk.L; chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false; chk.fin=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
   chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
   chk.nt=null; chk.silT=null; chk.skipP=null; chk.off=null;
@@ -8846,7 +8847,11 @@ function chkNote(m){
   if(!chk.on || chk.done || !chk.exp.length) return;
   const t=chk.exp[chk.pos];
   if(t.xd.length>1){ chkChord(m,t); return; }
-  const right=!chk.rel? mod(m,12)===t.pc : chk.pos===0? true : m===chk.ref+(t.midi-chk.exp[chk.pos-1].midi);
+  // v595 (demande) : « Ma sélection » = les NOTES et les INTERVALLES comptent : 1re note = bonne note (octave libre), puis chaque note
+  // exactement à l'intervalle écrit depuis la précédente (bonne octave) ; une fausse note éteint la courbe et on reprend ce lick
+  const ivOk=!chk.iv || chk.pos===0 || chk.ref==null || m===chk.ref+(t.midi-chk.exp[chk.pos-1].midi);
+  const right=!chk.rel? (mod(m,12)===t.pc && ivOk) : chk.pos===0? true : m===chk.ref+(t.midi-chk.exp[chk.pos-1].midi);
+  if(!right && !chk.rel && mod(m,12)===t.pc && !ivOk){ chkError(m, 'tu as joué '+chkName(m)+' à la mauvaise octave'); return; }
   // v561 : petite note (acciaccature) jouée avant la note attendue : acceptée sans compter (facultative)
   if(!right && t.gd && t.gd.length){ const ok=!chk.rel? t.gd.some(dg=>mod(t.pc+dg,12)===mod(m,12)) : t.gd.some(dg=>m===chk.ref+(t.midi-chk.exp[chk.pos-1].midi)+dg); if(ok) return; }
   if(!right){ chkError(m); return; }
