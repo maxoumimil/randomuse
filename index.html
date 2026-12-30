@@ -2683,7 +2683,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 595</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 596</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8090,7 +8090,9 @@ function lhJudge(note){
     const t=chk.exp && chk.exp[chk.pos], chord=!!(t && t.xd && t.xd.length>1);
     const rh=b.filter(n=>n===hi || (chord && n>hi-12)).sort((x,y)=>y-x);
     b.forEach(n=>{ if(!rh.includes(n)) lhKeys.add(n); });
-    rh.forEach(n=>chkNote(n)); }, 45);
+    // v596 (bug signalé : accord de 2 notes au début non reconnu) : l'accord est validé dès la 1re touche (l'autre est déjà enfoncée) ;
+    // les touches restantes de ce même accord ne doivent PAS être jugées comme la note suivante
+    const p0=chk.pos, g0=chk.gen; for(const n of rh){ if(chk.pos!==p0 || chk.gen!==g0) break; chkNote(n); } }, 45);
 }function onMidi(e){
   const [st,note,vel]=e.data; const cmd=st&0xf0;
   if(cmd===0x80||(cmd===0x90&&!vel)){
@@ -8819,6 +8821,12 @@ function chkAccept(med, quick){
 const CHK_WRONG_FAST=3;
 /* faute : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début */
 function chkError(wp, why){
+  // v596 (demande) : « Ma sélection » = on ne compte PAS les fausses notes : pas de vibration, pas de son, pas de message ;
+  // la courbe s'éteint simplement et on reprend CE lick au début (la touche jouée peut être la 1re note du nouvel essai)
+  if(selRun && selRun.on && !train.on){
+    const g=chk.gen; chkReset();
+    const t0=chk.exp[0]; if(chk.gen!==g && t0 && t0.xd.length===1 && mod(Math.round(wp),12)===t0.pc) chkNote(Math.round(wp));
+    return; }
   try{ arcMiss(); }catch(_){}
   if(train.on) train.errs++;
   const t=chk.exp[chk.pos], r=Math.round(wp);
