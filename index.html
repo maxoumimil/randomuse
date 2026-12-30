@@ -2619,14 +2619,9 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
             <button class="btn small" id="midi-btn">Connecter un clavier MIDI</button>
             <span class="sync" id="midi-status">Branche ton clavier en USB : il est reconnu tout seul.</span>
           </div>
-          <!-- v583 (demande) : point de partage réglable : en dessous, la main gauche accompagne sans être corrigée -->
+          <!-- v592 (demande) : plus de point de partage fixe : la séparation suit la main droite -->
           <span class="label" style="margin-top:14px">Main gauche libre</span>
-          <p class="io-help">En déchiffrage, les touches jouées sous ce point sonnent mais ne sont pas corrigées : tu peux accompagner le lick avec des accords à la main gauche.</p>
-          <div class="chips" style="align-items:center">
-            <button class="btn small" id="split-dn" aria-label="Point de partage plus grave">−</button>
-            <span class="sync" id="split-lbl" style="min-width:150px; text-align:center">Do 4 (do central)</span>
-            <button class="btn small" id="split-up" aria-label="Point de partage plus aigu">+</button>
-          </div>
+          <p class="io-help">En déchiffrage, ta main gauche peut accompagner le lick avec des accords, où tu veux sur le clavier : tout ce que tu joues plus d'une quarte sous la note attendue sonne mais n'est pas corrigé. En mode courbe, active-la avec le bouton aux deux mains ; sur la portée et dans « Ma sélection », elle est toujours active.</p>
         </div>
       </div>
       <!-- v322 : instrument écouté par le déchiffrage au micro -->
@@ -2688,7 +2683,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 591</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 592</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3785,13 +3780,12 @@ function lhUI(){ const b=document.getElementById('lh-btn'), cw=document.getEleme
     a.onfinish=()=>{ if(tok!==lhUI.tok) return; a.cancel(); lhUI.anim=null; swap();
       inEl.animate([{transform:'scale(.25) rotate(110deg)', opacity:0, filter:'blur(2px)'},{transform:'scale(1.08) rotate(-6deg)', opacity:1, filter:'blur(0)', offset:.75},{transform:'scale(1) rotate(0deg)', opacity:1, filter:'blur(0)'}],{duration:240, easing:'cubic-bezier(.2,.8,.2,1)'}); }; }   // la clé ne sert à rien sur la courbe : place pour ce bouton sur téléphone
   b.setAttribute('aria-pressed', on); b.classList.toggle('lh-auto', auto);
-  const t=auto? 'Main gauche libre : automatique pendant « Ma sélection »' : on? 'Main gauche libre (sous le point de partage) : activée' : 'Main gauche libre : jouer des accords à la main gauche sans être corrigé';
+  const t=auto? 'Main gauche libre : automatique pendant « Ma sélection »' : on? 'Main gauche libre : activée' : 'Main gauche libre : jouer des accords à la main gauche sans être corrigé';
   b.title=t; b.setAttribute('aria-label',t); }
 document.getElementById('lh-btn').onclick=()=>{
   if(lhAuto()){ toast('Main gauche libre : automatique pendant « Ma sélection »'); return; }
   lhFree=!lhFree; try{ localStorage.setItem('gl-lhfree', lhFree?'1':'0'); }catch(_){} lhUI();
-  let sp=60; try{ sp=MIDI_SPLIT; }catch(_){}
-  toast(!lhFree? 'Main gauche libre désactivée : toutes les touches sont corrigées' : !sp? 'Le point de partage est désactivé dans Réglages › Clavier MIDI' : 'Main gauche libre : les touches sous le point de partage ne sont pas corrigées'); };
+  toast(!lhFree? 'Main gauche libre désactivée : toutes les touches sont corrigées' : 'Main gauche libre : ce que tu joues plus d\'une quarte sous la mélodie n\'est pas corrigé'); };
 /* bouton camembert : affiche / cache le cercle des tonalités (choix gardé) */
 try{ state.hidePie=localStorage.getItem('gl-hidepie')==='1'; }catch(_){ state.hidePie=false; }
 /* téléphone / tablette (écran tactile sans souris) : le cercle est caché à chaque ouverture */
@@ -8070,24 +8064,35 @@ addEventListener('focus', ()=>midiRescan()); document.addEventListener('visibili
 /* touches enfoncées en ce moment (note → instant de l'appui) : sert à reconnaître les notes jouées ensemble */
 const midiHeld=new Map();
 const CHORD_WIN=150; // ms : des touches enfoncées à moins de 150 ms d'écart forment un accord (éditeur)
-// v583 : point de partage du clavier MIDI en déchiffrage (do central par défaut) : en dessous = main gauche libre.
-// Réglable dans Réglages (localStorage 'gl-split'), de do2 à do5 ; 0 = désactivé (toutes les touches corrigées)
-let MIDI_SPLIT=60;
-try{ const v=parseInt(localStorage.getItem('gl-split'),10); if(v===0 || (v>=36 && v<=72)) MIDI_SPLIT=v; }catch(_){}
-const SPLIT_NM=['Do','Do♯','Ré','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
-function splitUI(){ const b=document.getElementById('split-lbl'); if(!b) return;
-  b.textContent=!MIDI_SPLIT? 'Désactivée (tout est corrigé)' : SPLIT_NM[MIDI_SPLIT%12]+' '+(Math.floor(MIDI_SPLIT/12)-1)+(MIDI_SPLIT===60? ' (do central)' : '');
-  document.getElementById('split-dn').disabled=!MIDI_SPLIT; document.getElementById('split-up').disabled=MIDI_SPLIT>=72; }
-function splitSet(v){ MIDI_SPLIT=v; try{ localStorage.setItem('gl-split', String(v)); }catch(_){} splitUI(); }
-document.getElementById('split-dn').onclick=()=>splitSet(MIDI_SPLIT<=36? 0 : MIDI_SPLIT-1);
-document.getElementById('split-up').onclick=()=>splitSet(!MIDI_SPLIT? 36 : Math.min(72, MIDI_SPLIT+1));
-splitUI();
-function onMidi(e){
+// v592 (demande : « être plus libre, ne pas dépendre du do 3 ») : plus de point de partage FIXE. La séparation SUIT LA MAIN DROITE :
+// on sait quelle note du lick vient ensuite et où la main droite joue (dernière note juste) → toute touche jouée plus d'une quarte
+// SOUS la note attendue est la main gauche : elle sonne mais n'est pas corrigée (les grands sauts de la mélodie restent reconnus,
+// puisqu'on compare à la note ATTENDUE). Au début du lick (aucune note juste encore) : touches jouées ensemble (45 ms) → seule la plus
+// aiguë compte (ou, si le lick commence par un accord, les touches à moins d'une octave sous la plus aiguë).
+const LH_GAP=5;   // une quarte
+const lhKeys=new Set(); let lhBuf=[], lhBufT=0;
+function lhJudge(note){
+  if(!splitOn()){ chkNote(note); return; }
+  const ex=chk.exp, pos=chk.pos;
+  if(chk.on && !chk.done && ex.length && pos>0 && chk.ref!=null && ex[pos] && ex[pos-1]){
+    const t=ex[pos], low=Math.min(0, ...((t.xd && t.xd.length)? t.xd : [0])), target=chk.ref+(t.midi-ex[pos-1].midi)+low;
+    if(note<target-LH_GAP){ lhKeys.add(note); return; }   // main gauche
+    chkNote(note); return;
+  }
+  // début du lick (ou lick fini : la touche relance) : on regroupe les touches jouées ensemble
+  lhBuf.push(note); clearTimeout(lhBufT);
+  lhBufT=setTimeout(()=>{ const b=lhBuf; lhBuf=[]; if(!b.length) return; const hi=Math.max(...b);
+    const t=chk.exp && chk.exp[chk.pos], chord=!!(t && t.xd && t.xd.length>1);
+    const rh=b.filter(n=>n===hi || (chord && n>hi-12)).sort((x,y)=>y-x);
+    b.forEach(n=>{ if(!rh.includes(n)) lhKeys.add(n); });
+    rh.forEach(n=>chkNote(n)); }, 45);
+}function onMidi(e){
   const [st,note,vel]=e.data; const cmd=st&0xf0;
   if(cmd===0x80||(cmd===0x90&&!vel)){
     midiHeld.delete(note);
     if(rec) recOff(note, e.timeStamp||performance.now());
-    if(state.view==='play' && mic && mic.midi && mic.owner==='play' && (note>=MIDI_SPLIT || !splitOn())) chkRelease(note);
+    if(state.view==='play' && mic && mic.midi && mic.owner==='play' && !lhKeys.has(note)) chkRelease(note);
+    lhKeys.delete(note);
     return;
   }
   if(cmd!==0x90) return;
@@ -8097,8 +8102,8 @@ function onMidi(e){
   // page Jouer : le clavier sonne (un clavier maître n'a pas de son) et, en déchiffrage, la note est vérifiée tout de suite
   if(state.view==='play'){
     ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master);
-    // v583 (demande) : sous le do central = main gauche libre (accompagnement) : elle sonne mais n'est pas corrigée
-    if(mic && mic.midi && mic.owner==='play' && (note>=MIDI_SPLIT || !splitOn())) chkNote(note);
+    // v592 : main gauche libre = la séparation suit la main droite (lhJudge) ; sinon la note est vérifiée tout de suite
+    if(mic && mic.midi && mic.owner==='play') lhJudge(note);
     return;
   }
   // v248 : sur les autres pages (et dans Mes licks sans l'éditeur), le clavier sonne aussi
@@ -8828,7 +8833,7 @@ const chkName=x=>{ const k=keyObj(state.key); return spell(k, x, x-60-shiftFor(k
 function chkChord(m,t){
   if(!chk.att) chk.att=new Set();
   chk.att.add(m);   // touches de cette tentative d'accord
-  const held=[...midiHeld.keys()].filter(h=>h>=MIDI_SPLIT || !splitOn());   // v583 : la main gauche (sous le do central) ne compte pas
+  const held=[...midiHeld.keys()].filter(h=>!lhKeys.has(h));   // v592 : la main gauche ne compte pas
   let main=null;
   if(!chk.rel){
     const need=t.xd.map(dm=>mod(t.pc+dm,12));
