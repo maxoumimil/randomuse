@@ -468,6 +468,18 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .nm-key.tr-key{max-width:none; height:64px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; padding:0 10px}
 .tr-pop .tr-star{font-size:24px; line-height:1; color:rgba(255,255,255,.35); display:inline-block}
 .tr-pop .tr-key.got .tr-star{color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.8)}
+/* v600 : étoiles de la session d'entraînement, en haut du lick un peu à droite */
+.tr-live{position:absolute; bottom:calc(100% + 8px); left:calc(50% + 14px); display:flex; gap:5px; z-index:7; pointer-events:none}   /* juste au-dessus du cadre : le message « Raté » ne les cache pas */
+.tr-live i{position:relative; font-style:normal; font-size:22px; line-height:1; color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.85), 0 0 2px rgba(255,200,40,.9); opacity:0; display:inline-block; will-change:transform,opacity}
+.tr-live i.on{opacity:1}
+.tr-live i.gone{opacity:1; color:rgba(255,255,255,.16); text-shadow:none}
+.tr-live .tr-bub{position:absolute; width:34px; height:34px; border-radius:50%; pointer-events:none; will-change:transform,opacity;
+  background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,0) 9%), radial-gradient(circle, rgba(255,255,255,0) 56%, rgba(255,255,255,.08) 66%, rgba(255,255,255,0) 72%),
+    conic-gradient(from 30deg, rgba(255,110,200,.55), rgba(110,220,255,.55), rgba(255,240,120,.5), rgba(160,255,170,.45), rgba(255,110,200,.55));
+  -webkit-mask:radial-gradient(circle, transparent 58%, #000 61%, #000 70%, transparent 73%), radial-gradient(circle at 32% 28%, #000 0 9%, transparent 10%);
+  mask:radial-gradient(circle, transparent 58%, #000 61%, #000 70%, transparent 73%), radial-gradient(circle at 32% 28%, #000 0 9%, transparent 10%);
+  box-shadow:0 0 10px rgba(180,220,255,.35)}
+.tr-live .tr-drop{position:absolute; width:5px; height:5px; border-radius:50%; pointer-events:none; background:radial-gradient(circle at 35% 35%, #fff, rgba(170,230,255,.7) 60%, rgba(255,150,220,.4)); will-change:transform,opacity}
 /* v599 : 3 étoiles par mode */
 .tr-stars{display:inline-flex; gap:1px; line-height:1; flex:none}
 .tr-stars i{font-style:normal; display:inline-block; font-size:clamp(14px, 2.4dvh, 19px); color:rgba(255,255,255,.3)}
@@ -2688,7 +2700,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 599</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 600</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8839,14 +8851,14 @@ function chkError(wp, why){
     const t0=chk.exp[0]; if(chk.gen!==g && t0 && t0.xd.length===1 && mod(Math.round(wp),12)===t0.pc) chkNote(Math.round(wp));
     return; }
   try{ arcMiss(); }catch(_){}
-  if(train.on) train.errs++;
+  if(train.on){ train.errs++; if(train.errs<=3) trLivePop(3-train.errs); }   // v600 : une étoile éclate
   const t=chk.exp[chk.pos], r=Math.round(wp);
   chk.err++; chk.bad=t.i; chk.lock=r; chk.lockBad=true; chk.wrong=null; chk.wn=0; chk.att=new Set(); chkPaint();
   const wiv=chk.rel&&chk.pos>0? t.midi-chk.exp[chk.pos-1].midi : 0, siv=wiv+(mod(wp-(chk.ref||0)-wiv+6,12)-6); // écart chanté, ramené près de l'écart écrit
   const what=why? why : chk.rel? (instr==='piano'?'tu as joué ':'tu as chanté ')+ivName(Math.round(siv))+' au lieu '+(s=>(/^un/.test(s)?'d\'':'de ')+s)(ivName(t.midi-chk.exp[chk.pos-1].midi))
     : 'tu as joué '+spell(keyObj(state.key), r, r-60-shiftFor(keyObj(state.key))).name+(train.on? ' au lieu de '+chkName(t.midi) : '');   // v456 : en entraînement, la note attendue est donnée
   const msg='Raté : '+what+' · on reprend au début';
-  chkMsg(msg,'bad'); shakeSheet(); sfx('fail');
+  chkMsg(msg,'bad'); shakeSheet(); if(!(train.on && train.errs<=3)) sfx('fail');   // v600 : en entraînement, le « plop » de la bulle remplace le son d'échec
   // v323 : on garde le son des dernières secondes (micro seulement) pour pouvoir l'envoyer depuis Réglages
   if(mic && mic.rec && !mic.midi){ const R=mic.rec, n=R.length, out=new Float32Array(n); for(let k=0;k<n;k++) out[k]=R[(mic.recI+k)%n];
     const l=curLick(); errRec={audio:out, sr:ac.sampleRate, info:{lick:l&&l.name, note:chk.pos+1, msg, instr, mode:chk.rel?'courbe':'portee', key:state.key, when:new Date().toISOString()}};
@@ -9195,6 +9207,13 @@ function sfx(kind){
     };
     // v457 : décompte de l'entraînement (bip court ; plus aigu sur le dernier)
     if(kind==='tick'||kind==='tick1'){ tone(kind==='tick1'? 1760 : 880, t0, 0.07, arc? 'square' : 'sine', arc? 0.06 : 0.14); return; }
+    // v600 (demande) : « plop » de bulle de savon (une étoile éclate) : petite note qui monte très vite + un pschitt aigu très bref
+    if(kind==='bubble'){
+      tone(380, t0, 0.075, 'sine', 0.32, 1500);
+      tone(2600, t0+0.012, 0.035, 'sine', 0.05, 4200);
+      const n=Math.floor(ac.sampleRate*0.05), bf=ac.createBuffer(1,n,ac.sampleRate), d=bf.getChannelData(0); for(let k=0;k<n;k++) d[k]=(Math.random()*2-1)*(1-k/n)*(1-k/n);
+      const src=ac.createBufferSource(), hp=ac.createBiquadFilter(), g=ac.createGain(); src.buffer=bf; hp.type='highpass'; hp.frequency.value=3500; g.gain.value=0.08;
+      src.connect(hp); hp.connect(g); g.connect(out); src.start(t0+0.01); return; }
     if(kind==='win'){
       // v363b (demande de l'utilisateur) : sons TRÈS courts (~0,2 s)
       if(arc){ [784,1047,1568].forEach((f,i)=>tone(f, t0+i*0.04, 0.05, 'square', 0.07)); tone(2093, t0+0.12, 0.09, 'square', 0.07); }
@@ -9281,10 +9300,40 @@ function trBestSet(id, lv, ms){
   if(rank>=0){ t[m]=top; o[id]=t; try{ localStorage.setItem(TT_KEY, JSON.stringify(o)); }catch(_){} }
   return {rank, first:!old.length, best:old[0]};
 }
+/* v600 (demande) : pendant un entraînement, les 3 ÉTOILES de la session en haut du lick (un peu à droite) : elles arrivent une par une
+   avec le décompte 3-2-1 (zoom + rotation + rebond) ; chaque faute en fait ÉCLATER une comme une bulle de savon (bulle irisée qui gonfle
+   et éclate en gouttelettes, + « plop »). Animations WAAPI en transform / opacity seulement (fluide). */
+function trLive(make){ const sh=$('score').closest('.sheet'); if(!sh) return null; let e=sh.querySelector('.tr-live');
+  if(!e && make){ e=document.createElement('div'); e.className='tr-live'; e.setAttribute('aria-hidden','true'); e.innerHTML='<i>★</i><i>★</i><i>★</i>'; sh.appendChild(e); }
+  return e; }
+function trLiveReset(){ const e=trLive(true); if(!e) return; e.querySelectorAll('.tr-bub,.tr-drop').forEach(x=>x.remove());
+  e.querySelectorAll('i').forEach(i=>{ i.getAnimations().forEach(a=>a.cancel()); i.className=''; }); }
+function trLiveRemove(){ const e=trLive(false); if(e) e.remove(); }
+const trReduce=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } };
+function trLiveShow(k){ const e=trLive(true), s=e && e.querySelectorAll('i')[k]; if(!s) return; s.className='on';
+  if(!trReduce() && s.animate) s.animate([{transform:'scale(0) rotate(-200deg)', opacity:0},{transform:'scale(1.45) rotate(18deg)', opacity:1, offset:.55},
+    {transform:'scale(.88) rotate(-6deg)', offset:.78},{transform:'scale(1) rotate(0deg)', opacity:1}],{duration:620, easing:'cubic-bezier(.2,.9,.3,1)'}); }
+function trLivePop(k){ const e=trLive(false), s=e && e.querySelectorAll('i')[k]; if(!s || !s.classList.contains('on')) return;
+  const cx=s.offsetLeft+s.offsetWidth/2, cy=s.offsetTop+s.offsetHeight/2;
+  if(trReduce() || !s.animate){ s.className='gone'; return; }
+  // 1) l'étoile devient une bulle : elle gonfle un peu et s'efface pendant que la bulle irisée apparaît autour
+  s.animate([{transform:'scale(1)', opacity:1},{transform:'scale(1.3)', opacity:.9, offset:.5},{transform:'scale(1.5)', opacity:0}],{duration:200, easing:'ease-out', fill:'forwards'});
+  const b=document.createElement('span'); b.className='tr-bub'; b.style.left=cx+'px'; b.style.top=cy+'px'; e.appendChild(b);
+  b.animate([{transform:'translate(-50%,-50%) scale(.45)', opacity:0},{transform:'translate(-50%,-50%) scale(1)', opacity:1, offset:.45},
+    {transform:'translate(-50%,-50%) scale(1.06)', opacity:1, offset:.62},{transform:'translate(-50%,-50%) scale(1.55)', opacity:0}],{duration:430, easing:'cubic-bezier(.3,.7,.4,1)', fill:'forwards'}).onfinish=()=>b.remove();
+  // 2) elle ÉCLATE : gouttelettes qui partent dans tous les sens + « plop »
+  setTimeout(()=>{ try{ sfx('bubble'); }catch(_){}
+    for(let j=0;j<9;j++){ const d=document.createElement('span'); d.className='tr-drop'; d.style.left=cx+'px'; d.style.top=cy+'px'; e.appendChild(d);
+      const a=j/9*Math.PI*2+Math.random()*.5, r=16+Math.random()*12, sz=.6+Math.random()*.7;
+      d.animate([{transform:'translate(-50%,-50%) translate(0,0) scale('+sz+')', opacity:1},{transform:'translate(-50%,-50%) translate('+(Math.cos(a)*r).toFixed(1)+'px,'+(Math.sin(a)*r).toFixed(1)+'px) scale(.2)', opacity:0}],
+        {duration:380+Math.random()*120, easing:'cubic-bezier(.1,.7,.3,1)', fill:'forwards'}).onfinish=()=>d.remove(); } }, 190);
+  // 3) à sa place, une étoile vide discrète
+  setTimeout(()=>{ s.getAnimations().forEach(a=>a.cancel()); s.className='gone'; s.animate([{opacity:0},{opacity:1}],{duration:300}); }, 420); }
 function trainCount(after){
   const tok=train.tok=(train.tok||0)+1, sheet=$('score').closest('.sheet'); let n=3;
   let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
   chk.done=true; chkMsg('Prépare-toi : '+TRAIN_LV[train.lv].name.toLowerCase()+', '+cueIn(state.key));
+  trLiveReset();   // v600 : les 3 étoiles de la session arrivent avec le décompte
   const step=()=>{
     if(!train.on || train.tok!==tok) return;
     if(sheet) sheet.querySelectorAll('.train-pop').forEach(x=>x.remove());
@@ -9294,6 +9343,7 @@ function trainCount(after){
       if(!reduce && p.animate) p.animate([{opacity:0, transform:'translate(-50%,-50%) scale(1.8)'},{opacity:1, transform:'translate(-50%,-50%) scale(1)', offset:.25},
         {opacity:1, offset:.7},{opacity:0, transform:'translate(-50%,-50%) scale(.6)'}],{duration:700, easing:'ease-out', fill:'forwards'}); }
     try{ sfx(n===1? 'tick1' : 'tick'); }catch(_){}
+    trLiveShow(3-n);
     n--; train.t=setTimeout(step, 700);
   };
   step();
@@ -9304,6 +9354,7 @@ function trainStop(quiet){
   document.documentElement.classList.remove('training');
   $('train-hud').hidden=true; $('train-end').hidden=true; $('train-clock').hidden=true;
   { const sh=$('score').closest('.sheet'); if(sh) sh.querySelectorAll('.train-pop').forEach(x=>x.remove()); }
+  trLiveRemove();   // v600
   if(train.prevKey){ state.key=train.prevKey; renderKeys(); }
   if(train.prevDisp) state.display=train.prevDisp;
   if(!quiet && state.view==='play'){ renderPlay(); if(chk.on) chkReset(); }
