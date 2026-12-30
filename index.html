@@ -2683,7 +2683,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 597</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 598</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8882,6 +8882,12 @@ function chkChord(m,t){
   chk.att.add(m);   // touches de cette tentative d'accord
   const held=[...midiHeld.keys()].filter(h=>!lhKeys.has(h));   // v592 : la main gauche ne compte pas
   let main=null;
+  // v598 (demande) : « Ma sélection » : un accord après la 1re note doit être joué au bon intervalle / à la bonne octave depuis la note précédente
+  if(!chk.rel && chk.iv && chk.pos>0 && chk.ref!=null){
+    const base=chk.ref+(t.midi-chk.exp[chk.pos-1].midi), need=t.xd.map(dm=>base+dm);
+    if(!need.includes(m)){ chkError(m, need.some(x=>mod(x,12)===mod(m,12))? 'tu as joué '+chkName(m)+' à la mauvaise octave' : 'tu as joué '+chkName(m)+', qui n\'est pas dans l\'accord'); return; }
+    if(need.every(x=>held.includes(x))) main=base;
+  } else
   if(!chk.rel){
     const need=t.xd.map(dm=>mod(t.pc+dm,12));
     if(!need.includes(mod(m,12))){ chkError(m, 'tu as joué '+chkName(m)+', qui n\'est pas dans l\'accord'); return; }
