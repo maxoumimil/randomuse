@@ -2683,7 +2683,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 592</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 593</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -8091,7 +8091,7 @@ function lhJudge(note){
   if(cmd===0x80||(cmd===0x90&&!vel)){
     midiHeld.delete(note);
     if(rec) recOff(note, e.timeStamp||performance.now());
-    if(state.view==='play' && mic && mic.midi && mic.owner==='play' && !lhKeys.has(note)) chkRelease(note);
+    if(state.view==='play' && mic && mic.midi && mic.owner==='play' && !lhKeys.has(note)){ if(chk.L && chk.L.att && chk.L.att.has(note)) chkWithLH(()=>chkRelease(note)); else chkRelease(note); }
     lhKeys.delete(note);
     return;
   }
@@ -8103,7 +8103,7 @@ function lhJudge(note){
   if(state.view==='play'){
     ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master);
     // v592 : main gauche libre = la séparation suit la main droite (lhJudge) ; sinon la note est vérifiée tout de suite
-    if(mic && mic.midi && mic.owner==='play') lhJudge(note);
+    if(mic && mic.midi && mic.owner==='play'){ if(chk.L && chk.on && !chk.done) chkRoute(note); else lhJudge(note); }   // v593 : lick à deux portées = les deux mains corrigées
     return;
   }
   // v248 : sur les autres pages (et dans Mes licks sans l'éditeur), le clavier sonne aussi
@@ -8554,7 +8554,30 @@ function chkTargets(){
   const evs=events(lick, keyObj(state.key));
   // v264 : une note liée à la précédente n'est pas à rejouer ; elle se colorie avec la note qui l'attaque (chk.head)
   chk.head=[]; evs.forEach((e,i)=>{ chk.head[i]=e.cont? chk.head[i-1] : i; });
-  return evs.map((e,i)=>({i, cont:e.cont, midi:e.midi, pc:e.midi===null?null:mod(e.midi,12), xd:[0].concat(e.xs.map(y=>y.midi-e.midi)), gd:(e.ga||[]).map(y=>y.midi-e.midi)})).filter(x=>x.pc!==null && !x.cont);   // v561 : gd = petites notes (facultatives)
+  const tg=(list,off)=>list.map((e,i)=>({i:i+off, cont:e.cont, midi:e.midi, pc:e.midi===null?null:mod(e.midi,12), xd:[0].concat(e.xs.map(y=>y.midi-e.midi)), gd:(e.ga||[]).map(y=>y.midi-e.midi)})).filter(x=>x.pc!==null && !x.cont);   // v561 : gd = petites notes (facultatives)
+  // v593 (demande) : lick à DEUX PORTÉES au clavier MIDI = les DEUX mains sont corrigées, chacune avec sa partie écrite et à son rythme.
+  // chk.L = l'état de la main gauche {exp, pos, ref, att} ; ses notes portent les indices nR+j (comme dans la partition et la courbe)
+  chk.L=null;
+  if(Array.isArray(lick.lh) && lick.lh.length && mic && mic.midi){
+    const nR=evs.length, eL=events({notes:lick.lh}, keyObj(state.key));
+    eL.forEach((e,j)=>{ chk.head[nR+j]=e.cont? chk.head[nR+j-1] : nR+j; });
+    const L=tg(eL, nR); if(L.length) chk.L={exp:L, pos:0, ref:null, att:new Set()};
+  }
+  return tg(evs, 0);
+}
+/* v593 : échange l'état main droite ↔ main gauche (les fonctions du déchiffrage travaillent toujours sur chk.exp / pos / ref / att) */
+function chkSwap(){ const L=chk.L; if(!L) return; [chk.exp,L.exp]=[L.exp,chk.exp]; [chk.pos,L.pos]=[L.pos,chk.pos]; [chk.ref,L.ref]=[L.ref,chk.ref]; [chk.att,L.att]=[L.att,chk.att]; }
+function chkWithLH(fn){ const g=chk.gen; chkSwap(); try{ fn(); } finally { if(chk.gen===g && chk.L) chkSwap(); } }
+/* v593 : une touche → main droite ou main gauche ? On regarde la note attendue de chaque main : celle qui contient la note jouée
+   (octave libre) l'emporte ; si les deux (ou aucune), la main qui joue le plus près de cet endroit du clavier */
+function chkRoute(note){
+  const side=st=>{ const t=st.exp[st.pos]; if(!t) return null; const prev=st.exp[st.pos-1];
+    const pcs=t.xd.concat(t.gd||[]).map(d=>mod(t.pc+d,12)), where=(st.ref!=null && prev)? st.ref+(t.midi-prev.midi) : t.midi;
+    const lo=where+Math.min(...t.xd), hi=where+Math.max(...t.xd), dist=note<lo? lo-note : note>hi? note-hi : 0;
+    return {match:pcs.includes(mod(note,12)), dist}; };
+  const a=side(chk), b=side(chk.L);
+  let h='r'; if(!a && b) h='l'; else if(a && b){ if(a.match!==b.match) h=b.match? 'l' : 'r'; else h=b.dist<a.dist? 'l' : 'r'; }
+  if(h==='l') chkWithLH(()=>chkNote(note)); else chkNote(note);
 }
 /* erreur au déchiffrage : la portée tremble légèrement et rapidement */
 function shakeSheet(){
@@ -8586,7 +8609,8 @@ function chkReset(){
   // mode courbe = déchiffrage relatif : 1re note libre, puis seuls les écarts entre les notes comptent
   // v454 : entraînement = vraies notes de la tonalité demandée (pas relatif), même sur la courbe
   chk.rel=state.display==='curve' && !train.on && !(selRun && selRun.on); chk.ref=null;   // v579 (demande) : « Ma sélection » = vraies hauteurs dans la tonalité, même sur la courbe
-  chk.sig=chkSig(); chk.exp=chkTargets(); chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false; chk.fin=false;
+  chk.gen=(chk.gen||0)+1;   // v593
+  chk.sig=chkSig(); chk.exp=chkTargets(); if(chk.L) chk.rel=false; chk.pos=0; chk.err=0; chk.ok=new Set(); chk.bad=-1; chk.done=false; chk.fin=false;
   chk.hist=[]; chk.lock=null; chk.lockBad=false; chk.wrong=null; chk.wn=0; chk.sil=0; chk.prev=null;
   chk.seen=0; chk.lockAge=0; chk.env=[]; chk.att=new Set();
   chk.nt=null; chk.silT=null; chk.skipP=null; chk.off=null;
@@ -8824,7 +8848,7 @@ function chkNote(m){
   if(!right){ chkError(m); return; }
   chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.ref=m; chk.pos++;
   chkPaint();
-  if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
+  if(chk.pos<chk.exp.length || (chk.L && chk.L.pos<chk.L.exp.length)) chkMsg(); else chkFinish();
 }
 /* accord au clavier MIDI : il est juste quand TOUTES ses notes sont enfoncées en même temps ;
    une touche qui n'appartient pas à l'accord est une faute. Portée : noms des notes (octave libre) ;
@@ -8838,7 +8862,7 @@ function chkChord(m,t){
   if(!chk.rel){
     const need=t.xd.map(dm=>mod(t.pc+dm,12));
     if(!need.includes(mod(m,12))){ chkError(m, 'tu as joué '+chkName(m)+', qui n\'est pas dans l\'accord'); return; }
-    if(need.every(pc=>held.some(h=>mod(h,12)===pc))) main=held.find(h=>mod(h,12)===t.pc);
+    if(need.every(pc=>held.some(h=>mod(h,12)===pc))){ main=[...chk.att].find(h=>mod(h,12)===t.pc); if(main===undefined) main=held.find(h=>mod(h,12)===t.pc); }   // v593 : de préférence une touche de CETTE main
   } else if(chk.pos>0){
     const base=chk.ref+(t.midi-chk.exp[chk.pos-1].midi), need=t.xd.map(dm=>base+dm);
     if(!need.includes(m)){ chkError(m, need.some(x=>mod(x,12)===mod(m,12))? 'tu as joué '+chkName(m)+' à la mauvaise octave' : 'tu as joué '+chkName(m)+', qui n\'est pas dans l\'accord'); return; }
@@ -8854,7 +8878,7 @@ function chkChord(m,t){
   chk.att=new Set();
   chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.ref=main; chk.pos++;
   chkPaint();
-  if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
+  if(chk.pos<chk.exp.length || (chk.L && chk.L.pos<chk.L.exp.length)) chkMsg(); else chkFinish();
 }
 /* une touche de l'accord relâchée avant que l'accord soit complet = accord incomplet, c'est une faute */
 function chkRelease(n){
@@ -8908,7 +8932,7 @@ function chkJudge(m){
   if(!chk.on || chk.done || !chk.exp.length) return;
   if(chkDist(m,chk.pos)>chkTol()){ chkError(m); return; }
   chkAccept(m, false); chkPaint();
-  if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
+  if(chk.pos<chk.exp.length || (chk.L && chk.L.pos<chk.L.exp.length)) chkMsg(); else chkFinish();
 }
 function chkFrame(mf, rms){
   const now=performance.now();
@@ -9111,7 +9135,7 @@ function pianoNote(best, pcs, bs, sc){
   }
   if(main==null){ chkError(best); return true; }
   chkAccept(main, false); chkPaint();
-  if(chk.pos<chk.exp.length) chkMsg(); else chkFinish();
+  if(chk.pos<chk.exp.length || (chk.L && chk.L.pos<chk.L.exp.length)) chkMsg(); else chkFinish();
   return true;
 }
 /* v361 (demande de l'utilisateur) : lick fini → dès qu'on rejoue une note, le lick repart AU DÉBUT tout de suite
