@@ -494,7 +494,40 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
   background:color-mix(in srgb, var(--bg) 70%, #fff 8%); color:var(--muted); pointer-events:none; transition:opacity .6s}
 .tree-map .tm-hint.off{opacity:0}
 .tree-map .tm-hint{white-space:normal; max-width:min(92vw, 520px); text-align:center; box-sizing:border-box}
-/* v608 : carte = page principale de la Bibliothèque, sous les onglets */
+/* v609 : niveau par niveau (cartes) ; l'arbre entier (svg) seulement quand on dézoome */
+.tree-map .tm-svg{transition:opacity .3s}
+.tree-map:not(.tm-mapmode) .tm-svg{opacity:0; pointer-events:none}
+.tree-map .lv{position:absolute; inset:0; overflow:hidden; touch-action:none; transition:opacity .3s}
+.tree-map.tm-mapmode .lv{opacity:0; pointer-events:none}
+.lv-links{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible}
+.lv-ln{fill:none; stroke-width:2; stroke-opacity:.5}
+.lv-out{stroke-width:1.4; stroke-opacity:.28}
+.lv-card{position:absolute; left:0; top:0; width:96px; height:120px; transform-origin:50% 50%; will-change:transform,opacity; cursor:pointer; -webkit-user-select:none; user-select:none}
+.lv-card.lv-lk{width:150px; height:58px}
+.lv-face{position:absolute; inset:0; box-sizing:border-box; border-radius:16px; overflow:hidden; display:flex; align-items:center; justify-content:center; text-align:center; padding:8px;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--c) 26%, #17142E) 0%, #120F26 72%); border:2px solid color-mix(in srgb, var(--c) 82%, #fff);
+  box-shadow:0 0 16px color-mix(in srgb, var(--c) 42%, transparent), inset 0 0 18px color-mix(in srgb, var(--c) 22%, transparent)}
+.lv-face::before{content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(115deg, rgba(255,255,255,.16) 0, rgba(255,255,255,0) 42%); pointer-events:none}
+.lv-lk .lv-face{border-radius:10px; padding:4px 8px; align-items:flex-end}
+.lv-card .c3-art{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+.lv-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none}
+.lv-face.has-img::after{content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(transparent 35%, rgba(0,0,0,.6)); pointer-events:none}
+.lv-name{position:relative; z-index:2; font-family:var(--font-display); font-weight:800; font-size:13px; line-height:1.1; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.65);
+  overflow-wrap:normal; word-break:normal; hyphens:none; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; pointer-events:none; max-width:100%}
+.lv-card:not(.lv-lk) .lv-name{font-size:12px; letter-spacing:-.01em}
+.lv-card.lv-long .lv-name{font-size:10.5px}
+.lv-card.lv-xlong .lv-name{font-size:9px}
+.lv-face.has-img .lv-name, .lv-face.has-art .lv-name{align-self:flex-end}
+.lv-lk .lv-name{font-size:12px; -webkit-line-clamp:1; white-space:nowrap; text-overflow:ellipsis; max-width:100%}
+.lv-lk .lc-curve{position:absolute; left:8px; top:5px; width:calc(100% - 16px); height:30px; z-index:1}
+.lv-lk .lc-curve path{stroke-width:1.5}
+.lv-n{position:absolute; z-index:3; right:5px; top:5px; min-width:17px; padding:1px 5px; box-sizing:border-box; border-radius:999px; background:rgba(0,0,0,.45); color:#fff; font-size:10px; font-weight:700}
+.lv-left .lv-face{box-shadow:0 0 26px color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 22px color-mix(in srgb, var(--c) 28%, transparent)}
+.lv-center{position:absolute; left:0; top:0; width:68px; height:68px; border-radius:50%; border:1.5px solid rgba(255,255,255,.3); padding:0; cursor:default;
+  background:radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--bg) 60%, #fff 18%), var(--bg)); color:var(--ink); font-family:var(--font-display); font-weight:700; font-size:10.5px; line-height:1.15;
+  box-shadow:0 0 22px rgba(183,123,255,.35)}
+.lv-card .c3-art, .lv-card .c3-art *{animation-play-state:running}
+.tm-hl{stroke:#fff !important; stroke-width:4 !important; filter:drop-shadow(0 0 10px #fff)}/* v608 : carte = page principale de la Bibliothèque, sous les onglets */
 .tree-map.tm-embed{z-index:30; bottom:0; top:60px}
 .tree-map.tm-embed .tm-head{background:none; padding:6px 12px 0}
 .tree-map.tm-embed .tm-ttl{display:none}
@@ -2772,7 +2805,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 608</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 609</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5853,9 +5886,11 @@ function tmTween(s1, x1, y1, ms, th1){ cancelAnimationFrame(tm.tw); const s0=tm.
     tm.s=s0+(s1-s0)*e; tm.x=x0+(x1-x0)*e; tm.y=y0+(y1-y0)*e; tm.th=th0+dth*e; tmApply(); if(u<1) tm.tw=requestAnimationFrame(f); };
   tm.tw=requestAnimationFrame(f); }
 /* v608 (demande) : revenir d'un pas = le dossier parent revient à gauche (ou l'arbre entier) */
-function tmBack(){ const n=tm.focus && tm.byId[tm.focus], p=n && n.p; if(!p || p.root) tmHome(460); else tmFocus(p, 460); }
-function tmBackUI(){ const b=tm.el && tm.el.querySelector('.tm-back'); if(b) b.hidden=!tm.focus; }
-function tmHome(ms){ tm.focus=null; tmBackUI(); tmTween(tm.fit, tm.W/2, tm.H/2+(tm.embed? 0 : 18), ms||480, 0); }
+function tmBack(){ if(tm.mode==='map'){ lvFromMap(lv.node); return; }   // v609
+  const n=lv.node, p=n && n.p; if(!n) return; lvShow(!p || p.root? null : p); }
+function tmBackUI(){ const b=tm.el && tm.el.querySelector('.tm-back'); if(b) b.hidden=!(tm.mode==='map' || lv.node); }
+function tmHome(ms){ if(tm.mode!=='map'){ lvShow(null); return; }   // v609
+  tm.focus=null; tmBackUI(); tmTween(tm.fit, tm.W/2, tm.H/2+(tm.embed? 0 : 18), ms||480, 0); }
 /* le dossier touché vient À GAUCHE, sa branche à droite, en grand */
 function tmFocus(n, ms){
   const th=-n.a, c=Math.cos(th), sn=Math.sin(th), pts=[];
@@ -5875,7 +5910,7 @@ function tmOpen(opt){
   const el=document.createElement('div'); el.id='tree-map'; el.className='tree-map'+(opt.embed? ' tm-embed' : ''); el.setAttribute('role', opt.embed? 'region' : 'dialog'); el.setAttribute('aria-label','Carte de la bibliothèque');
   if(opt.embed) el.style.top=tmTop()+'px';
   el.innerHTML='<div class="tm-head"><span class="tm-ttl">'+ICO_GLOBE+'<b>Ma bibliothèque</b></span><button type="button" class="disp-btn tm-back" aria-label="Revenir d\'un pas" title="Revenir d\'un pas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="tm-sub"></span><button type="button" class="disp-btn tm-home" aria-label="Vue d\'ensemble" title="Vue d\'ensemble"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg></button><button type="button" class="disp-btn tm-close" aria-label="'+(opt.embed? 'Voir les cartes' : 'Fermer')+'" title="'+(opt.embed? 'Voir les cartes' : 'Fermer')+'">'+(opt.embed? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>')+'</button></div>'
-    +'<div class="tm-hint">Touche un dossier pour l\'amener à gauche · retouche un dossier de licks pour l\'ouvrir</div>';
+    +'<div class="tm-hint">Touche une carte pour voir la suite · pince pour voir tout l\'arbre</div>';
   el.querySelector('.tm-sub').textContent=(T.nf-CATS.length)+' dossiers · '+T.nl+' licks';
   const svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','tm-svg'); svg.appendChild(T.g); el.prepend(svg);
   document.body.appendChild(el); tm.el=el; tm.g=T.g; tm.svg=svg; tm.nodes=T.nodes; tm.byId=T.byId; tm.root=T.root; tm.embed=!!opt.embed; tm.lth=null;
@@ -5890,6 +5925,8 @@ function tmOpen(opt){
   el.querySelector('.tm-back').onclick=e=>{ e.stopPropagation(); cancelAnimationFrame(tm.inert); tmBack(); };   // v608 (demande) : revenir d'un pas
   tmBackUI();
   el.querySelector('.tm-close').onclick=e=>{ e.stopPropagation(); if(tm.embed) tm.noAuto=true; tmClose(); };
+  // v609 : niveau par niveau par défaut (l'arbre entier quand on dézoome)
+  lvInit(); { const sf=sv && sv.f && tm.byId[sv.f]; lvShow(sf||null); }
   if(!tm.hinted){ tm.hinted=true; setTimeout(()=>{ const h=el.querySelector('.tm-hint'); if(h) h.classList.add('off'); }, 4200); } else el.querySelector('.tm-hint').classList.add('off');
   // gestes
   svg.addEventListener('pointerdown', tmDown); svg.addEventListener('pointermove', tmMove);
@@ -5899,10 +5936,10 @@ function tmOpen(opt){
   if(!tm.embed) document.addEventListener('keydown', tmKey);
 }
 function tmMeasure(){ if(!tm.el) return; const r=tm.el.getBoundingClientRect(); tm.ox=r.left; tm.oy=r.top; tm.W=r.width||innerWidth; tm.H=r.height||innerHeight; }
-addEventListener('resize', ()=>{ if(!tm.el) return; if(tm.embed) tm.el.style.top=tmTop()+'px'; const W0=tm.W, H0=tm.H; tmMeasure(); tm.x+=(tm.W-W0)/2; tm.y+=(tm.H-H0)/2; tmDraw(); });
+addEventListener('resize', ()=>{ if(!tm.el) return; if(tm.embed) tm.el.style.top=tmTop()+'px'; const W0=tm.W, H0=tm.H; tmMeasure(); tm.x+=(tm.W-W0)/2; tm.y+=(tm.H-H0)/2; tmDraw(); if(tm.mode!=='map' && lv.el && (W0!==tm.W || H0!==tm.H)) lvShow(lv.node); });
 function tmKey(e){ if(e.key==='Escape' && tm.el && !tm.embed){ e.preventDefault(); tmClose(); } }
-function tmSave(){ tm.saved={s:tm.s, x:tm.x, y:tm.y, th:tm.th, f:tm.focus, W:tm.W||innerWidth, H:tm.H||innerHeight}; }   // v605 ; v608 : + rotation et dossier à gauche
-function tmClose(then){ const el=tm.el; if(!el) return; tmSave(); tm.el=null; tm.g=null; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear();
+function tmSave(){ tm.saved={s:tm.s, x:tm.x, y:tm.y, th:tm.th, f:(lv.node && lv.node.id) || null, W:tm.W||innerWidth, H:tm.H||innerHeight}; }   // v605 ; v608 : + rotation et dossier à gauche
+function tmClose(then){ const el=tm.el; if(!el) return; tmSave(); tm.el=null; tm.g=null; lv.el=null; lv.cards=new Map(); tm.mode='lv'; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear();
   document.removeEventListener('keydown', tmKey);
   const done=()=>{ el.remove(); if(then) then(); };
   if(el.animate){ const a=el.animate([{opacity:1},{opacity:0}],{duration:180, easing:'ease-in', fill:'forwards'}); a.onfinish=done; setTimeout(()=>{ if(el.isConnected) done(); }, 260); } else done(); }
@@ -5937,12 +5974,13 @@ function tmUp(e){
 }
 function tmTap(t){
   const n=t && t.closest && t.closest('[data-f],[data-l],[data-root]'); if(!n) return;
-  if(n.hasAttribute('data-root')){ tmHome(520); return; }
+  if(n.hasAttribute('data-root')){ lvFromMap(null); return; }   // v609 : depuis l'arbre entier → niveau par niveau
   let fid=n.getAttribute('data-f');
   // v608 : 1er toucher = le dossier vient à gauche (rotation + zoom) ; 2e toucher (déjà à gauche) = il s'ouvre
   // v608 (demande) : on se promène TOUJOURS de la même façon (le dossier vient à gauche) ; seule la page d'un dossier qui CONTIENT
   // DES LICKS s'affiche, en le retouchant une fois qu'il est à gauche (simple fondu, plus de rond qui grandit). Toucher un lick = sa page.
   if(fid){ const node=tm.byId['f:'+fid]; if(!node) return;
+    if(tm.mode==='map'){ lvFromMap(node); return; }
     if(tm.focus!==node.id){ tmFocus(node); return; }
     if(!node.kids.some(k=>k.lick)){ const c=n.closest('[data-f]'); if(c && c.animate) c.animate([{opacity:1},{opacity:.35},{opacity:1}],{duration:260}); return; } }
   else { const l=byId(n.getAttribute('data-l')); if(!l) return; const fl=folderList(); fid=fl.some(f=>f.id===l.folder && !f.virtual)? l.folder : '_none'; }
@@ -5973,8 +6011,130 @@ function tmReveal(cx, cy, r0, open){
     const end=()=>{ if(dot.isConnected) dot.remove(); }; fade.onfinish=end; setTimeout(end, 400);
   }, 0));
 }
+/* ---------- v609 (demande de l'utilisateur) : la Bibliothèque NIVEAU PAR NIVEAU, avec de vraies CARTES ----------
+   Accueil : les 5 cartes principales autour de « Bibliothèque », branches qui partent vers l'extérieur.
+   Toucher une carte : elle glisse À GAUCHE en grand ; à droite, SEULEMENT le niveau suivant (sous-dossiers ou licks), reliés par des branches.
+   ← = un niveau plus haut. Dézoomer (pincer / molette) = l'ARBRE ENTIER (la carte en étoile) ; y toucher un dossier = retour niveau par niveau.
+   Retoucher la carte de gauche d'un dossier qui contient des licks (ou toucher un lick) = sa page. Animations en transform / opacity. */
+const lv={el:null, links:null, cards:new Map(), node:null, scroll:0, maxScroll:0, ptr:new Map(), pan:null, pinch:null, layout:[]};
+const LV_W=96, LV_H=120, LVL_W=150, LVL_H=58;
+function lvCol(n){ return (n.cat && CAT_COL[n.cat]) || (n.f && CAT_COL[n.f.id]) || kbCol(.3); }
+function lvCount(n){ let c=0; const w=k=>{ if(k.lick) c++; k.kids.forEach(w); }; w(n); return c; }
+function lvMake(n){
+  const d=document.createElement('div'); d.className='lv-card'+(n.lick? ' lv-lk' : ''); d.style.setProperty('--c', lvCol(n));
+  if(n.lick){ d.innerHTML='<div class="lv-face">'+lickMini(n.lick)+'<span class="lv-name"></span></div>'; d.querySelector('.lv-name').textContent=n.lick.name; }
+  else { const f=n.f, u=fimg.urls.get(f.id), art=!u && (C3_ART[f.id] || c3SubArt(f.name)), cnt=lvCount(n);
+    d.innerHTML='<div class="lv-face'+(u? ' has-img' : art? ' has-art' : '')+'">'+(u? '<img class="lv-img" alt="">' : art || '')+'<span class="lv-name"></span>'+(cnt? '<b class="lv-n">'+cnt+'</b>' : '')+'</div>';
+    if(u){ const im=d.querySelector('.lv-img'), cr=fimgCrop()[f.id]; im.src=u; if(cr && cr.fx!=null) im.style.objectPosition=(cr.fx*100).toFixed(1)+'% '+(cr.fy*100).toFixed(1)+'%'; }
+    d.querySelector('.lv-name').textContent=f.name;
+    { const lw=Math.max(...String(f.name).split(/\s+/).map(w=>w.length)); if(lw>=11) d.classList.add('lv-long'); if(lw>=14) d.classList.add('lv-xlong'); } }   // mots longs : texte un peu plus petit
+  d._n=n; lv.el.appendChild(d); return d; }
+const lvW=n=>n && n.lick? LVL_W : LV_W, lvH=n=>n && n.lick? LVL_H : LV_H;
+function lvTf(el, p){ const w=lvW(el._n), h=lvH(el._n); return 'translate('+(p.x-w/2).toFixed(1)+'px,'+(p.y-h/2).toFixed(1)+'px) scale('+p.k.toFixed(3)+')'; }
+/* positions : [{n, x, y, k, role}] */
+function lvLayout(node){
+  const W=tm.W, H=tm.H, out=[];
+  if(!node || node.root){
+    const kids=tm.root.kids, cx=W/2, cy=H/2, m=Math.min(W,H), R=Math.min(m*.36, 200), k=Math.max(.85, Math.min(1.35, m/360));
+    out.push({center:true, x:cx, y:cy});
+    kids.forEach((n,i)=>{ const a=-Math.PI/2+i*2*Math.PI/kids.length; out.push({n, x:cx+R*Math.cos(a), y:cy+R*Math.sin(a)*Math.min(1.15, H/W*1.0+.25), k, role:'kid', a}); });
+    lv.maxScroll=0; return out; }
+  const m=Math.min(W,H), kL=Math.max(1.1, Math.min(1.9, H*.4/LV_H, W*.36/LV_W)), xL=12+LV_W*kL/2, yL=30+H/2;
+  out.push({n:node, x:xL, y:yL, k:kL, role:'left'});
+  const kids=node.kids, gap=12, kc=W<500? 1 : 1.15;
+  if(kids.length){
+    const T0=60, hs=kids.map(n=>lvH(n)*kc), tot=hs.reduce((a,b)=>a+b,0)+gap*(kids.length-1), top=Math.max(T0, T0+(H-T0-tot)/2);   // sous les boutons du haut
+    const colX=Math.max(xL+LV_W*kL/2+70, W<500? W-14-LVL_W*kc/2 : xL+LV_W*kL/2+260);
+    let y=top; kids.forEach((n,i)=>{ const h=hs[i], w=lvW(n)*kc, x=n.lick? colX : Math.min(colX, W-14-w/2); out.push({n, x, y:y+h/2, k:kc, role:'kid'}); y+=h+gap; });
+    lv.maxScroll=Math.max(0, tot+T0+20-H);
+  } else lv.maxScroll=0;
+  return out; }
+function lvDrawLinks(){
+  const L=lv.layout, NS='http://www.w3.org/2000/svg', svg=lv.links; svg.innerHTML='';
+  const left=L.find(p=>p.role==='left'), center=L.find(p=>p.center), W=tm.W, H=tm.H;
+  const path=(d,c,cls)=>{ const p=document.createElementNS(NS,'path'); p.setAttribute('d',d); p.setAttribute('stroke',c); p.setAttribute('class',cls||'lv-ln'); svg.appendChild(p); return p; };
+  if(center){ L.filter(p=>p.role==='kid').forEach(p=>{ const c=lvCol(p.n);
+      path('M'+center.x.toFixed(1)+','+center.y.toFixed(1)+' L'+p.x.toFixed(1)+','+p.y.toFixed(1), c);
+      // branches qui partent vers l'extérieur (vers les niveaux suivants, hors de l'écran)
+      const nk=Math.min(4, p.n.kids.length);
+      for(let j=0;j<nk;j++){ const a=p.a+(j-(nk-1)/2)*.32, r1=60, r2=Math.max(W,H)*.9, x1=p.x+Math.cos(p.a)*r1, y1=p.y+Math.sin(p.a)*r1, x2=p.x+Math.cos(a)*r2, y2=p.y+Math.sin(a)*r2;
+        path('M'+p.x.toFixed(1)+','+p.y.toFixed(1)+' Q'+x1.toFixed(1)+','+y1.toFixed(1)+' '+x2.toFixed(1)+','+y2.toFixed(1), c, 'lv-ln lv-out'); } });
+    return; }
+  if(!left) return;
+  const kL=left.k, x0=left.x+LV_W*kL/2, y0=left.y, c=lvCol(left.n);
+  L.filter(p=>p.role==='kid').forEach(p=>{ const w=lvW(p.n)*p.k, x1=p.x-w/2, y1=p.y-lv.scroll, mx=(x0+x1)/2;
+    path('M'+x0.toFixed(1)+','+y0.toFixed(1)+' C'+mx.toFixed(1)+','+y0.toFixed(1)+' '+mx.toFixed(1)+','+y1.toFixed(1)+' '+x1.toFixed(1)+','+y1.toFixed(1), lvCol(p.n)); });
+  // petites branches qui sortent de chaque sous-dossier : « il y a encore des choses derrière »
+  L.filter(p=>p.role==='kid' && !p.n.lick && p.n.kids.length).forEach(p=>{ const w=lvW(p.n)*p.k, x=p.x+w/2, y=p.y-lv.scroll;
+    path('M'+x.toFixed(1)+','+y.toFixed(1)+' q22,0 40,'+(-10).toFixed(0)+' M'+x.toFixed(1)+','+y.toFixed(1)+' q22,0 40,10', lvCol(p.n), 'lv-ln lv-out'); });
+}
+/* affiche un niveau ; from = carte touchée (elle glisse à gauche) */
+function lvShow(node, opt){
+  opt=opt||{}; if(!lv.el) return;
+  const reduce=trReduce(), D=reduce? 0 : 440, E='cubic-bezier(.2,.8,.2,1)';
+  const L=lvLayout(node), keep=new Map(); lv.node=node && !node.root? node : null; lv.scroll=0; lv.layout=L; tm.focus=lv.node? lv.node.id : null; tmBackUI();
+  // centre « Bibliothèque »
+  let ctr=lv.el.querySelector('.lv-center');
+  const cP=L.find(p=>p.center);
+  if(cP){ if(!ctr){ ctr=document.createElement('button'); ctr.type='button'; ctr.className='lv-center'; ctr.innerHTML='<span>Biblio-<br>thèque</span>'; lv.el.appendChild(ctr); }
+    ctr.style.transform='translate('+(cP.x-34).toFixed(1)+'px,'+(cP.y-34).toFixed(1)+'px)'; if(D && ctr.animate) ctr.animate([{opacity:0, transform:ctr.style.transform+' scale(.4)'},{opacity:1, transform:ctr.style.transform}],{duration:D, easing:E}); }
+  else if(ctr){ const c=ctr; c.remove(); }
+  // cartes : on garde celles qui restent (elles glissent), les autres s'effacent, les nouvelles arrivent
+  const old=lv.cards; lv.cards=new Map();
+  L.filter(p=>p.n).forEach((p,i)=>{
+    let el=old.get(p.n.id||'root:'+i); if(el) old.delete(p.n.id); else el=null;
+    const fresh=!el; if(fresh) el=lvMake(p.n);
+    el.classList.toggle('lv-left', p.role==='left');
+    const tf=lvTf(el, {x:p.x, y:p.y-(p.role==='kid'? lv.scroll : 0), k:p.k}), prev=el.style.transform;
+    el.style.transform=tf; el.style.opacity='1';
+    if(D && el.animate){
+      if(!fresh && prev) el.animate([{transform:prev},{transform:tf}],{duration:D, easing:E});
+      else { const o=opt.origin; const st=o? 'translate('+(o.x-lvW(p.n)/2).toFixed(1)+'px,'+(o.y-lvH(p.n)/2).toFixed(1)+'px) scale(.25)' : tf+' scale(.6)';
+        el.animate([{transform:st, opacity:0},{transform:tf, opacity:1}],{duration:D+60, delay:Math.min(i,10)*28, easing:E, fill:'backwards'}); } }
+    lv.cards.set(p.n.id, el); });
+  old.forEach(el=>{ if(D && el.animate){ const a=el.animate([{opacity:1},{opacity:0, transform:el.style.transform+' scale(.7)'}],{duration:220, easing:'ease-in', fill:'forwards'}); a.onfinish=()=>el.remove(); setTimeout(()=>el.isConnected && el.remove(), 320); } else el.remove(); });
+  lvDrawLinks();
+  if(D && lv.links.animate) lv.links.animate([{opacity:0},{opacity:0, offset:.45},{opacity:1}],{duration:D+120, easing:'ease-out'});
+}
+function lvScrollTo(sc){ sc=Math.max(0, Math.min(lv.maxScroll, sc)); if(sc===lv.scroll) return; lv.scroll=sc;
+  lv.layout.filter(p=>p.role==='kid').forEach(p=>{ const el=lv.cards.get(p.n.id); if(el) el.style.transform=lvTf(el,{x:p.x, y:p.y-sc, k:p.k}); }); lvDrawLinks(); }
+/* passer à l'ARBRE ENTIER (dézoom) / revenir niveau par niveau */
+function lvToMap(){ if(!lv.el || tm.mode==='map') return; tm.mode='map'; tm.el.classList.add('tm-mapmode');
+  const nd=lv.node; tm.th=0; tm.lth=null; tm.s=tm.fit*1.6; tm.x=tm.W/2; tm.y=tm.H/2; tmApply(); tmTween(tm.fit, tm.W/2, tm.H/2, 420, 0);
+  tm.svg.querySelectorAll('.tm-hl').forEach(x=>x.classList.remove('tm-hl'));
+  if(nd && nd.f){ tm.svg.querySelectorAll('[data-f="'+nd.f.id+'"]').forEach(x=>x.classList.add('tm-hl')); }
+  tmBackUI(); }
+function lvFromMap(node){ tm.mode='lv'; tm.el.classList.remove('tm-mapmode'); lvShow(node||null); }
+/* gestes du niveau par niveau : toucher, faire défiler la colonne, pincer pour dézoomer (= arbre entier) */
+function lvDown(e){ try{ lv.el.setPointerCapture(e.pointerId); }catch(_){} tmMeasure();
+  const X=e.clientX-tm.ox, Y=e.clientY-tm.oy; lv.ptr.set(e.pointerId,{x:X,y:Y});
+  if(lv.ptr.size===1){ lv.pan={x0:X, y0:Y, sc:lv.scroll, t:performance.now(), moved:false, tgt:e.target}; lv.pinch=null; }
+  else if(lv.ptr.size===2){ const [a,b]=[...lv.ptr.values()]; lv.pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1}; if(lv.pan) lv.pan.moved=true; } }
+function lvMove(e){ if(!lv.ptr.has(e.pointerId)) return; const X=e.clientX-tm.ox, Y=e.clientY-tm.oy; lv.ptr.set(e.pointerId,{x:X,y:Y});
+  if(lv.pinch && lv.ptr.size>=2){ const [a,b]=[...lv.ptr.values()], d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d/lv.pinch.d0<.72){ lv.pinch=null; lv.ptr.clear(); lv.pan=null; lvToMap(); } return; }
+  const p=lv.pan; if(!p) return; const dy=Y-p.y0, dx=X-p.x0; if(!p.moved && Math.hypot(dx,dy)>7) p.moved=true;
+  if(p.moved && lv.maxScroll) lvScrollTo(p.sc-dy); }
+function lvUp(e){ const had=lv.ptr.has(e.pointerId); lv.ptr.delete(e.pointerId); if(!had || lv.ptr.size) return;
+  const p=lv.pan; lv.pan=null; lv.pinch=null; if(!p || p.moved || performance.now()-p.t>450) return; lvTap(p.tgt); }
+function lvTap(t){
+  if(t.closest && t.closest('.lv-center')){ return; }
+  const c=t.closest && t.closest('.lv-card'); if(!c) return; const n=c._n;
+  if(n.lick || (c.classList.contains('lv-left') && n.kids.some(k=>k.lick))){   // page du dossier (fondu)
+    let fid; if(n.lick){ const l=n.lick, fl=folderList(); fid=fl.some(f=>f.id===l.folder && !f.virtual)? l.folder : '_none'; } else fid=n.f.id;
+    tmClose(()=>{ if(state.view!=='licks') go('licks'); openFolder(fid); }); return; }
+  if(c.classList.contains('lv-left')){ if(c.animate) c.animate([{filter:'brightness(1)'},{filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:260}); return; }
+  const r=c.getBoundingClientRect(); lvShow(n, {origin:{x:r.left+r.width/2-tm.ox, y:r.top+r.height/2-tm.oy}}); }
+function lvInit(){
+  const el=document.createElement('div'); el.className='lv';
+  const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','lv-links'); el.appendChild(svg);
+  tm.el.insertBefore(el, tm.el.querySelector('.tm-head')); lv.el=el; lv.links=svg; lv.cards=new Map();
+  el.addEventListener('pointerdown', lvDown); el.addEventListener('pointermove', lvMove); el.addEventListener('pointerup', lvUp); el.addEventListener('pointercancel', lvUp);
+  el.addEventListener('wheel', e=>{ e.preventDefault(); if(e.deltaY>40) lvToMap(); else if(lv.maxScroll) lvScrollTo(lv.scroll+e.deltaY); }, {passive:false});
+  tm.mode='lv';
+}
 /* v608 : la carte EST la page principale de la Bibliothèque (racine) ; le bouton « cartes » (en haut de la carte) remet l'ancienne grille */
-function tmAuto(){ if(state.view!=='licks' || state.folder!=null || tm.noAuto){ if(tm.el && tm.embed && (state.view!=='licks' || state.folder!=null)){ tmSave(); const e=tm.el; tm.el=null; tm.g=null; e.remove(); } return; }
+function tmAuto(){ if(state.view!=='licks' || state.folder!=null || tm.noAuto){ if(tm.el && tm.embed && (state.view!=='licks' || state.folder!=null)){ tmSave(); const e=tm.el; tm.el=null; tm.g=null; lv.el=null; lv.cards=new Map(); tm.mode='lv'; e.remove(); } return; }
   if(!tm.el) tmOpen({embed:true}); }
 (function(){ const _rl=renderList; renderList=function(){ const r=_rl.apply(this, arguments); try{ tmAuto(); }catch(_){} return r; }; })();
 $('globe-btn').innerHTML=ICO_GLOBE;
