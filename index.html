@@ -494,7 +494,10 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
   background:color-mix(in srgb, var(--bg) 70%, #fff 8%); color:var(--muted); pointer-events:none; transition:opacity .6s}
 .tree-map .tm-hint.off{opacity:0}
 .tree-map .tm-hint{white-space:normal; max-width:min(92vw, 520px); text-align:center; box-sizing:border-box}
-/* v615 : copies des ronds qui voyagent (carte graphique) */
+/* v616 : pages des sous-dossiers */
+.tm-pages{position:absolute; left:50%; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); display:flex; gap:7px; z-index:3; pointer-events:none}
+.tm-pages i{width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.3)}
+.tm-pages i.on{width:22px; border-radius:999px; background:linear-gradient(90deg,#5CF2FF,#B77BFF)}/* v615 : copies des ronds qui voyagent (carte graphique) */
 .tm-fly{position:absolute; left:0; top:0; transform-origin:50% 50%; will-change:transform,opacity; pointer-events:none; z-index:2}
 .tm-fly svg{display:block; overflow:visible}/* v612 : fluidité — le svg couvre 2× l'écran (bords pleins pendant les mouvements), déplacé par la carte graphique ; arbre allégé */
 .tree-map .tm-svg{inset:auto; left:-50%; top:-50%; width:200%; height:200%; transform-origin:0 0; will-change:transform}
@@ -2845,7 +2848,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 615</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 616</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5999,11 +6002,14 @@ function tmKidsLayout(n, s, X0, Y0, th, dry){   // v615 : dry = calculer seuleme
   const c=Math.cos(th), sn=Math.sin(th), W=tm.W, H=tm.H, top=tm.embed? 58 : 100, bot=H-16;
   const toW=(X,Y)=>{ const a=(X-X0)/s, b=(Y-Y0)/s; return [c*a+sn*b, -sn*a+c*b]; };
   const XF=X0+s*(c*n.dx-sn*n.dy), rF=(n.rad||10)*(n.z||1)*s, x0=XF+rF+24, aw=W-10-x0;
-  const fk=n.kids.filter(k=>!k.lick), lk=n.kids.filter(k=>k.lick);
+  // v616 (demande) : au-delà de 10 enfants, des PAGES de 10 (glisser le doigt à gauche / à droite pour changer de page)
+  const PER=10, pages=Math.max(1, Math.ceil(n.kids.length/PER)), pg=Math.max(0, Math.min(pages-1, tm.kpage||0)), vis=n.kids.slice(pg*PER, pg*PER+PER);
+  if(!dry){ tm.kpages=pages; n.kids.forEach(k=>{ const on=vis.includes(k); k.offpage=!on; k.vis.forEach(v=>{ v.style.opacity=on? '' : '0'; v.style.pointerEvents=on? '' : 'none'; }); }); tmPagesUI(pages, pg); }
+  const fk=vis.filter(k=>!k.lick), lk=vis.filter(k=>k.lick);
   let fBot=bot, lTop=top; if(fk.length && lk.length){ fBot=top+(bot-top)*.55; lTop=fBot+8; }
   if(fk.length){ const ah=fBot-top; let best=null;
     for(let cc=1;cc<=3;cc++){ const rows=Math.ceil(fk.length/cc), cw=aw/cc, ch=ah/rows, r=Math.min(cw*.38, (ch-26)*.48, 72); if(!best || r>best.r) best={cc, rows, cw, ch, r}; }
-    const {cc, rows, cw, ch}=best, r=Math.max(22, best.r);
+    const {cc, rows, cw, ch}=best, r=Math.max(30, Math.min(best.r, 64));   // v616 : sous-dossiers toujours d'une bonne taille (même taille d'un niveau à l'autre)
     // côté organique (demande) : chaque rond est un peu décalé dans sa case (toujours le même décalage pour un dossier), sans chevauchement
     fk.forEach((k,i)=>{ const col=i%cc, row=Math.floor(i/cc), inRow=row===rows-1? fk.length-row*cc : cc, offs=(cc-inRow)*cw/2, jx=(foldHue(k.id)-.5)*Math.max(0, cw-2.3*r)*.9, jy=(foldHue(k.id+'y')-.5)*Math.max(0, ch-2.2*r-26)*.9, X=x0+offs+cw*(col+.5)+jx, Y=top+ch*(row+.5)-10+jy;
       out.push({k, X, Y, r}); if(dry) return;
@@ -6017,6 +6023,24 @@ function tmKidsLayout(n, s, X0, Y0, th, dry){   // v615 : dry = calculer seuleme
 /* v615 (demande) : le dossier touché et ses sous-dossiers s'ILLUMINENT progressivement et VOYAGENT de façon fluide jusqu'à leur place sur
    tout l'écran, pendant que la caméra se déplace. Pour le téléphone : pendant le trajet ce sont des COPIES légères (un petit svg par rond,
    posé au-dessus de l'arbre) que la carte graphique déplace / agrandit / éclaire ; le vrai dessin est fait une seule fois à l'arrivée. */
+function tmPagesUI(pages, pg){ if(!tm.el) return; let b=tm.el.querySelector('.tm-pages');
+  if(pages<=1){ if(b) b.hidden=true; return; }
+  if(!b){ b=document.createElement('div'); b.className='tm-pages'; tm.el.appendChild(b); }
+  b.hidden=false; b.innerHTML=Array.from({length:pages},(_,i)=>'<i class="'+(i===pg? 'on' : '')+'"></i>').join(''); }
+/* changer de page : les enfants affichés s'en vont sur le côté, les suivants arrivent de l'autre côté (copies, carte graphique) */
+function tmPage(dir){
+  const n=tm.fnode; if(!n || !(tm.kpages>1)) return; const np=(tm.kpage||0)+dir; if(np<0 || np>=tm.kpages) return;
+  tmFlyClean(); const C={x:tm.x, y:tm.y, s:tm.s, th:tm.th}, W=tm.W, D=trReduce()? 0 : 420;
+  const old=tmKidsLayout(n, tm.s, tm.x, tm.y, tm.th, true); tm.kpage=np; const nw=tmKidsLayout(n, tm.s, tm.x, tm.y, tm.th, true);
+  if(D){ old.forEach((t,i)=>{ const k=t.k; k.vis.forEach(v=>{ v.style.opacity='0'; tm.flyHide.push(v); }); tmFly(k, t.X, t.Y, t.r, t.X-dir*W*.75, t.Y, t.r*.8, 1, D, i*14); });
+    tm.fly.forEach(f=>{ const a=f.a; if(a){ const kf=a.effect.getKeyframes(); kf[kf.length-1].opacity=0; a.effect.setKeyframes(kf); } });
+    nw.forEach((t,i)=>{ tmFly(t.k, t.X+dir*W*.75, t.Y, t.r*.8, t.X, t.Y, t.r, 0, D, 60+i*14); }); }
+  // les licks de la page (pas de copies) : simple fondu à l'arrivée
+  setTimeout(()=>{ if(tm.fnode!==n) return; tmKidsLayout(n, tm.s, tm.x, tm.y, tm.th); tm.lth=null; tmLabels(); tmDim(n);
+    (tm.flyHide||[]).forEach(v=>{ if(!v.closest || true) v.style.opacity=''; }); tm.flyHide=[];
+    n.kids.forEach(k=>{ if(k.offpage) k.vis.forEach(v=>{ v.style.opacity='0'; }); else if(!k.pg) k.vis.forEach(v=>{ v.animate && v.animate([{opacity:0},{opacity:1}],{duration:240, fill:'backwards'}); }); });
+    const fl=tm.fly; tm.fly=[]; requestAnimationFrame(()=>requestAnimationFrame(()=>fl.forEach(f=>{ f.a && f.a.cancel(); f.d.remove(); }))); }, D+90);
+}
 const tmScr=(C,px,py)=>{ const c=Math.cos(C.th), sn=Math.sin(C.th); return [C.x+C.s*(c*px-sn*py), C.y+C.s*(sn*px+c*py)]; };
 function tmFlyClean(){ (tm.fly||[]).forEach(f=>{ f.a && f.a.cancel(); f.d.remove(); }); tm.fly=[]; (tm.flyHide||[]).forEach(v=>{ v.style.opacity=''; }); tm.flyHide=[]; }
 function tmFlyMake(k){ if(!k.pg) return null; const R=(k.rad||10)*1.4, d=document.createElement('div'); d.className='tm-fly'; d.style.width=d.style.height=(2*R).toFixed(1)+'px';
@@ -6033,12 +6057,13 @@ function tmDim(n){ const keep=new Set(); if(n){ keep.add(n); n.kids.forEach(k=>k
   else { keep.add(tm.root); tm.root.kids.forEach(k=>keep.add(k)); }
   for(const m of tm.nodes){ const on=keep.has(m); m.vis.forEach(v=>v.classList.toggle('tm-dim', !on)); } }
 /* accueil : zoom sur le centre, les 5 grands ronds principaux (les branches partent vers l'extérieur) */
-function tmRootView(ms){ tmFlyClean(); tm.focus=null; tm.fnode=null; tmBackUI(); tmRestoreAll(null); tm.nodes.forEach(m=>{ if(m.z) m.z=1; m.vis && m.vis.forEach(v=>{ v.style.opacity=''; }); }); tm.lth=null; const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
+function tmRootView(ms){ tmFlyClean(); tm.focus=null; tm.fnode=null; tm.kpage=0; tmPagesUI(0,0); tm.nodes.forEach(m=>{ m.offpage=false; m.vis && m.vis.forEach(v=>{ v.style.pointerEvents=''; }); }); tmBackUI(); tmRestoreAll(null); tm.nodes.forEach(m=>{ if(m.z) m.z=1; m.vis && m.vis.forEach(v=>{ v.style.opacity=''; }); }); tm.lth=null; const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
   tmTween(Math.max(tm.fit, Math.min(2.4, s)), W/2, H/2+(tm.embed? 4 : 18), ms||520, 0, ()=>tmDim(null)); }
 function tmFocus(n, ms){
+  const prevF=tm.fnode, prevS=tm.s;   // v616 : niveau d'où l'on vient (pour sentir le zoom)
   // v613 : les enfants déjà étalés des autres dossiers reprennent leur place (sauf le dossier touché et son chemin) ; ceux du dossier touché sont cachés pendant le trajet
   if(tm.anim){ const a=tm.anim; tm.anim=null; a.onfinish=null; a.cancel(); tmApply(); }
-  tmFlyClean();
+  tmFlyClean(); if(tm.fnode!==n) tm.kpage=0;
   const C0={x:tm.x, y:tm.y, s:tm.s, th:tm.th}, z0=new Map(); [n].concat(n.kids).forEach(k=>z0.set(k, k.z||1));
   const wasDim=k=>!!(k.pg && k.pg.classList.contains('tm-dim'));
   const start=new Map(); [n].concat(n.kids).forEach(k=>{ const [X,Y]=tmScr(C0, k.dx, k.dy); start.set(k, {X, Y, r:(k.rad||4)*(z0.get(k))*C0.s, o:wasDim(k)? .3 : 1}); });
@@ -6049,19 +6074,21 @@ function tmFocus(n, ms){
   let minY=0, maxY=0, maxX=n.r, licks=false; pts.forEach(([x,y,l,rr])=>{ if(y-rr<minY) minY=y-rr; if(y+rr>maxY) maxY=y+rr; if(x+rr>maxX) maxX=x+rr; if(l) licks=true; });
   const W=tm.W, H=tm.H, xL=W*(TOUCH? .1 : .12), top=tm.embed? 10 : 70, Ha=(H-top)*.86;
   const pad=n.kids.length? (licks? 160 : 110) : 200, spanX=Math.max(60, maxX-n.r+(n.rad||10)+pad), spanY=Math.max(60, maxY-minY+40);
-  const s=Math.max(tm.fit, Math.min(2.6, Math.min((W*.96-xL)/spanX, Ha/spanY)));
+  let s=Math.max(tm.fit, Math.min(9, Math.min((W*.96-xL)/spanX, Ha/spanY)));
+  // v616 (demande) : on SENT le zoom à chaque niveau : descendre d'un niveau zoome au moins ×1,5 (et jamais moins que le niveau parent)
+  { const prev=prevF; if(prev && n.p===prev) s=Math.max(s, prevS*1.5); else if(prev && prev.p===n) s=Math.min(s, prevS/1.5); else if(!prev && n.p && n.p.root) s=Math.max(s, prevS*1.5); s=Math.min(s, 14); }
   // v612 (demande) : le rond touché est NETTEMENT plus gros (quelle que soit sa taille dans l'arbre)
-  tm.nodes.forEach(m=>{ if(m.z && m!==n){ m.z=1; } }); n.z=Math.max(1, Math.min(3.2, (Math.min(W*.18, 74)/s)/(n.rad||10))); tm.lth=null;
+  tm.nodes.forEach(m=>{ if(m.z && m!==n){ m.z=1; } }); n.z=(Math.min(W*.19, 80)/s)/(n.rad||10); tm.lth=null;   // v616 : le rond de gauche a TOUJOURS la même taille à l'écran
   const nx=n.dx*c-n.dy*sn, ny=n.dx*sn+n.dy*c, x1=xL+s*(n.rad||10)*n.z-s*nx, y1=top+(H-top)/2-s*ny;
   tm.focus=n.id; tmBackUI();
   // copies qui voyagent : le dossier (vers la gauche, en grand) et ses sous-dossiers (vers leur place sur tout l'écran)
   const D=ms||620, C1={x:x1, y:y1, s, th}, tg=tmKidsLayout(n, s, x1, y1, th, true);
   if(!trReduce()){
     { const st=start.get(n), [X,Y]=tmScr(C1, n.dx, n.dy); if(n.pg){ n.pg.style.opacity='0'; tm.flyHide.push(n.pg); } tmFly(n, st.X, st.Y, st.r, X, Y, (n.rad||10)*n.z*s, st.o, D, 0); }
-    tg.forEach((t,i)=>{ const st=start.get(t.k); tmFly(t.k, st.X, st.Y, st.r, t.X, t.Y, t.r, st.o, D, Math.min(i,10)*22); }); }
+    tg.forEach((t,i)=>{ const st=start.get(t.k); if(st) tmFly(t.k, st.X, st.Y, st.r, t.X, t.Y, t.r, st.o, D, Math.min(i,10)*22); }); }
   tmTween(s, x1, y1, D, th, ()=>{ if(tm.fnode!==n) return; tmKidsLayout(n, s, x1, y1, th); tm.lth=null; tmLabels(); tmDim(n);
-    (tm.flyHide||[]).forEach(v=>{ v.style.opacity=''; }); tm.flyHide=[];
-    n.kids.forEach((k,i)=>{ if(k.lick || !k.pg) k.vis.forEach(v=>{ if(v.animate && !v.classList.contains('tm-dim')) v.animate([{opacity:0},{opacity:1}],{duration:260, delay:Math.min(i,12)*18, easing:'ease-out', fill:'backwards'}); });
+    (tm.flyHide||[]).forEach(v=>{ v.style.opacity=''; }); tm.flyHide=[]; n.kids.forEach(k=>{ if(k.offpage) k.vis.forEach(v=>{ v.style.opacity='0'; }); });
+    n.kids.forEach((k,i)=>{ if(k.offpage) return; if(k.lick || !k.pg) k.vis.forEach(v=>{ if(v.animate && !v.classList.contains('tm-dim')) v.animate([{opacity:0},{opacity:1}],{duration:260, delay:Math.min(i,12)*18, easing:'ease-out', fill:'backwards'}); });
       else [k.lg, k.link].forEach(v=>{ if(v && v.animate) v.animate([{opacity:0},{opacity:1}],{duration:280, easing:'ease-out', fill:'backwards'}); }); });
     const fl=tm.fly; tm.fly=[]; requestAnimationFrame(()=>requestAnimationFrame(()=>fl.forEach(f=>{ f.a && f.a.cancel(); f.d.remove(); }))); });
 }
@@ -6123,7 +6150,8 @@ function tmMove(e){
     const s=tmClampS(P.s0*d/P.d0), cx=(P.mx-P.tx)/P.s0, cy=(P.my-P.ty)/P.s0; tm.s=s; tm.x=mx-cx*s; tm.y=my-cy*s; tmDraw(); return; }
   if(tm.peek){ peekFollow({x:e.clientX, y:e.clientY}); return; }
   const p=tm.pan; if(!p) return;
-  const dx=X-p.x0, dy=Y-p.y0; if(!p.moved && Math.hypot(dx,dy)>7){ p.moved=true; clearTimeout(tm.lpT); }
+  const dx=X-p.x0, dy=Y-p.y0; if(!p.moved && Math.hypot(dx,dy)>7){ p.moved=true; clearTimeout(tm.lpT); p.h=tm.fnode && tm.kpages>1 && Math.abs(dx)>Math.abs(dy)*1.3; }
+  if(p.h){ p.sx=dx; return; }   // v616 : glissement horizontal = changement de page
   if(!p.moved) return;
   const now=performance.now(), dt=now-p.lt; if(dt>0){ tm.vx=tm.vx*.6+((X-p.lx)/dt)*.4; tm.vy=tm.vy*.6+((Y-p.ly)/dt)*.4; } p.lx=X; p.ly=Y; p.lt=now;
   tm.x=p.tx+dx; tm.y=p.ty+dy; tmDraw();
@@ -6135,6 +6163,7 @@ function tmUp(e){
   if(tm.peek){ tm.peek=false; peekHide(); tm.pan=null; return; }
   const p=tm.pan; tm.pan=null; tm.pinch=null; if(!p) return;
   if(!p.moved && performance.now()-p.t<450){ tmTap(p.tgt); return; }
+  if(p.h){ if(Math.abs(p.sx||0)>45) tmPage((p.sx||0)<0? 1 : -1); return; }
   // élan : le plan continue un peu puis s'arrête en douceur
   if(performance.now()-p.lt>80) return;
   let vx=tm.vx*16, vy=tm.vy*16;
