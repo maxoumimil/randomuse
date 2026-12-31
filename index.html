@@ -494,7 +494,12 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
   background:color-mix(in srgb, var(--bg) 70%, #fff 8%); color:var(--muted); pointer-events:none; transition:opacity .6s}
 .tree-map .tm-hint.off{opacity:0}
 .tree-map .tm-hint{white-space:normal; max-width:min(92vw, 520px); text-align:center; box-sizing:border-box}
-/* v611 : arbre organique en ronds */
+/* v612 : fluidité — le svg couvre 2× l'écran (bords pleins pendant les mouvements), déplacé par la carte graphique ; arbre allégé */
+.tree-map .tm-svg{inset:auto; left:-50%; top:-50%; width:200%; height:200%; transform-origin:0 0; will-change:transform}
+.tm-svg.tm-rot .tm-labs, .tm-svg.tm-rot .tm-t-in, .tm-svg.tm-rot .tm-t-lk{opacity:0}
+.tree-map .tm-nodes .tm-ring, .tree-map .tm-cat{filter:none}
+.tree-map .tm-art *, .tree-map .tm-art{animation:none !important}
+.tree-map .tm-dim, .tree-map .tm-links .tm-ln, .tree-map .tm-labs g, .tree-map .tm-nodes > *{transition:none}/* v611 : arbre organique en ronds */
 .tm-bgc{fill:color-mix(in srgb, var(--c) 30%, #15122b)}
 .tm-nodes .tm-ring{fill:none; stroke:color-mix(in srgb, var(--c) 85%, #fff); stroke-width:2.6; filter:drop-shadow(0 0 7px var(--c)); pointer-events:all}
 .tm-nodes g[data-f]{cursor:pointer}
@@ -2838,7 +2843,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 611</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 612</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5852,7 +5857,7 @@ function tmTree(){
     return {f, d, kids:kids.concat(ls)}; };
   const root={root:true, d:0, kids:childFolders(null,fl).filter(x=>!x.virtual || folderLicks(x.id).length).map(c=>mk(c,1))};
   // v611 : les dossiers sont des RONDS (dessin / photo / nom dedans) : ils prennent plus de place sur leur cercle que les licks
-  const wt=n=>n.w=Math.max(n.kids.length? n.kids.reduce((t,k)=>t+wt(k),0) : 1, (n.f && !n.root)? 4 : 0); wt(root);
+  const wt=n=>n.w=Math.max(n.kids.length? n.kids.reduce((t,k)=>t+wt(k),0) : 1, (n.f && !n.root)? 11 : 0); wt(root);
   { const tot=root.w; root.kids.forEach(k=>{ k.w=Math.max(k.w, tot*.11); }); root.w=root.kids.reduce((t,k)=>t+k.w,0); }   // chaque grand dossier a au moins 1/9 du cercle (les ronds ne se chevauchent pas)
   let maxD=1; const walk=(n,cat)=>{ n.cat=cat; if(n.d>maxD) maxD=n.d; n.kids.forEach(k=>walk(k, n.d===0? (k.f && k.f.id) : cat)); }; walk(root, null);
   const ang=(n,a0,a1)=>{ n.a=(a0+a1)/2; let a=a0; n.kids.forEach(k=>{ const da=(a1-a0)*k.w/n.w; ang(k,a,a+da); a+=da; }); };
@@ -5883,7 +5888,8 @@ function tmTree(){
       n.id='l:'+n.lick.id; byId[n.id]=n;
     } else {
       // rond : fond coloré, photo ou dessin dedans (sinon le NOM dedans), liseré lumineux ; groupe contre-tourné (reste droit)
-      const big=n.d===1, r=big? 44 : 28, u=fimg.urls.get(n.f.id), art=!u && (C3_ART[n.f.id] || c3SubArt(n.f.name));
+      // v612 (demande) : chaque rond est AUSSI GROS QUE SA PLACE le permet (sa part de l'arbre), sans chevaucher ses voisins
+      const slot=n.w*(2*Math.PI/root.w)*n.r, big=n.d===1, r=big? Math.max(44, step*.3) : Math.max(14, Math.min(step*.36, slot*.42)), u=fimg.urls.get(n.f.id), art=!u && (C3_ART[n.f.id] || c3SubArt(n.f.name));
       const pg=el(nodes,'g',{transform:'translate('+f1(n.x)+','+f1(n.y)+')', style:'--c:'+c, 'data-f':n.f.id}); n.pg=pg; n.vis.push(pg); n.rad=r;
       el(pg,'circle',{cx:0, cy:0, r, 'class':'tm-bgc', 'data-f':n.f.id});
       const id='tmc'+(++tmClipN), cl=el(defs,'clipPath',{id}); el(cl,'circle',{cx:0, cy:0, r:r-1.5});
@@ -5898,7 +5904,7 @@ function tmTree(){
       else { // pas d'image ni de dessin : le NOM est écrit dans le rond (2 lignes au plus)
         n.off=0; n.inside=true; const words=String(n.f.name).split(/\s+/), lines=[]; let cur='';
         words.forEach(w=>{ if((cur+' '+w).trim().length>(big? 11 : 10) && cur){ lines.push(cur); cur=w; } else cur=(cur+' '+w).trim(); }); if(cur) lines.push(cur);
-        const L=lines.slice(0,3), fs=big? 13 : (L.length>2? 8.2 : 9.4), lh=fs*1.12;
+        const L=lines.slice(0,3), fs=big? 13 : Math.max(5.5, Math.min(11, r*(L.length>2? .29 : .34))), lh=fs*1.12;
         L.forEach((t,i)=>el(pg,'text',{x:0, y:f1((i-(L.length-1)/2)*lh), dy:'.35em', 'text-anchor':'middle', 'class':'tm-t-in', 'font-size':fs, 'data-f':n.f.id}, cut(t,13))); }
     }
     n.kids.forEach(k=>draw(k,n));
@@ -5909,24 +5915,45 @@ function tmTree(){
 }
 function tmLabels(){ const th=tm.th, deg=(-th*180/Math.PI).toFixed(2);
   for(const n of tm.nodes){
-    const tr='translate('+n.x.toFixed(1)+','+n.y.toFixed(1)+') rotate('+deg+')';
+    const tr='translate('+n.x.toFixed(1)+','+n.y.toFixed(1)+') rotate('+deg+')'+(n.z && n.z!==1? ' scale('+n.z.toFixed(3)+')' : '');   // v612 : le rond touché grossit (n.z)
     n.lg.setAttribute('transform', tr); if(n.pg) n.pg.setAttribute('transform', tr);
     if(n.root || !n.lt || n.inside) continue;
     const left=Math.cos(n.a+th)<-0.05;
     if(n.left!==left){ n.left=left; n.lt.setAttribute('x', left? -n.off : n.off); n.lt.setAttribute('text-anchor', left? 'end' : 'start'); } }
   tm.lth=th; }
-function tmApply(){ tm.raf=0; if(!tm.g) return;
-  tm.g.setAttribute('transform','translate('+tm.x.toFixed(1)+','+tm.y.toFixed(1)+') scale('+tm.s.toFixed(4)+') rotate('+(tm.th*180/Math.PI).toFixed(3)+')');
+/* v612 (« ça rame ») : SUBTERFUGE — pendant un mouvement on ne redessine PAS l'arbre : la carte graphique fait glisser / tourner / zoomer
+   l'image déjà dessinée (transform CSS du svg, qui couvre 2× l'écran pour que les bords ne soient pas vides) ; l'arbre n'est redessiné,
+   net, qu'une fois le mouvement fini (tmApply). Les noms sont cachés pendant une rotation puis réapparaissent droits. */
+function tmCss(){ if(!tm.g || !tm.rend) return; const R=tm.rend, ox=tm.W/2, oy=tm.H/2, k=tm.s/R.s, d=(tm.th-R.th)*180/Math.PI;
+  tm.svg.style.transform='translate('+(ox+tm.x).toFixed(1)+'px,'+(oy+tm.y).toFixed(1)+'px) rotate('+d.toFixed(3)+'deg) scale('+k.toFixed(5)+') translate('+(-(ox+R.x)).toFixed(1)+'px,'+(-(oy+R.y)).toFixed(1)+'px)';
+  tm.svg.classList.toggle('tm-rot', Math.abs(d)>.6); }
+function tmApply(){ tm.raf=0; clearTimeout(tm.cT); if(!tm.g) return;
+  const ox=tm.W/2, oy=tm.H/2; tm.rend={x:tm.x, y:tm.y, s:tm.s, th:tm.th}; tm.svg.style.transform=''; tm.svg.classList.remove('tm-rot');
+  tm.g.setAttribute('transform','translate('+(tm.x+ox).toFixed(1)+','+(tm.y+oy).toFixed(1)+') scale('+tm.s.toFixed(4)+') rotate('+(tm.th*180/Math.PI).toFixed(3)+')');
   if(tm.lth===null || Math.abs(tm.th-tm.lth)>1e-5) tmLabels();
   // très dézoomé : les noms des licks (illisibles) sont cachés → vue d'ensemble claire et plus fluide
   tm.svg.classList.toggle('tm-far', tm.s*9<5.5); tm.svg.classList.toggle('tm-vfar', tm.s*11.5<4.5); tm.svg.classList.toggle('tm-all', tm.s<tm.fit*1.3); }
-const tmDraw=()=>{ if(!tm.raf) tm.raf=requestAnimationFrame(tmApply); };
+const tmDraw=()=>{ tmCss(); clearTimeout(tm.cT); tm.cT=setTimeout(tmApply, 160); };   // v612 : image déplacée tout de suite, arbre redessiné à l'arrêt
 const tmClampS=s=>Math.max(tm.fit*.5, Math.min(4, s));
 function tmZoomAt(px, py, s){ s=tmClampS(s); const cx=(px-tm.x)/tm.s, cy=(py-tm.y)/tm.s; tm.s=s; tm.x=px-cx*s; tm.y=py-cy*s; tmDraw(); }
-function tmTween(s1, x1, y1, ms, th1){ cancelAnimationFrame(tm.tw); const s0=tm.s, x0=tm.x, y0=tm.y, th0=tm.th, t0=performance.now();
+/* v612b : le trajet entier est une animation de la CARTE GRAPHIQUE (WAAPI sur le transform du svg) : rien n'est redessiné pendant le
+   mouvement ; l'arbre est redessiné net à l'arrivée. (repli image par image s'il n'y a pas encore de dessin de référence) */
+const tmCssOf=(x,y,s,th)=>{ const R=tm.rend, ox=tm.W/2, oy=tm.H/2; return 'translate('+(ox+x).toFixed(1)+'px,'+(oy+y).toFixed(1)+'px) rotate('+((th-R.th)*180/Math.PI).toFixed(3)+'deg) scale('+(s/R.s).toFixed(5)+') translate('+(-(ox+R.x)).toFixed(1)+'px,'+(-(oy+R.y)).toFixed(1)+'px)'; };
+function tmTween(s1, x1, y1, ms, th1, done){
+  if(tm.anim){ const a=tm.anim; tm.anim=null; a.onfinish=null; a.cancel(); tmApply(); }
+  if(tm.rend && tm.svg && tm.svg.animate && ms>0 && !trReduce()){
+    cancelAnimationFrame(tm.tw); clearTimeout(tm.cT);
+    let dth=0; if(th1!=null){ dth=th1-tm.th; dth=((dth+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; }
+    const from=tmCssOf(tm.x, tm.y, tm.s, tm.th), th2=tm.th+dth, to=tmCssOf(x1, y1, s1, th2);
+    tm.s=s1; tm.x=x1; tm.y=y1; tm.th=th2; tm.svg.style.transform=from; if(Math.abs(dth)>.01) tm.svg.classList.add('tm-rot');
+    const a=tm.svg.animate([{transform:from},{transform:to}],{duration:ms, easing:'cubic-bezier(.45,.05,.2,1)', fill:'forwards'}); tm.anim=a;
+    a.onfinish=()=>{ if(tm.anim!==a) return; tm.anim=null; a.cancel(); tmApply(); if(done) done(); };
+    return; }
+  cancelAnimationFrame(tm.tw); clearTimeout(tm.cT); const s0=tm.s, x0=tm.x, y0=tm.y, th0=tm.th, t0=performance.now();
   let dth=0; if(th1!=null){ dth=th1-th0; dth=((dth+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; }   // plus court chemin
   const f=()=>{ const u=Math.max(0, Math.min(1,(performance.now()-t0)/ms)), e=u<.5? 4*u*u*u : 1-Math.pow(-2*u+2,3)/2;
-    tm.s=s0+(s1-s0)*e; tm.x=x0+(x1-x0)*e; tm.y=y0+(y1-y0)*e; tm.th=th0+dth*e; tmApply(); if(u<1) tm.tw=requestAnimationFrame(f); };
+    tm.s=s0+(s1-s0)*e; tm.x=x0+(x1-x0)*e; tm.y=y0+(y1-y0)*e; tm.th=th0+dth*e;
+    if(u<1){ tmCss(); tm.tw=requestAnimationFrame(f); } else { tmApply(); if(done) done(); } };
   tm.tw=requestAnimationFrame(f); }
 /* v608 (demande) : revenir d'un pas = le dossier parent revient à gauche (ou l'arbre entier) */
 function tmBack(){ const n=tm.focus && tm.byId[tm.focus], p=n && n.p; if(!n) return; if(!p || p.root) tmRootView(480); else tmFocus(p, 480); }   // v611 : la caméra recule d'un pas
@@ -5939,17 +5966,19 @@ function tmDim(n){ const keep=new Set(); if(n){ keep.add(n); n.kids.forEach(k=>k
   else { keep.add(tm.root); tm.root.kids.forEach(k=>keep.add(k)); }
   for(const m of tm.nodes){ const on=keep.has(m); m.vis.forEach(v=>v.classList.toggle('tm-dim', !on)); } }
 /* accueil : zoom sur le centre, les 5 grands ronds principaux (les branches partent vers l'extérieur) */
-function tmRootView(ms){ tm.focus=null; tmBackUI(); tmDim(null); const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
-  tmTween(Math.max(tm.fit, Math.min(2.4, s)), W/2, H/2+(tm.embed? 4 : 18), ms||520, 0); }
+function tmRootView(ms){ tm.focus=null; tmBackUI(); tm.nodes.forEach(m=>{ if(m.z) m.z=1; }); tm.lth=null; const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
+  tmTween(Math.max(tm.fit, Math.min(2.4, s)), W/2, H/2+(tm.embed? 4 : 18), ms||520, 0, ()=>tmDim(null)); }
 function tmFocus(n, ms){
   const th=-n.a, c=Math.cos(th), sn=Math.sin(th), pts=[];
-  const add=(k,rr)=>{ pts.push([k.x*c-k.y*sn, k.x*sn+k.y*c, !!k.lick, rr]); }; add(n, n.rad||10); n.kids.forEach(k=>add(k, k.rad||5)); tmDim(n);
+  const add=(k,rr)=>{ pts.push([k.x*c-k.y*sn, k.x*sn+k.y*c, !!k.lick, rr]); }; add(n, n.rad||10); n.kids.forEach(k=>add(k, k.rad||5));
   let minY=0, maxY=0, maxX=n.r, licks=false; pts.forEach(([x,y,l,rr])=>{ if(y-rr<minY) minY=y-rr; if(y+rr>maxY) maxY=y+rr; if(x+rr>maxX) maxX=x+rr; if(l) licks=true; });
   const W=tm.W, H=tm.H, xL=W*(TOUCH? .1 : .12), top=tm.embed? 10 : 70, Ha=(H-top)*.86;
   const pad=n.kids.length? (licks? 160 : 110) : 200, spanX=Math.max(60, maxX-n.r+(n.rad||10)+pad), spanY=Math.max(60, maxY-minY+40);
-  const s=Math.max(tm.fit, Math.min(2.4, Math.min((W*.96-xL)/spanX, Ha/spanY)));
-  const x1=xL+s*(n.rad||10)-s*n.r, y1=top+(H-top)/2-s*(minY+maxY)/2;
-  tm.focus=n.id; tmBackUI(); tmTween(s, x1, y1, ms||520, th);
+  const s=Math.max(tm.fit, Math.min(2.6, Math.min((W*.96-xL)/spanX, Ha/spanY)));
+  // v612 (demande) : le rond touché est NETTEMENT plus gros (quelle que soit sa taille dans l'arbre)
+  tm.nodes.forEach(m=>{ if(m.z && m!==n){ m.z=1; } }); n.z=Math.max(1, Math.min(3.2, (Math.min(W*.18, 74)/s)/(n.rad||10))); tm.lth=null;
+  const x1=xL+s*(n.rad||10)*n.z-s*n.r, y1=top+(H-top)/2-s*(minY+maxY)/2;
+  tm.focus=n.id; tmBackUI(); tmTween(s, x1, y1, ms||520, th, ()=>tmDim(n));
 }
 function tmTop(){ if(!TOUCH){ const t=document.querySelector('.top'); const b=t? t.getBoundingClientRect().bottom : 90; return Math.max(60, Math.round(b+6)); }
   return Math.round(58+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0)); }
@@ -5982,7 +6011,7 @@ function tmOpen(opt){
   svg.addEventListener('pointerup', tmUp); svg.addEventListener('pointercancel', tmUp);
   svg.addEventListener('pointerover', e=>{ if(e.pointerType!=='mouse') return; const le=e.target.closest && e.target.closest('[data-l]'); if(le){ const l=byId(le.getAttribute('data-l')); if(l) peekShow(le, l); } });
   svg.addEventListener('pointerout', e=>{ if(e.pointerType==='mouse' && e.target.closest && e.target.closest('[data-l]')) peekHide(); });
-  svg.addEventListener('wheel', e=>{ e.preventDefault(); cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tmZoomAt(e.clientX-tm.ox, e.clientY-tm.oy, tm.s*Math.exp(-e.deltaY*0.0016)); }, {passive:false});
+  svg.addEventListener('wheel', e=>{ e.preventDefault(); cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); if(tm.anim){ const a=tm.anim; tm.anim=null; a.onfinish=null; a.cancel(); tmApply(); } tmZoomAt(e.clientX-tm.ox, e.clientY-tm.oy, tm.s*Math.exp(-e.deltaY*0.0016)); }, {passive:false});
   svg.addEventListener('dblclick', e=>{ e.preventDefault(); });
   if(!tm.embed) document.addEventListener('keydown', tmKey);
 }
@@ -5995,7 +6024,7 @@ function tmClose(then){ const el=tm.el; if(!el) return; tmSave(); tm.el=null; tm
   const done=()=>{ el.remove(); if(then) then(); };
   if(el.animate){ const a=el.animate([{opacity:1},{opacity:0}],{duration:180, easing:'ease-in', fill:'forwards'}); a.onfinish=done; setTimeout(()=>{ if(el.isConnected) done(); }, 260); } else done(); }
 function tmDown(e){
-  cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tmMeasure();
+  cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); if(tm.anim){ const a=tm.anim; tm.anim=null; a.onfinish=null; a.cancel(); tmApply(); } tmMeasure();
   try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){}
   const X=e.clientX-tm.ox, Y=e.clientY-tm.oy; tm.ptr.set(e.pointerId, {x:X, y:Y});
   if(tm.ptr.size===1){ tm.pan={x0:X, y0:Y, tx:tm.x, ty:tm.y, t:performance.now(), moved:false, lx:X, ly:Y, lt:performance.now(), tgt:e.target}; tm.vx=tm.vy=0; tm.pinch=null;
@@ -6024,7 +6053,7 @@ function tmUp(e){
   // élan : le plan continue un peu puis s'arrête en douceur
   if(performance.now()-p.lt>80) return;
   let vx=tm.vx*16, vy=tm.vy*16;
-  const f=()=>{ vx*=.92; vy*=.92; tm.x+=vx; tm.y+=vy; tmApply(); if(Math.hypot(vx,vy)>.4) tm.inert=requestAnimationFrame(f); };
+  const f=()=>{ vx*=.92; vy*=.92; tm.x+=vx; tm.y+=vy; if(Math.hypot(vx,vy)>.4){ tmCss(); tm.inert=requestAnimationFrame(f); } else tmApply(); };
   tm.inert=requestAnimationFrame(f);
 }
 function tmTap(t){
