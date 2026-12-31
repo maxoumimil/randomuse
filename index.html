@@ -493,6 +493,8 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tm-root{fill:color-mix(in srgb, var(--bg) 70%, #fff 10%); stroke:rgba(255,255,255,.35); stroke-width:1.5}
 .tm-cat{stroke-width:2; filter:drop-shadow(0 0 8px var(--c))}
 .tm-fd{stroke-width:2.2}
+.tm-ring{stroke-width:2.6; fill:none; pointer-events:all; filter:drop-shadow(0 0 6px var(--c))}   /* v602 : liseré autour d'une photo */
+.tm-ph{cursor:pointer}
 .tm-cat, .tm-fd, .tm-lk, .tm-t-cat, .tm-t-fd, .tm-t-lk{cursor:pointer}
 .tm-t-root{fill:var(--ink); font-family:var(--font-display); font-size:13px; font-weight:700; pointer-events:none}
 .tm-t-cat{font-family:var(--font-display); font-size:17px; font-weight:800; paint-order:stroke; stroke:var(--bg); stroke-width:4px}
@@ -2732,7 +2734,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 601</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 602</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5686,6 +5688,7 @@ function openFolder(id){ if(id==null && state.folder!=null) pieFly=true; writeRo
    Toucher un dossier = la carte se ferme et il s'ouvre ; toucher un lick = son dossier s'ouvre.
    Dessin SVG unique ; seul l'attribut transform du groupe change pendant les gestes (une mise à jour par image). */
 const ICO_GLOBE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.9"/><ellipse cx="12" cy="12" rx="3.7" ry="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.8 9h16.4M3.8 15h16.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+let tmClipN=0;
 const tm={el:null, g:null, svg:null, s:1, x:0, y:0, fit:1, raf:0, ptr:new Map(), pan:null, pinch:null, vx:0, vy:0, inert:0, tw:0};
 function tmTree(){
   const fl=folderList(), NS='http://www.w3.org/2000/svg';
@@ -5693,7 +5696,8 @@ function tmTree(){
     const ls=folderLicks(f.id).map(l=>({lick:l, d:d+1, kids:[]}));
     return {f, d, kids:kids.concat(ls)}; };
   const root={root:true, d:0, kids:childFolders(null,fl).filter(x=>!x.virtual || folderLicks(x.id).length).map(c=>mk(c,1))};
-  const wt=n=>n.w=n.kids.length? n.kids.reduce((t,k)=>t+wt(k),0) : 1; wt(root);
+  // v602 : un dossier avec photo prend plus de place sur son cercle (les ronds-photos ne se chevauchent pas)
+  const ph=n=>!!(n.f && fimg.urls.has(n.f.id)), wt=n=>n.w=Math.max(n.kids.length? n.kids.reduce((t,k)=>t+wt(k),0) : 1, ph(n)? 2.6 : 0); wt(root);
   let maxD=1; const walk=(n,cat)=>{ n.cat=cat; if(n.d>maxD) maxD=n.d; n.kids.forEach(k=>walk(k, n.d===0? (k.f && k.f.id) : cat)); }; walk(root, null);
   const ang=(n,a0,a1)=>{ n.a=(a0+a1)/2; let a=a0; n.kids.forEach(k=>{ const da=(a1-a0)*k.w/n.w; ang(k,a,a+da); a+=da; }); };
   ang(root, -Math.PI/2, Math.PI*1.5);
@@ -5702,7 +5706,7 @@ function tmTree(){
   const pos=n=>{ n.r=R(n.d); n.x=n.r*Math.cos(n.a); n.y=n.r*Math.sin(n.a); n.kids.forEach(pos); }; pos(root);
   const col=n=>(n.cat && CAT_COL[n.cat]) || kbCol(.3);
   const g=document.createElementNS(NS,'g'); g.setAttribute('class','tm-g');
-  const links=document.createElementNS(NS,'g'), nodes=document.createElementNS(NS,'g'), labs=document.createElementNS(NS,'g');
+  const links=document.createElementNS(NS,'g'), nodes=document.createElementNS(NS,'g'), labs=document.createElementNS(NS,'g'), defs=document.createElementNS(NS,'defs');
   links.setAttribute('class','tm-links'); nodes.setAttribute('class','tm-nodes'); labs.setAttribute('class','tm-labs');
   const el=(par,tag,at,txt)=>{ const e=document.createElementNS(NS,tag); for(const k in at) if(at[k]!=null) e.setAttribute(k,at[k]); if(txt!=null) e.textContent=txt; par.appendChild(e); return e; };
   const f1=v=>v.toFixed(1), cut=(t,n)=>{ t=String(t||''); return t.length>n? t.slice(0,n-1)+'…' : t; };
@@ -5719,15 +5723,21 @@ function tmTree(){
       const deg=n.a*180/Math.PI, flip=cos<0, ox=n.x+Math.cos(n.a)*7, oy=n.y+Math.sin(n.a)*7;
       el(labs,'text',{x:f1(ox), y:f1(oy), dy:'.32em', 'text-anchor':flip? 'end' : 'start', transform:'rotate('+f1(flip? deg+180 : deg)+' '+f1(ox)+' '+f1(oy)+')', 'class':'tm-t-lk', 'data-l':n.lick.id}, cut(n.lick.name,34));
     } else {
-      const big=n.d===1, r=big? 17 : 8, off=r+7;
-      el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r, stroke:c, fill:big? c : 'var(--bg)', 'class':big? 'tm-cat' : 'tm-fd', 'data-f':n.f.id, style:'--c:'+c});
+      // v602 (demande) : dossier avec PHOTO = la photo dans un rond plus grand (recadrée comme sur sa carte), liseré de la couleur de la catégorie
+      const big=n.d===1, u=fimg.urls.get(n.f.id), r=u? (big? 26 : 16) : (big? 17 : 8), off=r+7;
+      if(u){ const id='tmc'+(++tmClipN), cl=el(defs,'clipPath',{id}); el(cl,'circle',{cx:f1(n.x), cy:f1(n.y), r});
+        const m=fimgCrop()[n.f.id], b=[n.x-r, n.y-r, 2*r, 2*r];
+        if(m && m.iw && m.ih){ const q=fimgRect(b, m); el(nodes,'image',{href:u, x:f1(q.x), y:f1(q.y), width:f1(q.w), height:f1(q.h), 'clip-path':'url(#'+id+')', preserveAspectRatio:'none', 'class':'tm-ph', 'data-f':n.f.id}); }
+        else el(nodes,'image',{href:u, x:f1(b[0]), y:f1(b[1]), width:f1(b[2]), height:f1(b[3]), 'clip-path':'url(#'+id+')', preserveAspectRatio:'xMidYMid slice', 'class':'tm-ph', 'data-f':n.f.id});
+        el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r, stroke:c, fill:'none', 'class':'tm-ring'+(big? ' tm-cat' : ''), 'data-f':n.f.id, style:'--c:'+c}); }
+      else el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r, stroke:c, fill:big? c : 'var(--bg)', 'class':big? 'tm-cat' : 'tm-fd', 'data-f':n.f.id, style:'--c:'+c});
       const lx=n.x+Math.cos(n.a)*off, ly=n.y+Math.sin(n.a)*off+(side==='middle'? (Math.sin(n.a)>0? 12 : -4) : 4);
       el(labs,'text',{x:f1(lx), y:f1(ly), 'text-anchor':side, 'class':big? 'tm-t-cat' : 'tm-t-fd', 'data-f':n.f.id, fill:big? c : null}, cut(n.f.name, big? 28 : 30));
     }
     n.kids.forEach(k=>draw(k,n));
   };
   draw(root, null);
-  g.append(links, nodes, labs);
+  g.append(defs, links, nodes, labs);
   return {g, ext:R(maxD)+150, nf:fl.length, nl:allLicks().length};
 }
 function tmApply(){ tm.raf=0; if(!tm.g) return;
