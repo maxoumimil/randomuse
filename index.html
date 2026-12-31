@@ -505,7 +505,14 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tm-t-lk{fill:color-mix(in srgb, var(--ink) 78%, transparent); font-family:var(--font-body); font-size:9px; font-weight:500}
 .tm-svg.tm-far .tm-t-lk{display:none}
 .tm-svg.tm-vfar .tm-t-fd{display:none}
-/* v600 : étoiles de la session d'entraînement, en haut du lick un peu à droite */
+/* v606 : sélections enregistrées */
+.sel-work{position:fixed; z-index:44; left:50%; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); display:inline-flex; align-items:center; gap:8px;
+  padding:11px 20px 11px 16px; border-radius:999px; border:0; cursor:pointer; font:inherit; font-weight:700; font-size:15px; color:#1A0E00;
+  background:linear-gradient(135deg,#FFE15A,#FFB347 55%,#FF8A3D); box-shadow:0 8px 24px -6px rgba(255,160,60,.6), 0 0 0 1px rgba(255,255,255,.2) inset; white-space:nowrap}
+.sel-work svg{width:18px; height:18px}
+.sel-work[hidden], body:not(.v-licks) .sel-work{display:none}
+html.touch .sel-work{bottom:calc(58px + env(safe-area-inset-bottom, 0px)); font-size:14px; padding:10px 18px 10px 14px}
+.train-hud .th-save{color:#FFB347}/* v600 : étoiles de la session d'entraînement, en haut du lick un peu à droite */
 .tr-live{position:absolute; bottom:calc(100% + 8px); left:calc(50% + 14px); display:flex; gap:5px; z-index:7; pointer-events:none}   /* juste au-dessus du cadre : le message « Raté » ne les cache pas */
 .tr-live i{position:relative; font-style:normal; font-size:22px; line-height:1; color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.85), 0 0 2px rgba(255,200,40,.9); opacity:0; display:inline-block; will-change:transform,opacity}
 .tr-live i.on{opacity:1}
@@ -2746,7 +2753,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 605</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 606</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3089,7 +3096,7 @@ const allLicks=()=>(config.hideBuiltin?[]:BUILTIN).concat(custom);
    Rien n'est changé dans les données : à l'affichage, le dossier « Gammes » de Mélodies est remplacé par la part Gammes
    (ses sous-dossiers y vont directement), « Intervalles » de Mélodies devient « Mélodiques » et « Intervalles » de
    l'ancien « Accords et intervalles » devient « Harmoniques », tous deux dans la part Intervalles. */
-const CATS=[{id:'cat-mel', name:'Licks', cat:true}, {id:'cat-acc', name:'Accords et cadences', cat:true}, {id:'cat-int', name:'Fondamentaux', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}];   // v525 (demande de l'utilisateur) : la carte Cadences est retirée (en double avec Accords et cadences › Cadences)   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences ; v481 (demande) : Intervalles → Fondamentaux ; v486 (demande) : Gammes retirée (son contenu est dans Mélodies)
+const CATS=[{id:'cat-mel', name:'Licks', cat:true}, {id:'cat-acc', name:'Accords et cadences', cat:true}, {id:'cat-int', name:'Fondamentaux', cat:true}, {id:'cat-grv', name:'Grooves', cat:true}, {id:'cat-sel', name:'Mes sélections', cat:true}];   // v606 : 5e dossier, sélections enregistrées   // v525 (demande de l'utilisateur) : la carte Cadences est retirée (en double avec Accords et cadences › Cadences)   // v452 (demande) : 5e part Grooves ; v453 : 6e part Cadences ; v481 (demande) : Intervalles → Fondamentaux ; v486 (demande) : Gammes retirée (son contenu est dans Mélodies)
 const normN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function catView(fs){
   const ids=new Set(fs.map(f=>f.id)), top=f=>!f.parent || !ids.has(f.parent) && !CATS.some(c=>c.id===f.parent);
@@ -3113,6 +3120,7 @@ function folderList(){
   return out;
 }
 function folderLicks(fid){
+  { const sf=folders.find(x=>x.id===fid); if(sf && Array.isArray(sf.sel)) return sf.sel.map(id=>byId(id)).filter(Boolean); }   // v606 : sélection = liens vers des licks
   const known=new Set(folderList().filter(f=>!f.virtual).map(f=>f.id));
   return allLicks().filter(l=>fid==='_none'? !known.has(l.folder) : l.folder===fid);
 }
@@ -5160,10 +5168,10 @@ function saveConfig(){
   const cfg={active:config.active, interval:config.interval, builtinName:config.builtinName||'', hideBuiltin:!!config.hideBuiltin, order:config.order||{}};
   if(db) queueWrite(()=>db.doc('config/rotation').set(cfg)); else LS.set('gl-config',cfg);
 }
-async function createFolder(name, parent){
-  parent=parent||null;
-  if(db){ const ref=db.collection('folders').doc(); await ref.set({name, createdAt:Date.now(), parent}); return ref.id; }
-  const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); folders.push({id,name,createdAt:Date.now(),parent}); LS.set('gl-folders',folders); return id;
+async function createFolder(name, parent, extra){   // v606 : extra = {sel:[ids]} pour une sélection enregistrée
+  parent=parent||null; extra=extra||{};
+  if(db){ const ref=db.collection('folders').doc(); await ref.set({name, createdAt:Date.now(), parent, ...extra}); return ref.id; }
+  const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); folders.push({id,name,createdAt:Date.now(),parent, ...extra}); LS.set('gl-folders',folders); return id;
 }
 async function renameFolder(f,name){
   if(f.builtin){ config.builtinName=name; saveConfig(); return; }
@@ -5172,14 +5180,14 @@ async function renameFolder(f,name){
   // v482 (bug signalé par l'utilisateur) : certains dossiers sont rangés d'après leur NOM (ex. « Mélodiques » / « Harmoniques » → Fondamentaux).
   // Renommés, ils retournaient à leur ancienne place et semblaient disparaître : on enregistre donc la place où ils sont affichés.
   const par=(f.parent||null)!==(raw.parent||null)? (f.parent||null) : (raw.parent||null);
-  if(db) await db.collection('folders').doc(f.id).set({name, createdAt:raw.createdAt||Date.now(), parent:par});
+  if(db) await db.collection('folders').doc(f.id).set({name, createdAt:raw.createdAt||Date.now(), parent:par, ...(Array.isArray(raw.sel)? {sel:raw.sel} : {})});
   else { const x=folders.find(y=>y.id===f.id); if(x){ x.name=name; x.parent=par; } LS.set('gl-folders',folders); }
 }
 async function deleteFolder(f){   // supprime aussi les sous-dossiers et leurs licks
   const fl=folderList(), all=descIds(f.id,fl).reverse(), ids=[];
   for(const fid of all){
     const g=fl.find(x=>x.id===fid); if(!g) continue;
-    const ls=folderLicks(fid); ls.forEach(l=>ids.push(l.id));
+    const isSel=!!selFolder(fid), ls=isSel? [] : folderLicks(fid); ls.forEach(l=>ids.push(l.id));   // v606 : une sélection ne contient que des liens : on n'efface jamais ses licks
     for(const l of ls) if(!l.builtin) await deleteLick(l.id);
     if(g.builtin) config.hideBuiltin=true;
     else if(g.virtual) continue;
@@ -5316,7 +5324,7 @@ async function initStore(){
     if(snap.exists){ config=parseConfig(snap.data()||{}); resetTimer(); renderPlayControls(); refreshAll(); }
   }, ()=>{});
   db.collection('folders').onSnapshot(snap=>{
-    folders=snap.docs.map(d=>{ const x=d.data()||{}; return {id:d.id, name:x.name||'Sans nom', createdAt:x.createdAt||0, parent:x.parent||null}; });
+    folders=snap.docs.map(d=>{ const x=d.data()||{}; return {id:d.id, name:x.name||'Sans nom', createdAt:x.createdAt||0, parent:x.parent||null, ...(Array.isArray(x.sel)? {sel:x.sel} : {})}; });
     refreshAll();
   }, ()=>{});
 }
@@ -5434,8 +5442,9 @@ function movePick(ls, fromId){
         const sp=document.createElement('span'); sp.textContent=(x.id===fromId? 'ici · ' : '')+(sub? sub+' dossier'+(sub>1?'s':'') : '')+(sub && nl? ' · ' : '')+(nl? nl+' lick'+(nl>1?'s':'') : '')+(sub? ' ›' : ''); b.appendChild(sp);
         b.onclick=()=>{ cur=x.id; draw(); }; list.appendChild(b); });
       const can=cur!=null && !CATS.some(c=>c.id===cur) && cur!==fromId;
-      go.disabled=!can; go.textContent=cur==null || CATS.some(c=>c.id===cur)? 'Choisis un dossier' : cur===fromId? 'Les licks sont déjà ici' : 'Déplacer ici : « '+nameOf(cur)+' »'; };
+      go.disabled=!can; go.textContent=cur==null || CATS.some(c=>c.id===cur)? 'Choisis un dossier' : cur===fromId? 'Les licks sont déjà ici' : selFolder(cur)? 'Ajouter à la sélection « '+nameOf(cur)+' »' : 'Déplacer ici : « '+nameOf(cur)+' »'; };   // v606
     go.onclick=async()=>{ if(go.disabled) return; const to=cur, nm=nameOf(to); go.disabled=true;
+      if(selFolder(to)){ try{ const n=await selAdd(to, ls.map(l=>l.id)); pendingSelDel=false; toast(n? n+' lick'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+' à la sélection « '+nm+' »' : 'Ces licks sont déjà dans « '+nm+' »', 3500); close(); renderList(); }catch(e){ writeErr(e); go.disabled=false; } return; }   // v606 : ajouter (sans déplacer)
       try{ for(const l of ls){ const o=byId(l.id); if(o && !o.builtin) await saveLick(o.id, {...o, folder:to}); }
         pendingSelDel=false; toast((ls.length===1? '« '+ls[0].name+' » déplacé' : ls.length+' licks déplacés')+' dans « '+nm+' »', 3500); close(); renderList(); }
       catch(e){ writeErr(e); go.disabled=false; } };
@@ -5444,6 +5453,7 @@ function movePick(ls, fromId){
 async function selDelClick(){ const f=state.folder!=null && folderList().find(x=>x.id===state.folder); if(!f) return;
   if(!pendingSelDel){ pendingSelDel=true; selDelUI(); clearTimeout(selDelT); selDelT=setTimeout(()=>{ if(pendingSelDel){ pendingSelDel=false; selDelUI(); } }, 4000); return; }
   pendingSelDel=false; clearTimeout(selDelT); const ids=selLicks(f.id).map(l=>l.id);
+  if(selFolder(f.id)){ try{ await selRemove(f.id, ids); toast(ids.length===1? 'Lick retiré de la sélection' : ids.length+' licks retirés de la sélection'); }catch(e){ writeErr(e); } renderList(); return; }   // v606
   try{ for(const id of ids){ await deleteLick(id); if(ed_.id===id) resetEditor(); }
     if(config.active){ config.active=config.active.filter(i=>!ids.includes(i)); saveConfig(); }
     toast(ids.length===1? 'Lick supprimé' : ids.length+' licks supprimés'); }
@@ -5694,6 +5704,40 @@ if(TOUCH){ const sec=$('editor-sec'); let g=null;
   sec.addEventListener('touchend',end); sec.addEventListener('touchcancel',end);
 }
 function openFolder(id){ if(id==null && state.folder!=null) pieFly=true; writeRoot=false; edClosed=true; state.folder=id; renaming=null; pendingFolderDel=null; resetEditor(); renderList(); window.scrollTo({top:0}); }
+/* ---------- v606 (demande de l'utilisateur) : SÉLECTIONS ENREGISTRÉES (5e dossier « Mes sélections ») ----------
+   Une sélection = un dossier rangé dans « Mes sélections » qui garde des LIENS vers les licks (champ sel = [ids]) : les licks ne sont pas
+   copiés, ils restent dans leur dossier ; dedans, ils s'affichent comme partout (vidéo, aperçu, modifier…).
+   - Page Training, bandeau de « Ma sélection » : bouton Enregistrer → clavier (nom) → nouvelle sélection.
+   - Bibliothèque : cocher des licks → « Déplacer » vers une sélection = AJOUTÉS (sans quitter leur dossier).
+   - Supprimer dans une sélection = RETIRER de la sélection (le lick n'est jamais effacé).
+   - Dans une sélection : bouton ▶ « Travailler cette sélection » (fenêtre « Ma sélection » avec ces licks). */
+const SEL_CAT='cat-sel';
+function selFolder(fid){ if(fid==null) return null; const f=folders.find(x=>x.id===fid); return (f && Array.isArray(f.sel))? f : null; }
+async function selSave(fid, ids){ const f=selFolder(fid); if(!f) return; f.sel=[...new Set(ids)];
+  if(db) await db.collection('folders').doc(fid).set({name:f.name, createdAt:f.createdAt||Date.now(), parent:f.parent||SEL_CAT, sel:f.sel});
+  else LS.set('gl-folders', folders); }
+async function selAdd(fid, ids){ const f=selFolder(fid); if(!f) return 0; const before=f.sel.length; await selSave(fid, f.sel.concat(ids)); return f.sel.length-before; }
+async function selRemove(fid, ids){ const f=selFolder(fid); if(!f) return; await selSave(fid, f.sel.filter(id=>!ids.includes(id))); }
+const ICO_SAVE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.2v6M9 10.2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function selSaveOpen(){
+  const ids=(selRun.ids||[]).slice(); if(!ids.length) return;
+  nmOpen({ph:'Nom de la sélection', back:'Annuler', done:async txt=>{
+    const name=(txt||'').trim() || 'Ma sélection';
+    try{ await createFolder(name, SEL_CAT, {sel:ids}); toast('Sélection « '+name+' » enregistrée dans « Mes sélections » ('+ids.length+' licks)', 3200); }
+    catch(err){ writeErr(err); } }});
+}
+/* bouton ▶ « Travailler cette sélection » (dans une sélection de la Bibliothèque) */
+(function(){ const _rl=renderList; renderList=function(){ const r=_rl.apply(this, arguments); try{ selWorkUI(); }catch(_){} return r; }; })();   // v606 : bouton Travailler après chaque affichage
+function selWorkUI(){
+  let b=document.getElementById('sel-work');
+  const f=state.view==='licks' && selFolder(state.folder), n=f? f.sel.filter(id=>byId(id)).length : 0;
+  if(!f || !n){ if(b) b.hidden=true; return; }
+  if(!b){ b=document.createElement('button'); b.type='button'; b.id='sel-work'; b.className='sel-work';
+    b.onclick=()=>{ const g=selFolder(state.folder); if(!g) return; const ids=g.sel.filter(id=>byId(id)); if(!ids.length) return; selPick(ids); };
+    document.body.appendChild(b); }
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Travailler cette sélection</span>';
+  b.hidden=false;
+}
 /* ---------- v601 (demande de l'utilisateur) : CARTE DE LA BIBLIOTHÈQUE (bouton globe) ----------
    Toute l'arborescence d'un coup, en étoile autour de « Bibliothèque » : catégories (1er cercle), dossiers, sous-dossiers, licks au bout
    des branches (couleur de leur catégorie). Un doigt = se déplacer (avec élan), deux doigts = zoomer / dézoomer (molette sur ordinateur).
@@ -5992,8 +6036,8 @@ function renderList(){
     // v367 (demande de l'utilisateur) : écrire / renommer / poubelle EN HAUT, sur la ligne du chemin, vers le centre
     const ft=$('fold-tools'); if(row && ft.parentElement!==row) row.insertBefore(ft, $('add-sub')); }
   $('crumbs').hidden=!f; $('fold-tools').hidden=!f; $('fold-help').hidden=true; $('fold-create').hidden=!!f;
-  $('write-in').hidden=!f || !!f.virtual || !!f.cat;   // les 2 gros dossiers contiennent des dossiers, pas de licks
-  $('add-sub').hidden=!f || !!f.virtual || readOnly;   // v521 (demande) : bouton « nouveau dossier »
+  $('write-in').hidden=!f || !!f.virtual || !!f.cat || !!selFolder(f.id);   // v606 : pas d'écriture dans une sélection (elle ne contient que des liens)   // les 2 gros dossiers contiennent des dossiers, pas de licks
+  $('add-sub').hidden=!f || !!f.virtual || readOnly || f.id===SEL_CAT || !!selFolder(f.id);   // v606   // v521 (demande) : bouton « nouveau dossier »
   $('list').classList.toggle('root-cats', !f);
   if(f){ // fil d'Ariane : Mes licks › parent › … › dossier courant
     const path=[]; let cur=f, guard=0;
@@ -6019,7 +6063,7 @@ function renderList(){
     const box=$('list'); box.innerHTML='';
     const subs=f.virtual? [] : orderBy(childFolders(f.id,fl), 'f:'+f.id).filter(s=>!delPend || s.id!==delPend.sf.id);   // v445 : dossier en cours de suppression (Annuler possible) caché
     // carte « + » (sous-dossier) seulement dans un dossier sans licks : une page de licks est une fin d'arborescence
-    const canAdd=!f.virtual && !folderLicks(f.id).length;   // v530 (demande) : carte « + » seulement dans un dossier SANS licks (v522 l'avait retirée partout) ; le bouton « Nouveau dossier » reste partout
+    const canAdd=!f.virtual && !folderLicks(f.id).length && f.id!==SEL_CAT && !selFolder(f.id);   // v606 : pas de carte « + » dans Mes sélections   // v530 (demande) : carte « + » seulement dans un dossier SANS licks (v522 l'avait retirée partout) ; le bouton « Nouveau dossier » reste partout
     // v432 : dossiers en camembert ; v438 : aussi en rangement (on range les parts dans le camembert)
     // v575 (demande de l'utilisateur) : dossier MIXTE (sous-dossiers + licks) → plus de carrousel : les sous-dossiers sont des cartes
     // en forme de dossier, de la taille d'un lick, en premier dans la grille (le rangement et le mode images gardent le carrousel)
@@ -6182,7 +6226,7 @@ function cardConfirm(card, txt, onYes, onNo){
 /* v364 (demande de l'utilisateur) : entrée de Mes licks = camembert de 4 parts. En arrivant sur la page, chaque part
    arrive de l'extérieur de l'écran jusqu'à sa place (rapide et fluide, légèrement décalées). Toucher une part = l'ouvrir. */
 let pieFly=true;
-const CAT_COL={'cat-mel':'#5CF2FF','cat-acc':'#FF5FC8','cat-int':'#B77BFF','cat-gam':'#FFE15A','cat-grv':'#5CFF9E','cat-cad':'#FF9F43'};
+const CAT_COL={'cat-sel':'#FFB347', 'cat-mel':'#5CF2FF','cat-acc':'#FF5FC8','cat-int':'#B77BFF','cat-gam':'#FFE15A','cat-grv':'#5CFF9E','cat-cad':'#FF9F43'};
 function renderCatPie(box){
   const NS='http://www.w3.org/2000/svg', R=100, G=2.2, act=activeIds();
   const wrap=document.createElement('div'); wrap.className='cat-pie';
@@ -6693,6 +6737,39 @@ function c3VoicingArt(){
     +'<path d="'+C3_FCLEF+'" transform="translate(23 '+f(bT+sp)+') scale('+(sp/10)+') translate(-60 -120)" style="fill:var(--c)"/>'
     +heads+'</svg>';
 }
+/* v606 : dessin de « Mes sélections » (même style isométrique) : une PILE DE CARTES de licks en éventail (chacune porte sa petite
+   courbe néon), un marque-page doré, et une étoile qui flotte au-dessus */
+C3_ART['cat-sel']=(()=>{
+  const P=a=>a.map(v=>(+v).toFixed(2)).join(' ');
+  const card=(x,y,a,b,h,k)=>{
+    // dessus : (x,y) haut, (x+a,y+b) droite, (x,y+2b) bas, (x-a,y+b) gauche ; point du dessus (u,v) ∈ [0,1]²
+    const Q=(u,v)=>[x+(u-v)*a, y+(u+v)*b];
+    let d=''; for(let i=0;i<=16;i++){ const u=.14+.72*i/16, v=.5+.2*Math.sin(i/16*Math.PI*2.3+k); d+=(i?' L':'M')+P(Q(u,v)); }
+    return '<g>'
+      +'<path d="M'+P([x-a,y+b])+' L'+P([x,y+2*b])+' L'+P([x,y+2*b+h])+' L'+P([x-a,y+b+h])+'Z" fill="url(#c3s-l)"/>'
+      +'<path d="M'+P([x,y+2*b])+' L'+P([x+a,y+b])+' L'+P([x+a,y+b+h])+' L'+P([x,y+2*b+h])+'Z" fill="url(#c3s-r)"/>'
+      +'<path d="M'+P([x,y])+' L'+P([x+a,y+b])+' L'+P([x,y+2*b])+' L'+P([x-a,y+b])+'Z" fill="url(#c3s-t)"/>'
+      +'<path d="M'+P([x-a,y+b])+' L'+P([x,y])+' L'+P([x+a,y+b])+'" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".7" stroke-linejoin="round"/>'
+      +'<path d="'+d+'" fill="none" stroke="url(#c3s-c)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>'; };
+  const a=25, b=a*.5, h=3.2;
+  const cards=[[44,68,0],[50,57,1.4],[56,46,2.8]].map(([x,y,k],i)=>'<g class="c3-float" style="animation-delay:'+(i*.45)+'s">'+card(x,y,a,b,h,k)+'</g>').join('');
+  const star=(cx,cy,R,r)=>{ let d=''; for(let i=0;i<10;i++){ const an=-Math.PI/2+i*Math.PI/5, rr=i%2? r : R; d+=(i?' L':'M')+P([cx+rr*Math.cos(an), cy+rr*Math.sin(an)]); } return d+'Z'; };
+  return '<svg class="c3-art" viewBox="0 0 100 125" aria-hidden="true"><defs>'
+    +'<radialGradient id="c3s-glow" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#FFB347" stop-opacity=".42"/><stop offset=".6" stop-color="#8C4A0A" stop-opacity=".12"/><stop offset="1" stop-color="#8C4A0A" stop-opacity="0"/></radialGradient>'
+    +'<radialGradient id="c3s-base" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFC56E" stop-opacity=".55"/><stop offset="1" stop-color="#FFC56E" stop-opacity="0"/></radialGradient>'
+    +'<linearGradient id="c3s-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A2244"/><stop offset="1" stop-color="#3B2B5C"/></linearGradient>'
+    +'<linearGradient id="c3s-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC56E"/><stop offset="1" stop-color="#D9822B"/></linearGradient>'
+    +'<linearGradient id="c3s-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8701F"/><stop offset="1" stop-color="#7A3E0E"/></linearGradient>'
+    +'<linearGradient id="c3s-c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5CF2FF"/><stop offset=".55" stop-color="#FFE15A"/><stop offset="1" stop-color="#FF5FC8"/></linearGradient>'
+    +'<linearGradient id="c3s-k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B6B"/><stop offset="1" stop-color="#C21F3A"/></linearGradient>'
+    +'<radialGradient id="c3s-st" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#FFE7A3"/><stop offset="1" stop-color="#FFB347"/></radialGradient></defs>'
+    +'<rect width="100" height="125" fill="url(#c3s-glow)"/>'
+    +'<ellipse cx="50" cy="'+(68+2*b+h+8)+'" rx="44" ry="7" fill="url(#c3s-base)"/>'
+    +cards
+    // marque-page qui dépasse de la pile
+    +'<path d="M63 44 L70 47.5 L70 66 L66.5 63 L63 66Z" fill="url(#c3s-k)" stroke="#fff" stroke-opacity=".35" stroke-width=".6"/>'
+    +'<g class="c3-float" style="animation-delay:.2s"><path d="'+star(50,22,9,3.9)+'" fill="url(#c3s-st)" stroke="#fff" stroke-opacity=".7" stroke-width=".6" stroke-linejoin="round"/></g>'
+    +'</svg>'; })();
 function c3SubArt(name){
   const k=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/s$/,'');
   if(k==='shell voicing') return c3ShellArt();
@@ -7530,8 +7607,9 @@ function renderFolderLicks(box, hasSubs, noLabel){
     const lpEnd=e=>{ clearTimeout(lpT); if(lp && lp.on){ if(e.cancelable) e.preventDefault(); peekHide(); } lp=null; };
     card.addEventListener('touchend',lpEnd); card.addEventListener('touchcancel',lpEnd);
     card.addEventListener('contextmenu',e=>{ if(TOUCH) e.preventDefault(); });
-    if(pendingDelete===l.id) cardConfirm(card, 'Supprimer ce lick', async()=>{
+    if(pendingDelete===l.id) cardConfirm(card, selFolder(state.folder)? 'Retirer de la sélection' : 'Supprimer ce lick', async()=>{
       pendingDelete=null;
+      if(selFolder(state.folder)){ try{ await selRemove(state.folder, [l.id]); toast('« '+l.name+' » retiré de la sélection'); }catch(e){ writeErr(e); } renderList(); return; }   // v606
       try{ await deleteLick(l.id); if(config.active){ config.active=config.active.filter(i=>i!==l.id); saveConfig(); } toast('Lick supprimé'); if(ed_.id===l.id) resetEditor(); }
       catch(e){ writeErr(e); }
       renderList(); }, ()=>{ pendingDelete=null; renderList(); });
@@ -7627,7 +7705,8 @@ function sortEnd(e){
     const g=D.ghost, r=dc.getBoundingClientRect();
     const fin=()=>{ g.remove(); D.card.classList.remove('drag-src'); };
     if(g.animate){ const a=g.animate([{opacity:1},{translate:(r.left+r.width/2-D.r.left-D.r.width/2)+'px '+(r.top+r.height/2-D.r.top-D.r.height/2)+'px', transform:'scale(.2)', opacity:0}],{duration:260, easing:'cubic-bezier(.5,0,.8,.6)', fill:'forwards'}); a.onfinish=fin; setTimeout(fin,500); } else fin();
-    if(l){ saveLick(lid, {...l, folder:sf.id}).then(()=>{ toast('« '+l.name+' » rangé dans « '+sf.name+' »'); if(!db) renderList(); }).catch(err=>writeErr(err)); }
+    if(l && selFolder(sf.id)){ selAdd(sf.id, [lid]).then(n=>{ toast(n? '« '+l.name+' » ajouté à la sélection « '+sf.name+' »' : '« '+l.name+' » est déjà dans « '+sf.name+' »'); if(!db) renderList(); }).catch(err=>writeErr(err)); }   // v606
+    else if(l){ saveLick(lid, {...l, folder:sf.id}).then(()=>{ toast('« '+l.name+' » rangé dans « '+sf.name+' »'); if(!db) renderList(); }).catch(err=>writeErr(err)); }
     return; }
   const r=D.card.getBoundingClientRect(), g=D.ghost;
   const done=()=>{ g.remove(); D.card.classList.remove('drag-src'); };
@@ -9902,10 +9981,12 @@ function selHud(){ const h=$('train-hud'); if(!selRun.on){ if(!train.on) h.hidde
   const n=selRun.ids.length, l=byId(selRun.ids[selRun.i]);
   h.innerHTML='<span class="th-lv">Ma sélection</span><span class="th-lbl"></span><span class="th-n"></span><span class="th-dots">'
     +selRun.ids.map((_,j)=>'<i class="'+(j<selRun.i?'done':j===selRun.i?'cur':'')+'"></i>').join('')+'</span>'
-    +'<button type="button" aria-label="Arrêter « Ma sélection »" title="Arrêter « Ma sélection »">'+ICO_X+'</button>';
+    +'<button type="button" class="th-save" aria-label="Enregistrer la sélection" title="Enregistrer la sélection">'+ICO_SAVE+'</button>'   // v606
+    +'<button type="button" class="th-stop" aria-label="Arrêter « Ma sélection »" title="Arrêter « Ma sélection »">'+ICO_X+'</button>';
   h.querySelector('.th-lbl').textContent=l? l.name : '';
   h.querySelector('.th-n').textContent=(selRun.i+1)+'/'+n;
-  h.querySelector('button').onclick=()=>selStop();
+  h.querySelector('.th-stop').onclick=()=>selStop();
+  h.querySelector('.th-save').onclick=e=>{ e.stopPropagation(); selSaveOpen(); };
   h.hidden=false; }
 function selGo(i){ selRun.i=i; state.cur=selRun.ids[i]; keyFor=state.cur;
   // v576 : tonalité imposée à tous, ou celle dans laquelle chaque lick a été écrit
