@@ -494,7 +494,31 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
   background:color-mix(in srgb, var(--bg) 70%, #fff 8%); color:var(--muted); pointer-events:none; transition:opacity .6s}
 .tree-map .tm-hint.off{opacity:0}
 .tree-map .tm-hint{white-space:normal; max-width:min(92vw, 520px); text-align:center; box-sizing:border-box}
-/* v609 : niveau par niveau (cartes) ; l'arbre entier (svg) seulement quand on dézoome */
+/* v610 : cartes de licks (colonne) dans la navigation en ronds */
+.lv-node.lv-lkc{position:absolute; left:0; top:0; width:150px; height:58px; transform-origin:50% 50%; will-change:transform,opacity; cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+.lv-lkc .lv-face{border-radius:10px; padding:4px 8px; align-items:flex-end}
+.lv-lkc .lc-curve{position:absolute; left:8px; top:5px; width:calc(100% - 16px); height:30px; z-index:1}
+.lv-lkc .lc-curve path{stroke-width:1.5}
+.lv-cname{position:relative; z-index:2; font-family:var(--font-display); font-weight:800; font-size:12px; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.7); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.lick-peek{z-index:9600 !important}/* v610 : ronds (caméra qui se promène dans l'arbre) */
+.lv-node{position:absolute; left:0; top:0; width:100px; height:100px; transform-origin:50% 50%; will-change:transform,opacity; cursor:pointer; -webkit-user-select:none; user-select:none}
+.lv-disc{position:absolute; inset:0; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 38%, #1b1733), #100d22 75%); border:3px solid color-mix(in srgb, var(--c) 80%, #fff);
+  box-shadow:0 0 18px color-mix(in srgb, var(--c) 50%, transparent), inset 0 0 18px color-mix(in srgb, var(--c) 25%, transparent)}
+.lv-disc::after{content:""; position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle at 32% 26%, rgba(255,255,255,.22), rgba(255,255,255,0) 45%); pointer-events:none}
+.lv-disc .c3-art{position:absolute; left:-4%; top:-10%; width:108%; height:120%; pointer-events:none}
+.lv-node .c3-art, .lv-node .c3-art *{animation-play-state:running}
+.lv-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none}
+.lv-ini{font-family:var(--font-display); font-size:46px; font-weight:800; color:color-mix(in srgb, var(--c) 70%, #fff); text-shadow:0 0 14px color-mix(in srgb, var(--c) 60%, transparent)}
+.lv-name{position:absolute; left:50%; top:106px; transform:translateX(-50%); width:190px; text-align:center; font-family:var(--font-display); font-weight:800; font-size:19px; line-height:1.1; color:#fff;
+  text-shadow:0 1px 6px rgba(0,0,0,.85); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; pointer-events:none}
+.lv-small .lv-name{font-size:24px; width:230px}
+.lv-left .lv-name{font-size:16px}
+.lv-left .lv-disc{box-shadow:0 0 30px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 22px color-mix(in srgb, var(--c) 30%, transparent)}
+.lv-lk .lv-disc .lc-curve{position:relative; width:74%; height:42%; z-index:1}
+.lv-lk .lv-disc .lc-curve path{stroke-width:2.2}
+.lv-rt .lv-disc{background:radial-gradient(circle at 35% 30%, #3a3260, #120f26 80%)}
+.lv-rt-t{position:relative; z-index:1; font-family:var(--font-display); font-size:16px; font-weight:800; color:#fff; text-align:center; line-height:1.1}/* v609 : niveau par niveau (cartes) ; l'arbre entier (svg) seulement quand on dézoome */
 .tree-map .tm-svg{transition:opacity .3s}
 .tree-map:not(.tm-mapmode) .tm-svg{opacity:0; pointer-events:none}
 .tree-map .lv{position:absolute; inset:0; overflow:hidden; touch-action:none; transition:opacity .3s}
@@ -2805,7 +2829,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 609</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 610</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5887,7 +5911,7 @@ function tmTween(s1, x1, y1, ms, th1){ cancelAnimationFrame(tm.tw); const s0=tm.
   tm.tw=requestAnimationFrame(f); }
 /* v608 (demande) : revenir d'un pas = le dossier parent revient à gauche (ou l'arbre entier) */
 function tmBack(){ if(tm.mode==='map'){ lvFromMap(lv.node); return; }   // v609
-  const n=lv.node, p=n && n.p; if(!n) return; lvShow(!p || p.root? null : p); }
+  const n=lv.node, p=n && n.p; if(!n) return; lvShow(!p || p.root? null : p, {mode:'out'}); }   // v610 : la caméra recule
 function tmBackUI(){ const b=tm.el && tm.el.querySelector('.tm-back'); if(b) b.hidden=!(tm.mode==='map' || lv.node); }
 function tmHome(ms){ if(tm.mode!=='map'){ lvShow(null); return; }   // v609
   tm.focus=null; tmBackUI(); tmTween(tm.fit, tm.W/2, tm.H/2+(tm.embed? 0 : 18), ms||480, 0); }
@@ -6011,126 +6035,150 @@ function tmReveal(cx, cy, r0, open){
     const end=()=>{ if(dot.isConnected) dot.remove(); }; fade.onfinish=end; setTimeout(end, 400);
   }, 0));
 }
-/* ---------- v609 (demande de l'utilisateur) : la Bibliothèque NIVEAU PAR NIVEAU, avec de vraies CARTES ----------
-   Accueil : les 5 cartes principales autour de « Bibliothèque », branches qui partent vers l'extérieur.
-   Toucher une carte : elle glisse À GAUCHE en grand ; à droite, SEULEMENT le niveau suivant (sous-dossiers ou licks), reliés par des branches.
-   ← = un niveau plus haut. Dézoomer (pincer / molette) = l'ARBRE ENTIER (la carte en étoile) ; y toucher un dossier = retour niveau par niveau.
-   Retoucher la carte de gauche d'un dossier qui contient des licks (ou toucher un lick) = sa page. Animations en transform / opacity. */
-const lv={el:null, links:null, cards:new Map(), node:null, scroll:0, maxScroll:0, ptr:new Map(), pan:null, pinch:null, layout:[]};
-const LV_W=96, LV_H=120, LVL_W=150, LVL_H=58;
-function lvCol(n){ return (n.cat && CAT_COL[n.cat]) || (n.f && CAT_COL[n.f.id]) || kbCol(.3); }
+/* ---------- v610 (demande de l'utilisateur) : la Bibliothèque en RONDS, comme une caméra qui se promène dans l'arbre ----------
+   Le dossier où l'on est = un grand rond à GAUCHE ; ses enfants (sous-dossiers ou licks) = des ronds qui occupent TOUTE la place à droite
+   (1 à 3 colonnes, le plus grands possible). Toucher un rond = la caméra PLONGE dedans : zoom + décalage vers la gauche, ses enfants sortent
+   de lui en grandissant, l'ancien niveau s'envole hors de l'écran. ← = la caméra recule (mouvement inverse). Pincer = l'arbre entier.
+   Chaque rond est un élément de base 100 px, placé / agrandi par transform (animations sur la carte graphique). */
+const lv={el:null, links:null, cards:new Map(), node:null, scroll:0, maxScroll:0, ptr:new Map(), pan:null, pinch:null, layout:null, busy:0};
+function lvCol(n){ return n.root? '#B77BFF' : (n.cat && CAT_COL[n.cat]) || (n.f && CAT_COL[n.f.id]) || kbCol(.3); }
 function lvCount(n){ let c=0; const w=k=>{ if(k.lick) c++; k.kids.forEach(w); }; w(n); return c; }
+const lvKey=n=>n.root? 'root' : n.id;
 function lvMake(n){
-  const d=document.createElement('div'); d.className='lv-card'+(n.lick? ' lv-lk' : ''); d.style.setProperty('--c', lvCol(n));
-  if(n.lick){ d.innerHTML='<div class="lv-face">'+lickMini(n.lick)+'<span class="lv-name"></span></div>'; d.querySelector('.lv-name').textContent=n.lick.name; }
+  const d=document.createElement('div'); d.className='lv-node'+(n.lick? ' lv-lk' : '')+(n.root? ' lv-rt' : ''); d.style.setProperty('--c', lvCol(n));
+  let inner='', name='';
+  if(n.root){ inner='<span class="lv-rt-t">Biblio-<br>thèque</span>'; }
+  else if(n.lick){ d.className='lv-node lv-lkc'; d.innerHTML='<div class="lv-face">'+lickMini(n.lick)+'<span class="lv-cname"></span></div>'; d.querySelector('.lv-cname').textContent=n.lick.name;
+    d.addEventListener('pointerenter', e=>{ if(e.pointerType==='mouse') peekShow(d, n.lick); }); d.addEventListener('pointerleave', e=>{ if(e.pointerType==='mouse') peekHide(); });
+    d._n=n; lv.el.appendChild(d); return d; }   // v610 (demande) : les licks restent des cartes en colonne
   else { const f=n.f, u=fimg.urls.get(f.id), art=!u && (C3_ART[f.id] || c3SubArt(f.name)), cnt=lvCount(n);
-    d.innerHTML='<div class="lv-face'+(u? ' has-img' : art? ' has-art' : '')+'">'+(u? '<img class="lv-img" alt="">' : art || '')+'<span class="lv-name"></span>'+(cnt? '<b class="lv-n">'+cnt+'</b>' : '')+'</div>';
-    if(u){ const im=d.querySelector('.lv-img'), cr=fimgCrop()[f.id]; im.src=u; if(cr && cr.fx!=null) im.style.objectPosition=(cr.fx*100).toFixed(1)+'% '+(cr.fy*100).toFixed(1)+'%'; }
-    d.querySelector('.lv-name').textContent=f.name;
-    { const lw=Math.max(...String(f.name).split(/\s+/).map(w=>w.length)); if(lw>=11) d.classList.add('lv-long'); if(lw>=14) d.classList.add('lv-xlong'); } }   // mots longs : texte un peu plus petit
+    inner=(u? '<img class="lv-img" alt="">' : art || '<span class="lv-ini"></span>'); name=f.name; }
+  d.innerHTML='<div class="lv-disc">'+inner+'</div>'+(name? '<span class="lv-name"></span>' : '');
+  if(name) d.querySelector('.lv-name').textContent=name;
+  if(n.f){ const u=fimg.urls.get(n.f.id); if(u){ const im=d.querySelector('.lv-img'), cr=fimgCrop()[n.f.id]; im.src=u; if(cr && cr.fx!=null) im.style.objectPosition=(cr.fx*100).toFixed(1)+'% '+(cr.fy*100).toFixed(1)+'%'; }
+    else { const ini=d.querySelector('.lv-ini'); if(ini) ini.textContent=(n.f.name||'?').trim().charAt(0).toUpperCase(); } }
   d._n=n; lv.el.appendChild(d); return d; }
-const lvW=n=>n && n.lick? LVL_W : LV_W, lvH=n=>n && n.lick? LVL_H : LV_H;
-function lvTf(el, p){ const w=lvW(el._n), h=lvH(el._n); return 'translate('+(p.x-w/2).toFixed(1)+'px,'+(p.y-h/2).toFixed(1)+'px) scale('+p.k.toFixed(3)+')'; }
-/* positions : [{n, x, y, k, role}] */
+const lvTf=(x,y,r,card)=>'translate('+(x-(card? 75 : 50)).toFixed(1)+'px,'+(y-(card? 29 : 50)).toFixed(1)+'px) scale('+(r/50).toFixed(4)+')';   // carte de lick : 150 × 58
+/* disposition d'un niveau : le dossier (focus) à gauche, ses enfants sur toute la place à droite */
 function lvLayout(node){
-  const W=tm.W, H=tm.H, out=[];
-  if(!node || node.root){
-    const kids=tm.root.kids, cx=W/2, cy=H/2, m=Math.min(W,H), R=Math.min(m*.36, 200), k=Math.max(.85, Math.min(1.35, m/360));
-    out.push({center:true, x:cx, y:cy});
-    kids.forEach((n,i)=>{ const a=-Math.PI/2+i*2*Math.PI/kids.length; out.push({n, x:cx+R*Math.cos(a), y:cy+R*Math.sin(a)*Math.min(1.15, H/W*1.0+.25), k, role:'kid', a}); });
-    lv.maxScroll=0; return out; }
-  const m=Math.min(W,H), kL=Math.max(1.1, Math.min(1.9, H*.4/LV_H, W*.36/LV_W)), xL=12+LV_W*kL/2, yL=30+H/2;
-  out.push({n:node, x:xL, y:yL, k:kL, role:'left'});
-  const kids=node.kids, gap=12, kc=W<500? 1 : 1.15;
-  if(kids.length){
-    const T0=60, hs=kids.map(n=>lvH(n)*kc), tot=hs.reduce((a,b)=>a+b,0)+gap*(kids.length-1), top=Math.max(T0, T0+(H-T0-tot)/2);   // sous les boutons du haut
-    const colX=Math.max(xL+LV_W*kL/2+70, W<500? W-14-LVL_W*kc/2 : xL+LV_W*kL/2+260);
-    let y=top; kids.forEach((n,i)=>{ const h=hs[i], w=lvW(n)*kc, x=n.lick? colX : Math.min(colX, W-14-w/2); out.push({n, x, y:y+h/2, k:kc, role:'kid'}); y+=h+gap; });
-    lv.maxScroll=Math.max(0, tot+T0+20-H);
-  } else lv.maxScroll=0;
+  const W=tm.W, H=tm.H, top=60, bot=H-8, kids=node.kids;
+  const RF=Math.max(38, Math.min(node.root? 46 : 78, W*(node.root? .13 : .2), (bot-top)*.2)), F={x:10+RF, y:(top+bot)/2, r:RF};
+  const x0=F.x+RF+(W<500? 22 : 60), ah=bot-top, out={F, kids:[]};
+  const fk=kids.filter(k=>!k.lick), lk=kids.filter(k=>k.lick);
+  let xEnd=W-8; lv.maxScroll=0;
+  if(lk.length){ // licks : une colonne de cartes accrochée au dossier (défile si elle est longue)
+    const kc=W<500? .95 : 1.1, ch=58*kc, gap=10, tot=lk.length*ch+(lk.length-1)*gap, cx=fk.length? W-8-75*kc : Math.min(W-8-75*kc, x0+75*kc+20);
+    let y=top+Math.max(0,(ah-tot)/2)+ch/2; lk.forEach(k=>{ out.kids.push({n:k, x:cx, y, r:50*kc, card:true}); y+=ch+gap; });
+    lv.maxScroll=Math.max(0, tot-ah+10); xEnd=cx-75*kc-18; }
+  const aw=xEnd-x0, n=fk.length; if(!n) return out;
+  let best=null;
+  for(let c=1;c<=Math.min(4,n);c++){ const rows=Math.ceil(n/c), cw=aw/c, ch=ah/rows, r=Math.min(cw*.4, ch*.34, node.root? 95 : 82);
+    if(!best || r>best.r) best={c, rows, cw, ch, r}; }
+  const {c, rows, cw, ch, r}=best;
+  fk.forEach((k,i)=>{ const col=i%c, row=Math.floor(i/c), lastRow=row===rows-1, inRow=lastRow? n-row*c : c, offs=(c-inRow)*cw/2;
+    out.kids.push({n:k, x:x0+offs+cw*(col+.5), y:top+ch*(row+.5)-r*.18, r}); });
   return out; }
 function lvDrawLinks(){
-  const L=lv.layout, NS='http://www.w3.org/2000/svg', svg=lv.links; svg.innerHTML='';
-  const left=L.find(p=>p.role==='left'), center=L.find(p=>p.center), W=tm.W, H=tm.H;
-  const path=(d,c,cls)=>{ const p=document.createElementNS(NS,'path'); p.setAttribute('d',d); p.setAttribute('stroke',c); p.setAttribute('class',cls||'lv-ln'); svg.appendChild(p); return p; };
-  if(center){ L.filter(p=>p.role==='kid').forEach(p=>{ const c=lvCol(p.n);
-      path('M'+center.x.toFixed(1)+','+center.y.toFixed(1)+' L'+p.x.toFixed(1)+','+p.y.toFixed(1), c);
-      // branches qui partent vers l'extérieur (vers les niveaux suivants, hors de l'écran)
-      const nk=Math.min(4, p.n.kids.length);
-      for(let j=0;j<nk;j++){ const a=p.a+(j-(nk-1)/2)*.32, r1=60, r2=Math.max(W,H)*.9, x1=p.x+Math.cos(p.a)*r1, y1=p.y+Math.sin(p.a)*r1, x2=p.x+Math.cos(a)*r2, y2=p.y+Math.sin(a)*r2;
-        path('M'+p.x.toFixed(1)+','+p.y.toFixed(1)+' Q'+x1.toFixed(1)+','+y1.toFixed(1)+' '+x2.toFixed(1)+','+y2.toFixed(1), c, 'lv-ln lv-out'); } });
-    return; }
-  if(!left) return;
-  const kL=left.k, x0=left.x+LV_W*kL/2, y0=left.y, c=lvCol(left.n);
-  L.filter(p=>p.role==='kid').forEach(p=>{ const w=lvW(p.n)*p.k, x1=p.x-w/2, y1=p.y-lv.scroll, mx=(x0+x1)/2;
-    path('M'+x0.toFixed(1)+','+y0.toFixed(1)+' C'+mx.toFixed(1)+','+y0.toFixed(1)+' '+mx.toFixed(1)+','+y1.toFixed(1)+' '+x1.toFixed(1)+','+y1.toFixed(1), lvCol(p.n)); });
-  // petites branches qui sortent de chaque sous-dossier : « il y a encore des choses derrière »
-  L.filter(p=>p.role==='kid' && !p.n.lick && p.n.kids.length).forEach(p=>{ const w=lvW(p.n)*p.k, x=p.x+w/2, y=p.y-lv.scroll;
-    path('M'+x.toFixed(1)+','+y.toFixed(1)+' q22,0 40,'+(-10).toFixed(0)+' M'+x.toFixed(1)+','+y.toFixed(1)+' q22,0 40,10', lvCol(p.n), 'lv-ln lv-out'); });
+  const L=lv.layout, NS='http://www.w3.org/2000/svg', svg=lv.links; svg.innerHTML=''; if(!L) return;
+  const F=L.F;
+  L.kids.forEach(k=>{ const p=document.createElementNS(NS,'path'), x0=F.x+F.r, y0=F.y, x1=k.card? k.x-75*k.r/50 : k.x-k.r, y1=k.y-(k.card? lv.scroll : 0), mx=x0+(x1-x0)*.5;
+    p.setAttribute('d','M'+x0.toFixed(1)+','+y0.toFixed(1)+' C'+mx.toFixed(1)+','+y0.toFixed(1)+' '+mx.toFixed(1)+','+y1.toFixed(1)+' '+x1.toFixed(1)+','+y1.toFixed(1));
+    p.setAttribute('stroke', lvCol(k.n)); p.setAttribute('class','lv-ln'); svg.appendChild(p);
+    // petites branches qui sortent d'un rond qui a encore des choses dedans
+    if(!k.n.lick && k.n.kids.length){ const q=document.createElementNS(NS,'path'), x=k.x+k.r, y=k.y, l=Math.max(10, k.r*.5);
+      q.setAttribute('d','M'+x.toFixed(1)+','+y.toFixed(1)+' q'+(l*.6).toFixed(1)+',0 '+l.toFixed(1)+','+(-l*.35).toFixed(1)+' M'+x.toFixed(1)+','+y.toFixed(1)+' q'+(l*.6).toFixed(1)+',0 '+l.toFixed(1)+','+(l*.35).toFixed(1));
+      q.setAttribute('stroke', lvCol(k.n)); q.setAttribute('class','lv-ln lv-out'); svg.appendChild(q); } });
 }
-/* affiche un niveau ; from = carte touchée (elle glisse à gauche) */
+/* place un niveau (sans animation) */
+function lvPlace(L){ const keep=new Map();
+  const put=(n,x,y,r,role,card)=>{ const key=lvKey(n); let el=lv.cards.get(key); if(!el) el=lvMake(n); el.style.transform=lvTf(x,y-(card? lv.scroll : 0),r,card); el.style.opacity='1';
+    el.classList.toggle('lv-left', role==='F'); el.classList.toggle('lv-small', r<30); keep.set(key, el); return el; };
+  put(L.F.node, L.F.x, L.F.y, L.F.r, 'F'); L.kids.forEach(k=>put(k.n, k.x, k.y, k.r, 'k', k.card));
+  lv.cards.forEach((el,key)=>{ if(!keep.has(key)) el.remove(); }); lv.cards=keep; lv.layout=L; lvDrawLinks(); }
+function lvLay(node){ const L=lvLayout(node); L.F.node=node; return L; }
+/* affiche un niveau ; mode 'in' = plonger dans un enfant, 'out' = remonter au parent */
 function lvShow(node, opt){
-  opt=opt||{}; if(!lv.el) return;
-  const reduce=trReduce(), D=reduce? 0 : 440, E='cubic-bezier(.2,.8,.2,1)';
-  const L=lvLayout(node), keep=new Map(); lv.node=node && !node.root? node : null; lv.scroll=0; lv.layout=L; tm.focus=lv.node? lv.node.id : null; tmBackUI();
-  // centre « Bibliothèque »
-  let ctr=lv.el.querySelector('.lv-center');
-  const cP=L.find(p=>p.center);
-  if(cP){ if(!ctr){ ctr=document.createElement('button'); ctr.type='button'; ctr.className='lv-center'; ctr.innerHTML='<span>Biblio-<br>thèque</span>'; lv.el.appendChild(ctr); }
-    ctr.style.transform='translate('+(cP.x-34).toFixed(1)+'px,'+(cP.y-34).toFixed(1)+'px)'; if(D && ctr.animate) ctr.animate([{opacity:0, transform:ctr.style.transform+' scale(.4)'},{opacity:1, transform:ctr.style.transform}],{duration:D, easing:E}); }
-  else if(ctr){ const c=ctr; c.remove(); }
-  // cartes : on garde celles qui restent (elles glissent), les autres s'effacent, les nouvelles arrivent
-  const old=lv.cards; lv.cards=new Map();
-  L.filter(p=>p.n).forEach((p,i)=>{
-    let el=old.get(p.n.id||'root:'+i); if(el) old.delete(p.n.id); else el=null;
-    const fresh=!el; if(fresh) el=lvMake(p.n);
-    el.classList.toggle('lv-left', p.role==='left');
-    const tf=lvTf(el, {x:p.x, y:p.y-(p.role==='kid'? lv.scroll : 0), k:p.k}), prev=el.style.transform;
-    el.style.transform=tf; el.style.opacity='1';
-    if(D && el.animate){
-      if(!fresh && prev) el.animate([{transform:prev},{transform:tf}],{duration:D, easing:E});
-      else { const o=opt.origin; const st=o? 'translate('+(o.x-lvW(p.n)/2).toFixed(1)+'px,'+(o.y-lvH(p.n)/2).toFixed(1)+'px) scale(.25)' : tf+' scale(.6)';
-        el.animate([{transform:st, opacity:0},{transform:tf, opacity:1}],{duration:D+60, delay:Math.min(i,10)*28, easing:E, fill:'backwards'}); } }
-    lv.cards.set(p.n.id, el); });
-  old.forEach(el=>{ if(D && el.animate){ const a=el.animate([{opacity:1},{opacity:0, transform:el.style.transform+' scale(.7)'}],{duration:220, easing:'ease-in', fill:'forwards'}); a.onfinish=()=>el.remove(); setTimeout(()=>el.isConnected && el.remove(), 320); } else el.remove(); });
-  lvDrawLinks();
-  if(D && lv.links.animate) lv.links.animate([{opacity:0},{opacity:0, offset:.45},{opacity:1}],{duration:D+120, easing:'ease-out'});
+  opt=opt||{}; if(!lv.el) return; node=node||tm.root;
+  const prev=lv.layout, L=lvLay(node), D=trReduce()? 0 : 560, E='cubic-bezier(.45,.05,.2,1)';
+  lv.node=node.root? null : node; tm.focus=lv.node? lv.node.id : null; tmBackUI(); lv.scroll=0;
+  if(!prev || !D || !opt.mode){ lvPlace(L); return; }
+  lv.busy=performance.now()+D;
+  const anim=(el, from, to, fadeOut, fadeIn)=>{ if(!el.animate) return; const kf=[{transform:from, opacity:fadeIn? 0 : 1},{transform:to, opacity:fadeOut? 0 : 1}];
+    return el.animate(kf,{duration:D, easing:E}); };
+  lv.links.animate && lv.links.animate([{opacity:1},{opacity:0}],{duration:160, fill:'forwards'});
+  const oldF=prev.F, newF=L.F, oldCards=lv.cards, next=new Map();
+  if(opt.mode==='in'){
+    // la caméra plonge dans l'enfant k : M(p) = F + (p − k)·(RF/rk)
+    const k=prev.kids.find(z=>z.n===node); if(!k){ lvPlace(L); return; }
+    const z=newF.r/k.r, M=(x,y,r)=>[newF.x+(x-k.x)*z, newF.y+(y-k.y)*z, r*z];
+    oldCards.forEach((el,key)=>{ if(key===lvKey(node)) return; const it=key===lvKey(oldF.node)? oldF : prev.kids.find(q=>lvKey(q.n)===key); if(!it){ el.remove(); return; }
+      const [x,y,r]=M(it.x,it.y,it.r); const a=anim(el, el.style.transform, lvTf(x,y,r,it.card), true); const rm=()=>el.remove(); if(a) a.onfinish=rm; setTimeout(()=>el.isConnected && rm(), D+80); });
+    const ce=oldCards.get(lvKey(node)); if(ce){ const to=lvTf(newF.x,newF.y,newF.r); anim(ce, ce.style.transform, to); ce.style.transform=to; ce.classList.add('lv-left'); ce.classList.remove('lv-small'); next.set(lvKey(node), ce); }
+    L.kids.forEach((q,i)=>{ const el=lvMake(q.n), sx=k.x+(q.x-newF.x)/z, sy=k.y+(q.y-newF.y)/z, to=lvTf(q.x,q.y,q.r,q.card); el.classList.toggle('lv-small', !q.card && q.r<30);
+      el.style.transform=to; anim(el, lvTf(sx,sy,q.r/z,q.card), to, false, true); next.set(lvKey(q.n), el); });
+  } else {
+    // la caméra recule : l'ancien focus redevient un enfant k du nouveau niveau ; N(p) = k + (p − F)·(rk/RF)
+    const k=L.kids.find(z=>z.n===prev.F.node); if(!k){ oldCards.forEach(el=>el.remove()); lv.cards=new Map(); lvPlace(L); return; }
+    const z=k.r/oldF.r, N=(x,y,r)=>[k.x+(x-oldF.x)*z, k.y+(y-oldF.y)*z, r*z];
+    oldCards.forEach((el,key)=>{ if(key===lvKey(prev.F.node)) return; const it=prev.kids.find(q=>lvKey(q.n)===key); if(!it){ el.remove(); return; }
+      const [x,y,r]=N(it.x,it.y,it.r); const a=anim(el, el.style.transform, lvTf(x,y,r,it.card), true); const rm=()=>el.remove(); if(a) a.onfinish=rm; setTimeout(()=>el.isConnected && rm(), D+80); });
+    const ce=oldCards.get(lvKey(prev.F.node)); if(ce){ const to=lvTf(k.x,k.y,k.r); anim(ce, ce.style.transform, to); ce.style.transform=to; ce.classList.remove('lv-left'); ce.classList.toggle('lv-small', k.r<30); next.set(lvKey(prev.F.node), ce); }
+    const iz=1/z, Mo=(x,y,r)=>[oldF.x+(x-k.x)*iz, oldF.y+(y-k.y)*iz, r*iz];
+    [{n:newF.node, x:newF.x, y:newF.y, r:newF.r, F:true}].concat(L.kids.filter(q=>q.n!==prev.F.node)).forEach(q=>{ const el=lvMake(q.n), [sx,sy,sr]=Mo(q.x,q.y,q.r), to=lvTf(q.x,q.y,q.r,q.card);
+      el.classList.toggle('lv-left', !!q.F); el.classList.toggle('lv-small', !q.card && q.r<30); el.style.transform=to; anim(el, lvTf(sx,sy,sr,q.card), to, false, true); next.set(lvKey(q.n), el); });
+  }
+  lv.cards=next; lv.layout=L;
+  setTimeout(()=>{ if(lv.layout!==L) return; lvDrawLinks(); lv.links.getAnimations && lv.links.getAnimations().forEach(a=>a.cancel());
+    lv.links.animate && lv.links.animate([{opacity:0},{opacity:1}],{duration:220, easing:'ease-out'}); }, D-40);
 }
-function lvScrollTo(sc){ sc=Math.max(0, Math.min(lv.maxScroll, sc)); if(sc===lv.scroll) return; lv.scroll=sc;
-  lv.layout.filter(p=>p.role==='kid').forEach(p=>{ const el=lv.cards.get(p.n.id); if(el) el.style.transform=lvTf(el,{x:p.x, y:p.y-sc, k:p.k}); }); lvDrawLinks(); }
 /* passer à l'ARBRE ENTIER (dézoom) / revenir niveau par niveau */
 function lvToMap(){ if(!lv.el || tm.mode==='map') return; tm.mode='map'; tm.el.classList.add('tm-mapmode');
   const nd=lv.node; tm.th=0; tm.lth=null; tm.s=tm.fit*1.6; tm.x=tm.W/2; tm.y=tm.H/2; tmApply(); tmTween(tm.fit, tm.W/2, tm.H/2, 420, 0);
   tm.svg.querySelectorAll('.tm-hl').forEach(x=>x.classList.remove('tm-hl'));
   if(nd && nd.f){ tm.svg.querySelectorAll('[data-f="'+nd.f.id+'"]').forEach(x=>x.classList.add('tm-hl')); }
   tmBackUI(); }
-function lvFromMap(node){ tm.mode='lv'; tm.el.classList.remove('tm-mapmode'); lvShow(node||null); }
-/* gestes du niveau par niveau : toucher, faire défiler la colonne, pincer pour dézoomer (= arbre entier) */
+function lvFromMap(node){ tm.mode='lv'; tm.el.classList.remove('tm-mapmode'); lv.cards.forEach(el=>el.remove()); lv.cards=new Map(); lv.layout=null; lvShow(node||null); }
+/* gestes : toucher, pincer pour dézoomer (= arbre entier) */
 function lvDown(e){ try{ lv.el.setPointerCapture(e.pointerId); }catch(_){} tmMeasure();
   const X=e.clientX-tm.ox, Y=e.clientY-tm.oy; lv.ptr.set(e.pointerId,{x:X,y:Y});
-  if(lv.ptr.size===1){ lv.pan={x0:X, y0:Y, sc:lv.scroll, t:performance.now(), moved:false, tgt:e.target}; lv.pinch=null; }
-  else if(lv.ptr.size===2){ const [a,b]=[...lv.ptr.values()]; lv.pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1}; if(lv.pan) lv.pan.moved=true; } }
+  if(lv.ptr.size===1){ lv.pan={x0:X, y0:Y, sc:lv.scroll, t:performance.now(), moved:false, tgt:e.target}; lv.pinch=null;
+    // v610 (demande) : doigt maintenu sur un lick = aperçu (partition ou vidéo), comme dans la Bibliothèque
+    const lc=e.pointerType!=='mouse' && e.target.closest && e.target.closest('.lv-lkc');
+    clearTimeout(lv.lpT); lv.peek=false;
+    if(lc) lv.lpT=setTimeout(()=>{ if(lv.pan && !lv.pan.moved){ lv.peek=true; peekShow(lc, lc._n.lick, true, {x:e.clientX, y:e.clientY}); } }, 420); }
+  else if(lv.ptr.size===2){ clearTimeout(lv.lpT); const [a,b]=[...lv.ptr.values()]; lv.pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1}; if(lv.pan) lv.pan.moved=true; } }
+function lvScrollTo(sc){ sc=Math.max(0, Math.min(lv.maxScroll, sc)); if(sc===lv.scroll || !lv.layout) return; lv.scroll=sc;
+  lv.layout.kids.forEach(k=>{ if(!k.card) return; const el=lv.cards.get(lvKey(k.n)); if(el) el.style.transform=lvTf(k.x,k.y-sc,k.r,true); }); lvDrawLinks(); }
 function lvMove(e){ if(!lv.ptr.has(e.pointerId)) return; const X=e.clientX-tm.ox, Y=e.clientY-tm.oy; lv.ptr.set(e.pointerId,{x:X,y:Y});
   if(lv.pinch && lv.ptr.size>=2){ const [a,b]=[...lv.ptr.values()], d=Math.hypot(a.x-b.x,a.y-b.y);
     if(d/lv.pinch.d0<.72){ lv.pinch=null; lv.ptr.clear(); lv.pan=null; lvToMap(); } return; }
-  const p=lv.pan; if(!p) return; const dy=Y-p.y0, dx=X-p.x0; if(!p.moved && Math.hypot(dx,dy)>7) p.moved=true;
-  if(p.moved && lv.maxScroll) lvScrollTo(p.sc-dy); }
-function lvUp(e){ const had=lv.ptr.has(e.pointerId); lv.ptr.delete(e.pointerId); if(!had || lv.ptr.size) return;
+  if(lv.peek){ peekFollow({x:e.clientX, y:e.clientY}); return; }
+  const p=lv.pan; if(!p) return; if(!p.moved && Math.hypot(X-p.x0, Y-p.y0)>8){ p.moved=true; clearTimeout(lv.lpT); }
+  if(p.moved && lv.maxScroll) lvScrollTo(p.sc-(Y-p.y0)); }
+function lvUp(e){ const had=lv.ptr.has(e.pointerId); lv.ptr.delete(e.pointerId); if(!had || lv.ptr.size) return; clearTimeout(lv.lpT);
+  if(lv.peek){ lv.peek=false; peekHide(); lv.pan=null; return; }
   const p=lv.pan; lv.pan=null; lv.pinch=null; if(!p || p.moved || performance.now()-p.t>450) return; lvTap(p.tgt); }
 function lvTap(t){
-  if(t.closest && t.closest('.lv-center')){ return; }
-  const c=t.closest && t.closest('.lv-card'); if(!c) return; const n=c._n;
-  if(n.lick || (c.classList.contains('lv-left') && n.kids.some(k=>k.lick))){   // page du dossier (fondu)
+  if(performance.now()<lv.busy) return;
+  const c=t.closest && t.closest('.lv-node'); if(!c) return; const n=c._n;
+  if(n.root){ return; }
+  const isLeft=c.classList.contains('lv-left');
+  if(n.lick){   // v610 (demande) : DOUBLE toucher sur un lick = l'éditeur ; un seul toucher = rien (l'aperçu se fait en gardant le doigt)
+    const now=performance.now(); if(lv.lastTap && lv.lastTap.id===n.lick.id && now-lv.lastTap.t<340){ lv.lastTap=null; const l=n.lick;
+      if(l.builtin || readOnly){ toast(readOnly? 'Tu peux voir ces licks mais pas les modifier.' : 'Ce lick est fourni avec l\'appli : il ne peut pas être modifié.'); return; }
+      tmClose(()=>{ if(state.view!=='licks') go('licks'); const fl=folderList(); openFolder(fl.some(f=>f.id===l.folder && !f.virtual)? l.folder : '_none'); loadEditor(l); }); return; }
+    lv.lastTap={id:n.lick.id, t:now}; const d=c.querySelector('.lv-face'); if(d && d.animate) d.animate([{filter:'brightness(1)'},{filter:'brightness(1.5)'},{filter:'brightness(1)'}],{duration:220}); return; }
+  if((isLeft && n.kids.some(k=>k.lick)) || (!isLeft && !n.kids.length)){   // page du dossier (fondu)
     let fid; if(n.lick){ const l=n.lick, fl=folderList(); fid=fl.some(f=>f.id===l.folder && !f.virtual)? l.folder : '_none'; } else fid=n.f.id;
     tmClose(()=>{ if(state.view!=='licks') go('licks'); openFolder(fid); }); return; }
-  if(c.classList.contains('lv-left')){ if(c.animate) c.animate([{filter:'brightness(1)'},{filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:260}); return; }
-  const r=c.getBoundingClientRect(); lvShow(n, {origin:{x:r.left+r.width/2-tm.ox, y:r.top+r.height/2-tm.oy}}); }
+  if(isLeft){ const d=c.querySelector('.lv-disc'); if(d && d.animate) d.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:260}); return; }
+  lvShow(n, {mode:'in'}); }
 function lvInit(){
   const el=document.createElement('div'); el.className='lv';
   const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','lv-links'); el.appendChild(svg);
-  tm.el.insertBefore(el, tm.el.querySelector('.tm-head')); lv.el=el; lv.links=svg; lv.cards=new Map();
+  tm.el.insertBefore(el, tm.el.querySelector('.tm-head')); lv.el=el; lv.links=svg; lv.cards=new Map(); lv.layout=null;
   el.addEventListener('pointerdown', lvDown); el.addEventListener('pointermove', lvMove); el.addEventListener('pointerup', lvUp); el.addEventListener('pointercancel', lvUp);
-  el.addEventListener('wheel', e=>{ e.preventDefault(); if(e.deltaY>40) lvToMap(); else if(lv.maxScroll) lvScrollTo(lv.scroll+e.deltaY); }, {passive:false});
+  el.addEventListener('wheel', e=>{ e.preventDefault(); if(e.deltaY>40) lvToMap(); }, {passive:false});
   tm.mode='lv';
 }
 /* v608 : la carte EST la page principale de la Bibliothèque (racine) ; le bouton « cartes » (en haut de la carte) remet l'ancienne grille */
