@@ -1353,16 +1353,25 @@ html.choose-open, html.choose-open body{overflow:hidden}
 :root:not(#_):not(#__):not(#___) #sel-move{position:fixed; z-index:45; right:calc(82px + env(safe-area-inset-right, 0px)); bottom:calc(18px + env(safe-area-inset-bottom, 0px)); width:52px; height:52px; padding:0; border-radius:50%; justify-content:center; border-color:rgba(92,242,255,.6); box-shadow:0 6px 22px rgba(0,0,0,.45)}
 :root:not(#_):not(#__):not(#___) #sel-move svg{width:23px; height:23px; color:#5CF2FF}
 #sel-move[hidden]{display:none}
-/* v575 : sous-dossiers en cartes « dossier » (taille d'un lick, onglet en haut à gauche) */
-:root:not(#_):not(#__):not(#___) #list .lcard.fgcard{cursor:pointer; overflow:visible; border-radius:3px 12px 12px 12px; border:1.5px solid color-mix(in srgb, var(--c) 65%, transparent);
-  background:linear-gradient(165deg, color-mix(in srgb, var(--c) 26%, #16132c), #110e22 75%); box-shadow:0 0 14px color-mix(in srgb, var(--c) 22%, transparent)}
-#list .fgcard .fg-tab{position:absolute; left:-1.5px; top:-9px; width:44%; height:10px; border:1.5px solid color-mix(in srgb, var(--c) 65%, transparent); border-bottom:0; border-radius:8px 10px 0 0;
-  background:color-mix(in srgb, var(--c) 30%, #16132c)}
-#list .fgcard .fg-in{position:absolute; inset:0; display:grid; place-items:center; border-radius:inherit; overflow:hidden}
-#list .fgcard .fg-in > svg{width:46%; max-width:70px; height:auto; color:var(--c); filter:drop-shadow(0 0 6px color-mix(in srgb, var(--c) 60%, transparent))}
+/* v604 (demande) : sous-dossiers à côté des licks = MÊME STYLE que les cartes du carrousel (plus de forme de chemise) :
+   carte arrondie, dégradé de la couleur du dossier, liseré clair et lueur, reflet ; nom au centre ; photo / dessin en fond s'il y en a */
+:root:not(#_):not(#__):not(#___) #list .lcard.fgcard{cursor:pointer; overflow:hidden; border-radius:14px; border:1.5px solid color-mix(in srgb, var(--c) 65%, transparent);
+  background:linear-gradient(165deg, color-mix(in srgb, var(--c) 26%, #16132c), #110e22 75%); box-shadow:0 0 14px color-mix(in srgb, var(--c) 22%, transparent)}   /* couleurs d'origine (demande) */
+/* petite ENCOCHE en haut au milieu : « il y a des licks dedans » */
+#list .fgcard .fg-notch{position:absolute; z-index:4; top:-1.5px; left:50%; width:32px; height:9px; transform:translateX(-50%); box-sizing:border-box; background:var(--bg);
+  border:1.5px solid color-mix(in srgb, var(--c) 65%, transparent); border-top:0; border-radius:0 0 11px 11px; pointer-events:none}
+:root:not(#_):not(#__):not(#___) #list .lcard.fgcard.on{background:linear-gradient(165deg, color-mix(in srgb, var(--c) 44%, #16132c), color-mix(in srgb, var(--c) 14%, #110e22) 75%)}
+:root:not(#_):not(#__):not(#___) #list .lcard.fgcard:hover{box-shadow:0 0 20px color-mix(in srgb, var(--c) 45%, transparent)}
+#list .fgcard .fg-in{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:10px; box-sizing:border-box; border-radius:inherit; overflow:hidden}
+#list .fgcard .fg-in::before{content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(115deg, rgba(255,255,255,.16) 0, rgba(255,255,255,0) 42%); pointer-events:none}
+#list .fgcard .fg-name{position:relative; z-index:2; font-family:var(--font-display); font-weight:800; font-size:clamp(12px, 3.2vw, 16px); line-height:1.1; color:#fff;
+  text-shadow:0 1px 4px rgba(0,0,0,.6); overflow-wrap:break-word; word-break:normal; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
 #list .fgcard .fg-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
-#list .fgcard .fg-n{position:absolute; right:6px; bottom:6px; min-width:18px; padding:1px 6px; box-sizing:border-box; border-radius:999px; background:rgba(0,0,0,.6); color:#fff; font-size:11px; font-weight:700; text-align:center}
-#list .fgcard:focus-visible{outline:2px solid var(--c); outline-offset:3px}
+#list .fgcard.fg-has-img .fg-in::after{content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(transparent 35%, rgba(0,0,0,.6)); pointer-events:none}
+#list .fgcard.fg-has-img .fg-name, #list .fgcard.fg-has-art .fg-name{align-self:flex-end; margin-bottom:6px}
+#list .fgcard .c3-art{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+#list .fgcard .c3-art, #list .fgcard .c3-art *{animation-play-state:paused !important}
+#list .fgcard .fg-n{position:absolute; z-index:3; right:6px; top:6px; min-width:18px; padding:1px 6px; box-sizing:border-box; border-radius:999px; background:rgba(0,0,0,.45); color:#fff; font-size:10.5px; font-weight:700; text-align:center}#list .fgcard:focus-visible{outline:2px solid var(--c); outline-offset:3px}
 .crumb.crumb-home{display:inline-flex; align-items:center; padding-left:2px; padding-right:2px}
 .crumb.crumb-home svg{width:17px; height:17px; display:block}
 /* v568 : sur téléphone, plus petits et posés au niveau de la barre des pages (ils ne cachent plus le nom des dernières cartes) */
@@ -2735,7 +2744,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 603</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 604</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -7446,9 +7455,12 @@ function folderGridCards(box, subs){   // v575 : cartes « dossier » dans la gr
     card.setAttribute('aria-label','Ouvrir le dossier « '+sf.name+' » ('+ls.length+' lick'+(ls.length>1?'s':'')+')');
     card.style.setProperty('--c', (sf.cat && CAT_COL[sf.id]) || kbCol((i+.5)/Math.max(1,n)));
     const u=fimg.urls.get(sf.id), cr=fimgCrop()[sf.id];
-    card.innerHTML='<span class="fg-tab" aria-hidden="true"></span><span class="fg-in">'+(u? '<img class="fg-img" alt="">' : ICO_FGFOLD)+'<b class="fg-n">'+ls.length+'</b></span><span class="card-name"></span>';
+    // v604 (demande) : même style que les cartes du carrousel (carte arrondie lumineuse, nom au centre, photo ou dessin s'il y en a)
+    const art=!u && (C3_ART[sf.id] || c3SubArt(sf.name));
+    card.classList.toggle('fg-has-img', !!u); card.classList.toggle('fg-has-art', !!art);
+    card.innerHTML='<span class="fg-notch" aria-hidden="true"></span><span class="fg-in">'+(u? '<img class="fg-img" alt="">' : art || '')+'<span class="fg-name"></span><b class="fg-n">'+ls.length+'</b></span>';
     if(u){ const im=card.querySelector('.fg-img'); im.src=u; if(cr && cr.fx!=null) im.style.objectPosition=(cr.fx*100).toFixed(1)+'% '+(cr.fy*100).toFixed(1)+'%'; }
-    card.querySelector('.card-name').textContent=sf.name;
+    card.querySelector('.fg-name').textContent=sf.name;
     const go=()=>{ if(typeof openFolder==='function') openFolder(sf.id); else { state.folder=sf.id; renderList(); } };
     card.addEventListener('click', go); card.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
     box.appendChild(card); }); }
