@@ -495,6 +495,7 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tm-fd{stroke-width:2.2}
 .tm-ring{stroke-width:2.6; fill:none; pointer-events:all; filter:drop-shadow(0 0 6px var(--c))}   /* v602 : liseré autour d'une photo */
 .tm-ph{cursor:pointer}
+.tm-dot{position:fixed; z-index:9001; border-radius:50%; pointer-events:none; will-change:transform,opacity; background:radial-gradient(circle, color-mix(in srgb, var(--bg) 88%, #6B4CFF 12%), var(--bg) 70%)}   /* v603b : le rond qui devient la page */
 .tm-cat, .tm-fd, .tm-lk, .tm-t-cat, .tm-t-fd, .tm-t-lk{cursor:pointer}
 .tm-t-root{fill:var(--ink); font-family:var(--font-display); font-size:13px; font-weight:700; pointer-events:none}
 .tm-t-cat{font-family:var(--font-display); font-size:17px; font-weight:800; paint-order:stroke; stroke:var(--bg); stroke-width:4px}
@@ -5821,21 +5822,26 @@ function tmReveal(cx, cy, r0, open){
   if(reduce){ tmClose(open); return; }
   tm.el=null; tm.g=null; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear(); document.removeEventListener('keydown', tmKey);
   el.style.pointerEvents='none';
-  open();   // la page du dossier est dessinée tout de suite, sous la carte
-  const W=innerWidth, H=innerHeight, R=Math.hypot(Math.max(cx, W-cx), Math.max(cy, H-cy))+4, D=420, t0=performance.now();
-  // la page zoome depuis le point touché
-  const v=document.getElementById('view-licks');
-  if(v && v.animate){ const vr=v.getBoundingClientRect();
-    v.style.transformOrigin=(cx-vr.left).toFixed(0)+'px '+(cy-vr.top).toFixed(0)+'px';
-    const a=v.animate([{transform:'scale(.22)', opacity:.35},{transform:'scale(1)', opacity:1}],{duration:D, easing:'cubic-bezier(.3,.7,.2,1)'});
-    a.onfinish=a.oncancel=()=>{ v.style.transformOrigin=''; }; }
-  const f=()=>{ const u=Math.max(0, Math.min(1, (performance.now()-t0)/D)), e=u<.5? 4*u*u*u : 1-Math.pow(-2*u+2,3)/2, rad=r0+(R-r0)*e;
-    const m='radial-gradient(circle at '+cx.toFixed(1)+'px '+cy.toFixed(1)+'px, transparent '+rad.toFixed(1)+'px, #000 '+(rad+1.5).toFixed(1)+'px)';
-    el.style.webkitMaskImage=m; el.style.maskImage=m;
-    if(u<1) requestAnimationFrame(f); else el.remove(); };
-  requestAnimationFrame(f);
-}
-$('globe-btn').innerHTML=ICO_GLOBE;
+  // v603b (« hyper fluide ») : un ROND aux couleurs de la page grandit depuis le point touché jusqu'à couvrir l'écran — animation
+  // transform sur la carte graphique, fluide même pendant que la page du dossier se dessine (travail lourd fait PENDANT ce temps) ;
+  // puis le rond s'efface pendant que la page zoome depuis ce point
+  const W=innerWidth, H=innerHeight, R=Math.hypot(Math.max(cx, W-cx), Math.max(cy, H-cy))+6, D=360;
+  const dot=document.createElement('div'); dot.className='tm-dot';
+  Object.assign(dot.style,{left:(cx-r0).toFixed(1)+'px', top:(cy-r0).toFixed(1)+'px', width:(2*r0).toFixed(1)+'px', height:(2*r0).toFixed(1)+'px'});
+  document.body.appendChild(dot);
+  const grow=dot.animate([{transform:'scale(1)'},{transform:'scale('+(R/r0).toFixed(2)+')'}],{duration:D, easing:'cubic-bezier(.55,0,.25,1)', fill:'forwards'});
+  const grown=new Promise(res=>{ grow.onfinish=res; setTimeout(res, D+80); });
+  // une image pour que le rond parte sur la carte graphique, puis le dessin de la page (lourd) pendant qu'il grandit
+  requestAnimationFrame(()=>setTimeout(async()=>{
+    open(); await grown; el.remove();
+    const v=document.getElementById('view-licks');
+    if(v && v.animate){ const vr=v.getBoundingClientRect(); v.style.transformOrigin=(cx-vr.left).toFixed(0)+'px '+(cy-vr.top).toFixed(0)+'px';
+      const a=v.animate([{transform:'scale(.55)', opacity:.2},{transform:'scale(1)', opacity:1}],{duration:300, easing:'cubic-bezier(.2,.8,.2,1)'});
+      a.onfinish=a.oncancel=()=>{ v.style.transformOrigin=''; }; }
+    const fade=dot.animate([{opacity:1},{opacity:0}],{duration:280, easing:'ease-out', fill:'forwards'});
+    const end=()=>{ if(dot.isConnected) dot.remove(); }; fade.onfinish=end; setTimeout(end, 400);
+  }, 0));
+}$('globe-btn').innerHTML=ICO_GLOBE;
 $('globe-btn').onclick=()=>tmOpen();
 /* v258 (demande de l'utilisateur) : ouvrir un dossier en touchant sa carte = la nouvelle page « sort » de la carte en zoomant
    (elle part du rectangle de la carte et s'agrandit jusqu'à la partie visible de la page Mes licks) */
