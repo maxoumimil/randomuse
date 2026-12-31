@@ -503,7 +503,7 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tm-bgc{fill:color-mix(in srgb, var(--c) 30%, #15122b)}
 .tm-nodes .tm-ring{fill:none; stroke:color-mix(in srgb, var(--c) 85%, #fff); stroke-width:2.6; filter:drop-shadow(0 0 7px var(--c)); pointer-events:all}
 .tm-nodes g[data-f]{cursor:pointer}
-.tm-t-in{fill:#fff; font-family:var(--font-display); font-weight:800; font-size:9.5px; paint-order:stroke; stroke:rgba(0,0,0,.35); stroke-width:2px}
+.tm-t-in{fill:#fff; font-family:var(--font-display); font-weight:800; paint-order:stroke; stroke:rgba(0,0,0,.35); stroke-width:2px}
 .tm-root{fill:color-mix(in srgb, var(--bg) 60%, #6B4CFF 22%); stroke:rgba(255,255,255,.4); stroke-width:2}
 .tm-art svg *{pointer-events:none}
 .tm-dim{opacity:.14; transition:opacity .35s}
@@ -2843,7 +2843,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 612</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 613</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5876,14 +5876,15 @@ function tmTree(){
     if(p){ let d;
       if(p.root) d='M0,0 L'+f1(n.x)+','+f1(n.y);
       else { const rm=(p.r+n.r)/2; d='M'+f1(p.x)+','+f1(p.y)+' C'+f1(rm*Math.cos(p.a))+','+f1(rm*Math.sin(p.a))+' '+f1(rm*Math.cos(n.a))+','+f1(rm*Math.sin(n.a))+' '+f1(n.x)+','+f1(n.y); }
-      n.vis.push(el(links,'path',{d, stroke:c, 'class':n.lick? 'tm-ln tm-ln-l' : 'tm-ln'})); }
+      n.link=el(links,'path',{d, stroke:c, 'class':n.lick? 'tm-ln tm-ln-l' : 'tm-ln'}); n.ld=d; n.vis.push(n.link); }
+    n.dx=n.x; n.dy=n.y;
     const lg=el(labs,'g',{transform:'translate('+f1(n.x)+','+f1(n.y)+')'}); n.lg=lg; n.vis.push(lg);
     if(n.root){
       const pg=el(nodes,'g',{transform:'translate(0,0)', 'data-root':'1'}); n.pg=pg; n.vis.push(pg);
       el(pg,'circle',{cx:0, cy:0, r:44, 'class':'tm-root', 'data-root':'1'});
-      n.lt=el(pg,'text',{x:0, y:-5, 'text-anchor':'middle', 'class':'tm-t-in', 'data-root':'1'},'Biblio-'); el(pg,'text',{x:0, y:12, 'text-anchor':'middle', 'class':'tm-t-in', 'data-root':'1'},'thèque'); n.off=0; }
+      n.lt=el(pg,'text',{x:0, y:-5, 'text-anchor':'middle', 'class':'tm-t-in', 'font-size':14, 'data-root':'1'},'Biblio-'); el(pg,'text',{x:0, y:12, 'text-anchor':'middle', 'class':'tm-t-in', 'font-size':14, 'data-root':'1'},'thèque'); n.off=0; }
     else if(n.lick){
-      n.vis.push(el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r:4, fill:c, 'class':'tm-lk', 'data-l':n.lick.id}));
+      n.dot=el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r:4, fill:c, 'class':'tm-lk', 'data-l':n.lick.id}); n.vis.push(n.dot);
       n.off=8; n.lt=el(lg,'text',{x:8, y:0, dy:'.33em', 'class':'tm-t-lk', 'data-l':n.lick.id}, cut(n.lick.name,34));
       n.id='l:'+n.lick.id; byId[n.id]=n;
     } else {
@@ -5904,7 +5905,7 @@ function tmTree(){
       else { // pas d'image ni de dessin : le NOM est écrit dans le rond (2 lignes au plus)
         n.off=0; n.inside=true; const words=String(n.f.name).split(/\s+/), lines=[]; let cur='';
         words.forEach(w=>{ if((cur+' '+w).trim().length>(big? 11 : 10) && cur){ lines.push(cur); cur=w; } else cur=(cur+' '+w).trim(); }); if(cur) lines.push(cur);
-        const L=lines.slice(0,3), fs=big? 13 : Math.max(5.5, Math.min(11, r*(L.length>2? .29 : .34))), lh=fs*1.12;
+        const L=lines.slice(0,3), fs=Math.max(5.5, r*(L.length>2? .24 : .28)), lh=fs*1.12;   // v613 : le nom grandit avec le rond (lisible)
         L.forEach((t,i)=>el(pg,'text',{x:0, y:f1((i-(L.length-1)/2)*lh), dy:'.35em', 'text-anchor':'middle', 'class':'tm-t-in', 'font-size':fs, 'data-f':n.f.id}, cut(t,13))); }
     }
     n.kids.forEach(k=>draw(k,n));
@@ -5915,9 +5916,11 @@ function tmTree(){
 }
 function tmLabels(){ const th=tm.th, deg=(-th*180/Math.PI).toFixed(2);
   for(const n of tm.nodes){
-    const tr='translate('+n.x.toFixed(1)+','+n.y.toFixed(1)+') rotate('+deg+')'+(n.z && n.z!==1? ' scale('+n.z.toFixed(3)+')' : '');   // v612 : le rond touché grossit (n.z)
-    n.lg.setAttribute('transform', tr); if(n.pg) n.pg.setAttribute('transform', tr);
+    const base='translate('+n.dx.toFixed(1)+','+n.dy.toFixed(1)+') rotate('+deg+')', zz=n.z||1, zl=n.zl||zz;   // v612 : n.z = taille du rond, v613 : n.zl = taille du nom
+    n.lg.setAttribute('transform', base+(zl!==1? ' scale('+zl.toFixed(3)+')' : '')); if(n.pg) n.pg.setAttribute('transform', base+(zz!==1? ' scale('+zz.toFixed(3)+')' : ''));
     if(n.root || !n.lt || n.inside) continue;
+    if(n.below){ if(n.left!=='b'){ n.left='b'; n.lt.setAttribute('x', 0); n.lt.setAttribute('text-anchor','middle'); } n.lt.setAttribute('y', n.lbY.toFixed(1)); continue; }
+    if(n.left==='b'){ n.left=undefined; n.lt.setAttribute('y', 0); }
     const left=Math.cos(n.a+th)<-0.05;
     if(n.left!==left){ n.left=left; n.lt.setAttribute('x', left? -n.off : n.off); n.lt.setAttribute('text-anchor', left? 'end' : 'start'); } }
   tm.lth=th; }
@@ -5961,24 +5964,56 @@ function tmBackUI(){ const b=tm.el && tm.el.querySelector('.tm-back'); if(b) b.h
 function tmHome(ms){ tmRootView(ms); return;
   tm.focus=null; tmBackUI(); tmTween(tm.fit, tm.W/2, tm.H/2+(tm.embed? 0 : 18), ms||480, 0); }
 /* le dossier touché vient À GAUCHE, sa branche à droite, en grand */
+/* v613 (demande) : les ENFANTS du dossier touché quittent leur place dans l'étoile et se répartissent EN GRAND sur toute la page à droite,
+   sans se chevaucher ; les branches s'allongent pour aller les chercher (le reste de l'arbre ne bouge pas). Noms lisibles (≥ 12 px). */
+tm.moved=new Set();
+function tmPath(p, k){
+  if(p.dx===p.x && p.dy===p.y && k.dx===k.x && k.dy===k.y) return k.ld;
+  const fa=tm.fnode? tm.fnode.a : (p.root? k.a : p.a), ux=Math.cos(fa), uy=Math.sin(fa), L=Math.hypot(k.dx-p.dx, k.dy-p.dy)*.42, f=v=>v.toFixed(1);
+  return 'M'+f(p.dx)+','+f(p.dy)+' C'+f(p.dx+ux*L)+','+f(p.dy+uy*L)+' '+f(k.dx-ux*L)+','+f(k.dy-uy*L)+' '+f(k.dx)+','+f(k.dy); }
+function tmLinks(k){ if(k.link && k.p) k.link.setAttribute('d', tmPath(k.p, k)); k.kids.forEach(g=>{ if(g.link) g.link.setAttribute('d', tmPath(k, g)); }); }
+function tmSetPos(k, px, py){ k.dx=px; k.dy=py; if(k.dot){ k.dot.setAttribute('cx', px.toFixed(1)); k.dot.setAttribute('cy', py.toFixed(1)); } tm.moved.add(k); tmLinks(k); }
+function tmRestoreAll(keep){ [...tm.moved].forEach(k=>{ if(keep && keep.has(k)) return; k.dx=k.x; k.dy=k.y; k.zl=1; if(!keep || !keep.has(k)) k.z=1; k.below=false;
+    if(k.dot){ k.dot.setAttribute('cx', k.x.toFixed(1)); k.dot.setAttribute('cy', k.y.toFixed(1)); k.dot.setAttribute('r', 4); } tm.moved.delete(k); tmLinks(k); }); tm.lth=null; }
+function tmKidsLayout(n, s, X0, Y0, th){
+  const c=Math.cos(th), sn=Math.sin(th), W=tm.W, H=tm.H, top=tm.embed? 58 : 100, bot=H-16;
+  const toW=(X,Y)=>{ const a=(X-X0)/s, b=(Y-Y0)/s; return [c*a+sn*b, -sn*a+c*b]; };
+  const XF=X0+s*(c*n.dx-sn*n.dy), rF=(n.rad||10)*(n.z||1)*s, x0=XF+rF+24, aw=W-10-x0;
+  const fk=n.kids.filter(k=>!k.lick), lk=n.kids.filter(k=>k.lick);
+  let fBot=bot, lTop=top; if(fk.length && lk.length){ fBot=top+(bot-top)*.55; lTop=fBot+8; }
+  if(fk.length){ const ah=fBot-top; let best=null;
+    for(let cc=1;cc<=3;cc++){ const rows=Math.ceil(fk.length/cc), cw=aw/cc, ch=ah/rows, r=Math.min(cw*.38, (ch-26)*.48, 72); if(!best || r>best.r) best={cc, rows, cw, ch, r}; }
+    const {cc, rows, cw, ch}=best, r=Math.max(22, best.r);
+    // côté organique (demande) : chaque rond est un peu décalé dans sa case (toujours le même décalage pour un dossier), sans chevauchement
+    fk.forEach((k,i)=>{ const col=i%cc, row=Math.floor(i/cc), inRow=row===rows-1? fk.length-row*cc : cc, offs=(cc-inRow)*cw/2, jx=(foldHue(k.id)-.5)*Math.max(0, cw-2.3*r)*.9, jy=(foldHue(k.id+'y')-.5)*Math.max(0, ch-2.2*r-26)*.9, X=x0+offs+cw*(col+.5)+jx, Y=top+ch*(row+.5)-10+jy;
+      const [px,py]=toW(X,Y); tmSetPos(k, px, py); k.z=(r/s)/(k.rad||10); k.zl=Math.max(k.z, 12.5/(12.5*s)); k.below=true; k.lbY=((k.rad||10)*k.z+5)/k.zl+10; }); }
+  if(lk.length){ const ah=bot-lTop, rowH=27, per=Math.max(1, Math.floor(ah/rowH)), cols=Math.ceil(lk.length/per), cw=aw/cols, rows=Math.min(per, lk.length), y0=lTop+(ah-rows*rowH)/2+rowH/2;
+    lk.forEach((k,i)=>{ const col=Math.floor(i/per), row=i%per, wob=Math.sin(row*1.3+col*2.1)*Math.min(18, cw*.08), [px,py]=toW(x0+cw*col+14+wob, y0+row*rowH); tmSetPos(k, px, py);
+      k.z=Math.max(1, 12.5/(9*s)); k.zl=k.z; if(k.dot) k.dot.setAttribute('r', (4*k.z).toFixed(2)); }); }
+}
 /* v611 : seuls le dossier, ses enfants directs (et le chemin pour y arriver) sont bien visibles ; le reste de l'arbre est discret */
 function tmDim(n){ const keep=new Set(); if(n){ keep.add(n); n.kids.forEach(k=>keep.add(k)); for(let p=n.p; p; p=p.p) keep.add(p); }
   else { keep.add(tm.root); tm.root.kids.forEach(k=>keep.add(k)); }
   for(const m of tm.nodes){ const on=keep.has(m); m.vis.forEach(v=>v.classList.toggle('tm-dim', !on)); } }
 /* accueil : zoom sur le centre, les 5 grands ronds principaux (les branches partent vers l'extérieur) */
-function tmRootView(ms){ tm.focus=null; tmBackUI(); tm.nodes.forEach(m=>{ if(m.z) m.z=1; }); tm.lth=null; const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
+function tmRootView(ms){ tm.focus=null; tm.fnode=null; tmBackUI(); tmRestoreAll(null); tm.nodes.forEach(m=>{ if(m.z) m.z=1; m.vis && m.vis.forEach(v=>{ v.style.opacity=''; }); }); tm.lth=null; const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
   tmTween(Math.max(tm.fit, Math.min(2.4, s)), W/2, H/2+(tm.embed? 4 : 18), ms||520, 0, ()=>tmDim(null)); }
 function tmFocus(n, ms){
+  // v613 : les enfants déjà étalés des autres dossiers reprennent leur place (sauf le dossier touché et son chemin) ; ceux du dossier touché sont cachés pendant le trajet
+  { const keep=new Set([n]); for(let p=n.p; p; p=p.p) keep.add(p); tmRestoreAll(keep); }
+  tm.fnode=n; n.kids.forEach(k=>k.vis.forEach(v=>{ v.style.opacity='0'; }));
   const th=-n.a, c=Math.cos(th), sn=Math.sin(th), pts=[];
-  const add=(k,rr)=>{ pts.push([k.x*c-k.y*sn, k.x*sn+k.y*c, !!k.lick, rr]); }; add(n, n.rad||10); n.kids.forEach(k=>add(k, k.rad||5));
+  const add=(k,rr)=>{ pts.push([k.dx*c-k.dy*sn, k.dx*sn+k.dy*c, !!k.lick, rr]); }; add(n, n.rad||10); n.kids.forEach(k=>add(k, k.rad||5));
   let minY=0, maxY=0, maxX=n.r, licks=false; pts.forEach(([x,y,l,rr])=>{ if(y-rr<minY) minY=y-rr; if(y+rr>maxY) maxY=y+rr; if(x+rr>maxX) maxX=x+rr; if(l) licks=true; });
   const W=tm.W, H=tm.H, xL=W*(TOUCH? .1 : .12), top=tm.embed? 10 : 70, Ha=(H-top)*.86;
   const pad=n.kids.length? (licks? 160 : 110) : 200, spanX=Math.max(60, maxX-n.r+(n.rad||10)+pad), spanY=Math.max(60, maxY-minY+40);
   const s=Math.max(tm.fit, Math.min(2.6, Math.min((W*.96-xL)/spanX, Ha/spanY)));
   // v612 (demande) : le rond touché est NETTEMENT plus gros (quelle que soit sa taille dans l'arbre)
   tm.nodes.forEach(m=>{ if(m.z && m!==n){ m.z=1; } }); n.z=Math.max(1, Math.min(3.2, (Math.min(W*.18, 74)/s)/(n.rad||10))); tm.lth=null;
-  const x1=xL+s*(n.rad||10)*n.z-s*n.r, y1=top+(H-top)/2-s*(minY+maxY)/2;
-  tm.focus=n.id; tmBackUI(); tmTween(s, x1, y1, ms||520, th, ()=>tmDim(n));
+  const nx=n.dx*c-n.dy*sn, ny=n.dx*sn+n.dy*c, x1=xL+s*(n.rad||10)*n.z-s*nx, y1=top+(H-top)/2-s*ny;
+  tm.focus=n.id; tmBackUI();
+  tmTween(s, x1, y1, ms||520, th, ()=>{ if(tm.fnode!==n) return; tmKidsLayout(n, s, x1, y1, th); tm.lth=null; tmLabels(); tmDim(n);
+    n.kids.forEach((k,i)=>k.vis.forEach(v=>{ v.style.opacity=''; if(v.animate && !v.classList.contains('tm-dim')) v.animate([{opacity:0},{opacity:1}],{duration:260, delay:Math.min(i,12)*18, easing:'ease-out', fill:'backwards'}); })); });
 }
 function tmTop(){ if(!TOUCH){ const t=document.querySelector('.top'); const b=t? t.getBoundingClientRect().bottom : 90; return Math.max(60, Math.round(b+6)); }
   return Math.round(58+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0)); }
