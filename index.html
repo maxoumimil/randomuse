@@ -494,7 +494,9 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
   background:color-mix(in srgb, var(--bg) 70%, #fff 8%); color:var(--muted); pointer-events:none; transition:opacity .6s}
 .tree-map .tm-hint.off{opacity:0}
 .tree-map .tm-hint{white-space:normal; max-width:min(92vw, 520px); text-align:center; box-sizing:border-box}
-/* v612 : fluidité — le svg couvre 2× l'écran (bords pleins pendant les mouvements), déplacé par la carte graphique ; arbre allégé */
+/* v615 : copies des ronds qui voyagent (carte graphique) */
+.tm-fly{position:absolute; left:0; top:0; transform-origin:50% 50%; will-change:transform,opacity; pointer-events:none; z-index:2}
+.tm-fly svg{display:block; overflow:visible}/* v612 : fluidité — le svg couvre 2× l'écran (bords pleins pendant les mouvements), déplacé par la carte graphique ; arbre allégé */
 .tree-map .tm-svg{inset:auto; left:-50%; top:-50%; width:200%; height:200%; transform-origin:0 0; will-change:transform}
 .tm-svg.tm-rot .tm-labs, .tm-svg.tm-rot .tm-t-in, .tm-svg.tm-rot .tm-t-lk{opacity:0}
 .tree-map .tm-nodes .tm-ring, .tree-map .tm-cat{filter:none}
@@ -2843,7 +2845,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 614</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 615</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5983,7 +5985,7 @@ function tmHome(ms){ tmRootView(ms); return;
 /* le dossier touché vient À GAUCHE, sa branche à droite, en grand */
 /* v613 (demande) : les ENFANTS du dossier touché quittent leur place dans l'étoile et se répartissent EN GRAND sur toute la page à droite,
    sans se chevaucher ; les branches s'allongent pour aller les chercher (le reste de l'arbre ne bouge pas). Noms lisibles (≥ 12 px). */
-tm.moved=new Set();
+tm.moved=new Set(); tm.fly=[]; tm.flyHide=[];
 function tmPath(p, k){
   if(p.dx===p.x && p.dy===p.y && k.dx===k.x && k.dy===k.y) return k.ld;
   const fa=tm.fnode? tm.fnode.a : (p.root? k.a : p.a), ux=Math.cos(fa), uy=Math.sin(fa), L=Math.hypot(k.dx-p.dx, k.dy-p.dy)*.42, f=v=>v.toFixed(1);
@@ -5992,7 +5994,8 @@ function tmLinks(k){ if(k.link && k.p) k.link.setAttribute('d', tmPath(k.p, k));
 function tmSetPos(k, px, py){ k.dx=px; k.dy=py; if(k.dot){ k.dot.setAttribute('cx', px.toFixed(1)); k.dot.setAttribute('cy', py.toFixed(1)); } tm.moved.add(k); tmLinks(k); }
 function tmRestoreAll(keep){ [...tm.moved].forEach(k=>{ if(keep && keep.has(k)) return; k.dx=k.x; k.dy=k.y; k.zl=1; if(!keep || !keep.has(k)) k.z=1; k.below=false;
     if(k.dot){ k.dot.setAttribute('cx', k.x.toFixed(1)); k.dot.setAttribute('cy', k.y.toFixed(1)); k.dot.setAttribute('r', 4); } tm.moved.delete(k); tmLinks(k); }); tm.lth=null; }
-function tmKidsLayout(n, s, X0, Y0, th){
+function tmKidsLayout(n, s, X0, Y0, th, dry){   // v615 : dry = calculer seulement (cibles à l'écran des sous-dossiers)
+  const out=[];
   const c=Math.cos(th), sn=Math.sin(th), W=tm.W, H=tm.H, top=tm.embed? 58 : 100, bot=H-16;
   const toW=(X,Y)=>{ const a=(X-X0)/s, b=(Y-Y0)/s; return [c*a+sn*b, -sn*a+c*b]; };
   const XF=X0+s*(c*n.dx-sn*n.dy), rF=(n.rad||10)*(n.z||1)*s, x0=XF+rF+24, aw=W-10-x0;
@@ -6003,22 +6006,44 @@ function tmKidsLayout(n, s, X0, Y0, th){
     const {cc, rows, cw, ch}=best, r=Math.max(22, best.r);
     // côté organique (demande) : chaque rond est un peu décalé dans sa case (toujours le même décalage pour un dossier), sans chevauchement
     fk.forEach((k,i)=>{ const col=i%cc, row=Math.floor(i/cc), inRow=row===rows-1? fk.length-row*cc : cc, offs=(cc-inRow)*cw/2, jx=(foldHue(k.id)-.5)*Math.max(0, cw-2.3*r)*.9, jy=(foldHue(k.id+'y')-.5)*Math.max(0, ch-2.2*r-26)*.9, X=x0+offs+cw*(col+.5)+jx, Y=top+ch*(row+.5)-10+jy;
+      out.push({k, X, Y, r}); if(dry) return;
       const [px,py]=toW(X,Y); tmSetPos(k, px, py); k.z=(r/s)/(k.rad||10); k.zl=Math.max(k.z, 12.5/(12.5*s)); k.below=true; k.lbY=((k.rad||10)*k.z+5)/k.zl+10; }); }
+  if(dry) return out;
   if(lk.length){ const ah=bot-lTop, rowH=27, per=Math.max(1, Math.floor(ah/rowH)), cols=Math.ceil(lk.length/per), cw=aw/cols, rows=Math.min(per, lk.length), y0=lTop+(ah-rows*rowH)/2+rowH/2;
     lk.forEach((k,i)=>{ const col=Math.floor(i/per), row=i%per, wob=Math.sin(row*1.3+col*2.1)*Math.min(18, cw*.08), [px,py]=toW(x0+cw*col+14+wob, y0+row*rowH); tmSetPos(k, px, py);
       k.z=Math.max(1, 12.5/(9*s)); k.zl=k.z; if(k.dot) k.dot.setAttribute('r', (4*k.z).toFixed(2)); }); }
+  return out;
 }
+/* v615 (demande) : le dossier touché et ses sous-dossiers s'ILLUMINENT progressivement et VOYAGENT de façon fluide jusqu'à leur place sur
+   tout l'écran, pendant que la caméra se déplace. Pour le téléphone : pendant le trajet ce sont des COPIES légères (un petit svg par rond,
+   posé au-dessus de l'arbre) que la carte graphique déplace / agrandit / éclaire ; le vrai dessin est fait une seule fois à l'arrivée. */
+const tmScr=(C,px,py)=>{ const c=Math.cos(C.th), sn=Math.sin(C.th); return [C.x+C.s*(c*px-sn*py), C.y+C.s*(sn*px+c*py)]; };
+function tmFlyClean(){ (tm.fly||[]).forEach(f=>{ f.a && f.a.cancel(); f.d.remove(); }); tm.fly=[]; (tm.flyHide||[]).forEach(v=>{ v.style.opacity=''; }); tm.flyHide=[]; }
+function tmFlyMake(k){ if(!k.pg) return null; const R=(k.rad||10)*1.4, d=document.createElement('div'); d.className='tm-fly'; d.style.width=d.style.height=(2*R).toFixed(1)+'px';
+  const NS='http://www.w3.org/2000/svg', sv=document.createElementNS(NS,'svg'); sv.setAttribute('viewBox', (-R).toFixed(1)+' '+(-R).toFixed(1)+' '+(2*R).toFixed(1)+' '+(2*R).toFixed(1)); sv.setAttribute('width','100%'); sv.setAttribute('height','100%');
+  const g=k.pg.cloneNode(true); g.removeAttribute('transform'); g.style.opacity=''; g.classList.remove('tm-dim'); g.querySelectorAll('.tm-dim').forEach(x=>x.classList.remove('tm-dim')); sv.appendChild(g); d.appendChild(sv);
+  tm.el.insertBefore(d, tm.el.querySelector('.tm-head')); return {d, R}; }
+function tmFly(k, x0, y0, r0, x1, y1, r1, o0, ms, delay){ const m=tmFlyMake(k); if(!m) return; const base=k.rad||10;
+  const tf=(x,y,r)=>'translate('+(x-m.R).toFixed(1)+'px,'+(y-m.R).toFixed(1)+'px) scale('+(r/base).toFixed(4)+')';
+  m.d.style.transform=tf(x1,y1,r1);
+  m.a=m.d.animate([{transform:tf(x0,y0,r0), opacity:o0},{transform:tf(x0+(x1-x0)*.12,y0+(y1-y0)*.12,r0+(r1-r0)*.12), opacity:1, offset:.28},{transform:tf(x1,y1,r1), opacity:1}],{duration:ms, delay:delay||0, easing:'cubic-bezier(.45,.05,.2,1)', fill:'both'});
+  tm.fly.push(m); }
 /* v611 : seuls le dossier, ses enfants directs (et le chemin pour y arriver) sont bien visibles ; le reste de l'arbre est discret */
 function tmDim(n){ const keep=new Set(); if(n){ keep.add(n); n.kids.forEach(k=>keep.add(k)); for(let p=n.p; p; p=p.p) keep.add(p); }
   else { keep.add(tm.root); tm.root.kids.forEach(k=>keep.add(k)); }
   for(const m of tm.nodes){ const on=keep.has(m); m.vis.forEach(v=>v.classList.toggle('tm-dim', !on)); } }
 /* accueil : zoom sur le centre, les 5 grands ronds principaux (les branches partent vers l'extérieur) */
-function tmRootView(ms){ tm.focus=null; tm.fnode=null; tmBackUI(); tmRestoreAll(null); tm.nodes.forEach(m=>{ if(m.z) m.z=1; m.vis && m.vis.forEach(v=>{ v.style.opacity=''; }); }); tm.lth=null; const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
+function tmRootView(ms){ tmFlyClean(); tm.focus=null; tm.fnode=null; tmBackUI(); tmRestoreAll(null); tm.nodes.forEach(m=>{ if(m.z) m.z=1; m.vis && m.vis.forEach(v=>{ v.style.opacity=''; }); }); tm.lth=null; const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
   tmTween(Math.max(tm.fit, Math.min(2.4, s)), W/2, H/2+(tm.embed? 4 : 18), ms||520, 0, ()=>tmDim(null)); }
 function tmFocus(n, ms){
   // v613 : les enfants déjà étalés des autres dossiers reprennent leur place (sauf le dossier touché et son chemin) ; ceux du dossier touché sont cachés pendant le trajet
+  if(tm.anim){ const a=tm.anim; tm.anim=null; a.onfinish=null; a.cancel(); tmApply(); }
+  tmFlyClean();
+  const C0={x:tm.x, y:tm.y, s:tm.s, th:tm.th}, z0=new Map(); [n].concat(n.kids).forEach(k=>z0.set(k, k.z||1));
+  const wasDim=k=>!!(k.pg && k.pg.classList.contains('tm-dim'));
+  const start=new Map(); [n].concat(n.kids).forEach(k=>{ const [X,Y]=tmScr(C0, k.dx, k.dy); start.set(k, {X, Y, r:(k.rad||4)*(z0.get(k))*C0.s, o:wasDim(k)? .3 : 1}); });
   { const keep=new Set([n]); for(let p=n.p; p; p=p.p) keep.add(p); tmRestoreAll(keep); }
-  tm.fnode=n; n.kids.forEach(k=>k.vis.forEach(v=>{ v.style.opacity='0'; }));
+  tm.fnode=n; n.kids.forEach(k=>k.vis.forEach(v=>{ v.style.opacity='0'; tm.flyHide.push(v); }));
   const th=-n.a, c=Math.cos(th), sn=Math.sin(th), pts=[];
   const add=(k,rr)=>{ pts.push([k.dx*c-k.dy*sn, k.dx*sn+k.dy*c, !!k.lick, rr]); }; add(n, n.rad||10); n.kids.forEach(k=>add(k, k.rad||5));
   let minY=0, maxY=0, maxX=n.r, licks=false; pts.forEach(([x,y,l,rr])=>{ if(y-rr<minY) minY=y-rr; if(y+rr>maxY) maxY=y+rr; if(x+rr>maxX) maxX=x+rr; if(l) licks=true; });
@@ -6029,8 +6054,16 @@ function tmFocus(n, ms){
   tm.nodes.forEach(m=>{ if(m.z && m!==n){ m.z=1; } }); n.z=Math.max(1, Math.min(3.2, (Math.min(W*.18, 74)/s)/(n.rad||10))); tm.lth=null;
   const nx=n.dx*c-n.dy*sn, ny=n.dx*sn+n.dy*c, x1=xL+s*(n.rad||10)*n.z-s*nx, y1=top+(H-top)/2-s*ny;
   tm.focus=n.id; tmBackUI();
-  tmTween(s, x1, y1, ms||520, th, ()=>{ if(tm.fnode!==n) return; tmKidsLayout(n, s, x1, y1, th); tm.lth=null; tmLabels(); tmDim(n);
-    n.kids.forEach((k,i)=>k.vis.forEach(v=>{ v.style.opacity=''; if(v.animate && !v.classList.contains('tm-dim')) v.animate([{opacity:0},{opacity:1}],{duration:260, delay:Math.min(i,12)*18, easing:'ease-out', fill:'backwards'}); })); });
+  // copies qui voyagent : le dossier (vers la gauche, en grand) et ses sous-dossiers (vers leur place sur tout l'écran)
+  const D=ms||620, C1={x:x1, y:y1, s, th}, tg=tmKidsLayout(n, s, x1, y1, th, true);
+  if(!trReduce()){
+    { const st=start.get(n), [X,Y]=tmScr(C1, n.dx, n.dy); if(n.pg){ n.pg.style.opacity='0'; tm.flyHide.push(n.pg); } tmFly(n, st.X, st.Y, st.r, X, Y, (n.rad||10)*n.z*s, st.o, D, 0); }
+    tg.forEach((t,i)=>{ const st=start.get(t.k); tmFly(t.k, st.X, st.Y, st.r, t.X, t.Y, t.r, st.o, D, Math.min(i,10)*22); }); }
+  tmTween(s, x1, y1, D, th, ()=>{ if(tm.fnode!==n) return; tmKidsLayout(n, s, x1, y1, th); tm.lth=null; tmLabels(); tmDim(n);
+    (tm.flyHide||[]).forEach(v=>{ v.style.opacity=''; }); tm.flyHide=[];
+    n.kids.forEach((k,i)=>{ if(k.lick || !k.pg) k.vis.forEach(v=>{ if(v.animate && !v.classList.contains('tm-dim')) v.animate([{opacity:0},{opacity:1}],{duration:260, delay:Math.min(i,12)*18, easing:'ease-out', fill:'backwards'}); });
+      else [k.lg, k.link].forEach(v=>{ if(v && v.animate) v.animate([{opacity:0},{opacity:1}],{duration:280, easing:'ease-out', fill:'backwards'}); }); });
+    const fl=tm.fly; tm.fly=[]; requestAnimationFrame(()=>requestAnimationFrame(()=>fl.forEach(f=>{ f.a && f.a.cancel(); f.d.remove(); }))); });
 }
 function tmTop(){ if(!TOUCH){ const t=document.querySelector('.top'); const b=t? t.getBoundingClientRect().bottom : 90; return Math.max(60, Math.round(b+6)); }
   return Math.round(58+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0)); }
