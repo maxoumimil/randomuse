@@ -485,6 +485,8 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tree-map .tm-sub{color:var(--muted); font-size:12.5px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .tree-map .tm-close{pointer-events:auto; width:38px; height:38px; padding:0; border-radius:50%; justify-content:center; flex:none}
 .tree-map .tm-close svg{width:18px; height:18px}
+.tree-map .tm-home{pointer-events:auto; width:38px; height:38px; padding:0; border-radius:50%; justify-content:center; flex:none}
+.tree-map .tm-home svg{width:19px; height:19px}
 .tree-map .tm-hint{position:absolute; left:50%; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); padding:7px 14px; border-radius:999px; font-size:12.5px; white-space:nowrap;
   background:color-mix(in srgb, var(--bg) 70%, #fff 8%); color:var(--muted); pointer-events:none; transition:opacity .6s}
 .tree-map .tm-hint.off{opacity:0}
@@ -2744,7 +2746,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 604</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 605</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5764,15 +5766,19 @@ function tmOpen(){
   if(tm.el) return;
   const NS='http://www.w3.org/2000/svg', T=tmTree();
   const el=document.createElement('div'); el.id='tree-map'; el.className='tree-map'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Carte de la bibliothèque');
-  el.innerHTML='<div class="tm-head"><span class="tm-ttl">'+ICO_GLOBE+'<b>Ma bibliothèque</b></span><span class="tm-sub"></span><button type="button" class="disp-btn tm-close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>'
+  el.innerHTML='<div class="tm-head"><span class="tm-ttl">'+ICO_GLOBE+'<b>Ma bibliothèque</b></span><span class="tm-sub"></span><button type="button" class="disp-btn tm-home" aria-label="Vue d\'ensemble" title="Vue d\'ensemble"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg></button><button type="button" class="disp-btn tm-close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>'
     +'<div class="tm-hint">'+(TOUCH? 'Glisse pour te déplacer · pince avec deux doigts pour zoomer' : 'Glisse pour te déplacer · molette pour zoomer · clic sur un dossier pour l\'ouvrir')+'</div>';
   el.querySelector('.tm-sub').textContent=(T.nf-CATS.length)+' dossiers · '+T.nl+' licks';
   const svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','tm-svg'); svg.appendChild(T.g); el.prepend(svg);
   document.body.appendChild(el); tm.el=el; tm.g=T.g; tm.svg=svg;
   const W=innerWidth, H=innerHeight; tm.fit=Math.min(W, H-70)/(2*T.ext);
-  tm.s=tm.fit*.82; tm.x=W/2; tm.y=H/2+18; tmApply();
+  // v605 (demande) : on revient là où on était (zoom + position) quand on avait quitté la carte ; sinon vue d'ensemble
+  const sv=tm.saved, hx=W/2, hy=H/2+18;
+  if(sv){ const s1=tmClampS(sv.s), x1=sv.x+(W-sv.W)/2, y1=sv.y+(H-sv.H)/2;   // fenêtre tournée / redimensionnée : on garde le même centre
+    tm.s=s1*.9; tm.x=hx+(x1-hx)*.9; tm.y=hy+(y1-hy)*.9; tmApply(); tmTween(s1, x1, y1, 380); }
+  else { tm.s=tm.fit*.82; tm.x=hx; tm.y=hy; tmApply(); tmTween(tm.fit, hx, hy, 480); }
   el.animate && el.animate([{opacity:0},{opacity:1}],{duration:220, easing:'ease-out'});
-  tmTween(tm.fit, W/2, H/2+18, 480);
+  el.querySelector('.tm-home').onclick=e=>{ e.stopPropagation(); cancelAnimationFrame(tm.inert); tmTween(tm.fit, innerWidth/2, innerHeight/2+18, 420); };
   el.querySelector('.tm-close').onclick=e=>{ e.stopPropagation(); tmClose(); };
   setTimeout(()=>{ const h=el.querySelector('.tm-hint'); if(h) h.classList.add('off'); }, 3200);
   // gestes
@@ -5783,7 +5789,8 @@ function tmOpen(){
   document.addEventListener('keydown', tmKey);
 }
 function tmKey(e){ if(e.key==='Escape' && tm.el){ e.preventDefault(); tmClose(); } }
-function tmClose(then){ const el=tm.el; if(!el) return; tm.el=null; tm.g=null; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear();
+function tmSave(){ tm.saved={s:tm.s, x:tm.x, y:tm.y, W:innerWidth, H:innerHeight}; }   // v605
+function tmClose(then){ const el=tm.el; if(!el) return; tmSave(); tm.el=null; tm.g=null; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear();
   document.removeEventListener('keydown', tmKey);
   const done=()=>{ el.remove(); if(then) then(); };
   if(el.animate){ const a=el.animate([{opacity:1},{opacity:0}],{duration:180, easing:'ease-in', fill:'forwards'}); a.onfinish=done; setTimeout(()=>{ if(el.isConnected) done(); }, 260); } else done(); }
@@ -5829,7 +5836,7 @@ function tmReveal(cx, cy, r0, open){
   const el=tm.el; if(!el) return;
   let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
   if(reduce){ tmClose(open); return; }
-  tm.el=null; tm.g=null; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear(); document.removeEventListener('keydown', tmKey);
+  tmSave(); tm.el=null; tm.g=null; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear(); document.removeEventListener('keydown', tmKey);
   el.style.pointerEvents='none';
   // v603b (« hyper fluide ») : un ROND aux couleurs de la page grandit depuis le point touché jusqu'à couvrir l'écran — animation
   // transform sur la carte graphique, fluide même pendant que la page du dossier se dessine (travail lourd fait PENDANT ce temps) ;
