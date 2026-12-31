@@ -468,6 +468,38 @@ html.training #prev-btn, html.training #next-btn, html.training #pause-btn, html
 .tr-pop .nm-key.tr-key{max-width:none; height:64px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; padding:0 10px}
 .tr-pop .tr-star{font-size:24px; line-height:1; color:rgba(255,255,255,.35); display:inline-block}
 .tr-pop .tr-key.got .tr-star{color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.8)}
+/* v601 : bouton globe + carte de la bibliothèque */
+#globe-btn{width:36px; height:36px; padding:0; border-radius:50%; justify-content:center; margin-left:10px; flex:none}
+#globe-btn svg{width:21px; height:21px}
+html.touch .crumb-row{position:relative}
+html.touch #globe-btn{position:absolute; right:calc(16px + env(safe-area-inset-right, 0px)); top:50%; transform:translateY(-50%); margin:0; width:34px; height:34px; z-index:3}
+html.touch #crumbs{padding-right:46px}
+html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine : aligné sur le logo */
+.tree-map{position:fixed; inset:0; z-index:9000; background:radial-gradient(90% 70% at 50% 50%, color-mix(in srgb, var(--bg) 82%, #6B4CFF 18%), var(--bg) 75%); touch-action:none; -webkit-user-select:none; user-select:none; overflow:hidden}
+.tree-map .tm-svg{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab}
+.tree-map .tm-svg:active{cursor:grabbing}
+.tree-map .tm-head{position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:10px; padding:calc(12px + env(safe-area-inset-top, 0px)) 14px 10px; pointer-events:none;
+  background:linear-gradient(180deg, var(--bg) 40%, transparent)}
+.tree-map .tm-ttl{display:flex; align-items:center; gap:8px; font-family:var(--font-display); color:var(--ink); font-size:17px}
+.tree-map .tm-ttl svg{width:22px; height:22px; color:var(--green)}
+.tree-map .tm-sub{color:var(--muted); font-size:12.5px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tree-map .tm-close{pointer-events:auto; width:38px; height:38px; padding:0; border-radius:50%; justify-content:center; flex:none}
+.tree-map .tm-close svg{width:18px; height:18px}
+.tree-map .tm-hint{position:absolute; left:50%; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); padding:7px 14px; border-radius:999px; font-size:12.5px; white-space:nowrap;
+  background:color-mix(in srgb, var(--bg) 70%, #fff 8%); color:var(--muted); pointer-events:none; transition:opacity .6s}
+.tree-map .tm-hint.off{opacity:0}
+.tm-ln{fill:none; stroke-width:1.6; stroke-opacity:.42}
+.tm-ln-l{stroke-width:1; stroke-opacity:.28}
+.tm-root{fill:color-mix(in srgb, var(--bg) 70%, #fff 10%); stroke:rgba(255,255,255,.35); stroke-width:1.5}
+.tm-cat{stroke-width:2; filter:drop-shadow(0 0 8px var(--c))}
+.tm-fd{stroke-width:2.2}
+.tm-cat, .tm-fd, .tm-lk, .tm-t-cat, .tm-t-fd, .tm-t-lk{cursor:pointer}
+.tm-t-root{fill:var(--ink); font-family:var(--font-display); font-size:13px; font-weight:700; pointer-events:none}
+.tm-t-cat{font-family:var(--font-display); font-size:17px; font-weight:800; paint-order:stroke; stroke:var(--bg); stroke-width:4px}
+.tm-t-fd{fill:var(--ink); font-family:var(--font-body); font-size:12.5px; font-weight:600; paint-order:stroke; stroke:var(--bg); stroke-width:3.5px}
+.tm-t-lk{fill:color-mix(in srgb, var(--ink) 78%, transparent); font-family:var(--font-body); font-size:9px; font-weight:500}
+.tm-svg.tm-far .tm-t-lk{display:none}
+.tm-svg.tm-vfar .tm-t-fd{display:none}
 /* v600 : étoiles de la session d'entraînement, en haut du lick un peu à droite */
 .tr-live{position:absolute; bottom:calc(100% + 8px); left:calc(50% + 14px); display:flex; gap:5px; z-index:7; pointer-events:none}   /* juste au-dessus du cadre : le message « Raté » ne les cache pas */
 .tr-live i{position:relative; font-style:normal; font-size:22px; line-height:1; color:#FFE15A; text-shadow:0 0 10px rgba(255,225,90,.85), 0 0 2px rgba(255,200,40,.9); opacity:0; display:inline-block; will-change:transform,opacity}
@@ -2700,13 +2732,13 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 600</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 601</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
   <div id="view-licks" class="wrap" style="max-width:none" hidden>
     <section class="group">
-      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav><span class="lk-bar" id="lk-bar"><button class="disp-btn" id="add-sub" aria-label="Nouveau dossier" title="Nouveau dossier" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(0 -1)"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 11.2v5.6M9.2 14h5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g></svg><!-- v557 : centré (remonté d'1) --></button><button class="disp-btn" id="sort-btn" aria-pressed="false" aria-label="Ranger : changer l'ordre des cartes" title="Ranger : changer l'ordre des cartes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="disp-btn" id="img-btn" aria-pressed="false" aria-label="Images des dossiers" title="Images des dossiers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4.5 17.5l5-5 3.5 3.5 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div>
+      <div class="crumb-row"><nav class="crumbs" id="crumbs" aria-label="Chemin du dossier" hidden></nav><span class="lk-bar" id="lk-bar"><button class="disp-btn" id="add-sub" aria-label="Nouveau dossier" title="Nouveau dossier" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(0 -1)"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 11.2v5.6M9.2 14h5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g></svg><!-- v557 : centré (remonté d'1) --></button><button class="disp-btn" id="sort-btn" aria-pressed="false" aria-label="Ranger : changer l'ordre des cartes" title="Ranger : changer l'ordre des cartes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="disp-btn" id="img-btn" aria-pressed="false" aria-label="Images des dossiers" title="Images des dossiers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4.5 17.5l5-5 3.5 3.5 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><button class="disp-btn" id="globe-btn" aria-label="Carte de toute la bibliothèque" title="Carte de toute la bibliothèque"></button><!-- v601 --></div>
       <div class="section-head">
         <div id="fold-head" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"></div>
         <span class="sync" id="sync">Chargement de tes licks…</span>
@@ -4927,7 +4959,7 @@ if(TOUCH){
     if(e.touches.length!==1){ sy=null; return; }
     // doigt sur l'en-tête visible : on relance les 3 s
     if(document.body.classList.contains('show-top') && e.target.closest && e.target.closest('.top')) showTop(true,false);
-    if(e.target.closest && e.target.closest('#metro-pop, input[type=range], .clef-menu, input, textarea, select')){ sy=null; return; }
+    if(e.target.closest && e.target.closest('#metro-pop, input[type=range], .clef-menu, input, textarea, select, #tree-map')){ sy=null; return; }
     sy=e.touches[0].clientY; sx=e.touches[0].clientX;
   },{passive:true});
   document.addEventListener('touchmove',e=>{
@@ -5019,11 +5051,12 @@ if(TOUCH){
     return bandH; };
   const nFing=g=>g&&g.one? 1 : 2, pt=e=>t2&&t2.one? {x:e.touches[0].clientX, y:e.touches[0].clientY} : mid(e);
   document.addEventListener('touchstart',e=>{
+    if(e.target.closest && e.target.closest('#tree-map')){ if(t2&&t2.on){ t2.dx=0; t2end(); } t2=null; return; }   // v601 : la carte gère ses propres gestes (pincer = zoom)
     if(e.touches.length===2 && !t2busy){ const m=mid(e), i=PAGES.findIndex(p=>p[0]===state.view);
       if(t2&&t2.on){ t2.dx=0; t2end(); }
       t2= i<0? null : {x:m.x,y:m.y,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:m.x,lt:performance.now()}; }
     else if(e.touches.length===1 && !t2busy){ const t=e.touches[0], i=PAGES.findIndex(p=>p[0]===state.view);
-      const skip=e.target.closest && e.target.closest('input, textarea, select, #metro-pop, .clef-menu, #editor-sec, .ch-pop');   // v585 : pas de changement de page depuis une fenêtre ouverte
+      const skip=e.target.closest && e.target.closest('input, textarea, select, #metro-pop, .clef-menu, #editor-sec, .ch-pop, #tree-map');   // v585 : pas de changement de page depuis une fenêtre ouverte
       t2= (i<0 || skip || t.clientY>band())? null : {one:true,x:t.clientX,y:t.clientY,i,v:$(PAGES[i][2]),on:false,dx:0,vx:0,lx:t.clientX,lt:performance.now()};
       // v280 : la page passe sur sa propre couche dès que le doigt se pose (pas d'à-coup au premier mouvement)
       if(t2) t2.v.style.willChange='transform, opacity'; }
@@ -5647,6 +5680,131 @@ if(TOUCH){ const sec=$('editor-sec'); let g=null;
   sec.addEventListener('touchend',end); sec.addEventListener('touchcancel',end);
 }
 function openFolder(id){ if(id==null && state.folder!=null) pieFly=true; writeRoot=false; edClosed=true; state.folder=id; renaming=null; pendingFolderDel=null; resetEditor(); renderList(); window.scrollTo({top:0}); }
+/* ---------- v601 (demande de l'utilisateur) : CARTE DE LA BIBLIOTHÈQUE (bouton globe) ----------
+   Toute l'arborescence d'un coup, en étoile autour de « Bibliothèque » : catégories (1er cercle), dossiers, sous-dossiers, licks au bout
+   des branches (couleur de leur catégorie). Un doigt = se déplacer (avec élan), deux doigts = zoomer / dézoomer (molette sur ordinateur).
+   Toucher un dossier = la carte se ferme et il s'ouvre ; toucher un lick = son dossier s'ouvre.
+   Dessin SVG unique ; seul l'attribut transform du groupe change pendant les gestes (une mise à jour par image). */
+const ICO_GLOBE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.9"/><ellipse cx="12" cy="12" rx="3.7" ry="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.8 9h16.4M3.8 15h16.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const tm={el:null, g:null, svg:null, s:1, x:0, y:0, fit:1, raf:0, ptr:new Map(), pan:null, pinch:null, vx:0, vy:0, inert:0, tw:0};
+function tmTree(){
+  const fl=folderList(), NS='http://www.w3.org/2000/svg';
+  const mk=(f,d)=>{ const kids=childFolders(f.id,fl).filter(x=>!x.virtual || folderLicks(x.id).length).map(c=>mk(c,d+1));
+    const ls=folderLicks(f.id).map(l=>({lick:l, d:d+1, kids:[]}));
+    return {f, d, kids:kids.concat(ls)}; };
+  const root={root:true, d:0, kids:childFolders(null,fl).filter(x=>!x.virtual || folderLicks(x.id).length).map(c=>mk(c,1))};
+  const wt=n=>n.w=n.kids.length? n.kids.reduce((t,k)=>t+wt(k),0) : 1; wt(root);
+  let maxD=1; const walk=(n,cat)=>{ n.cat=cat; if(n.d>maxD) maxD=n.d; n.kids.forEach(k=>walk(k, n.d===0? (k.f && k.f.id) : cat)); }; walk(root, null);
+  const ang=(n,a0,a1)=>{ n.a=(a0+a1)/2; let a=a0; n.kids.forEach(k=>{ const da=(a1-a0)*k.w/n.w; ang(k,a,a+da); a+=da; }); };
+  ang(root, -Math.PI/2, Math.PI*1.5);
+  // rayons : assez de place au bout des branches pour que chaque lick ait ~13 px d'arc
+  const step=Math.max(150, 13*root.w/(2*Math.PI*maxD)), R=d=>d*step;
+  const pos=n=>{ n.r=R(n.d); n.x=n.r*Math.cos(n.a); n.y=n.r*Math.sin(n.a); n.kids.forEach(pos); }; pos(root);
+  const col=n=>(n.cat && CAT_COL[n.cat]) || kbCol(.3);
+  const g=document.createElementNS(NS,'g'); g.setAttribute('class','tm-g');
+  const links=document.createElementNS(NS,'g'), nodes=document.createElementNS(NS,'g'), labs=document.createElementNS(NS,'g');
+  links.setAttribute('class','tm-links'); nodes.setAttribute('class','tm-nodes'); labs.setAttribute('class','tm-labs');
+  const el=(par,tag,at,txt)=>{ const e=document.createElementNS(NS,tag); for(const k in at) if(at[k]!=null) e.setAttribute(k,at[k]); if(txt!=null) e.textContent=txt; par.appendChild(e); return e; };
+  const f1=v=>v.toFixed(1), cut=(t,n)=>{ t=String(t||''); return t.length>n? t.slice(0,n-1)+'…' : t; };
+  const draw=(n,p)=>{
+    const c=col(n);
+    if(p){ let d;
+      if(p.root) d='M0,0 L'+f1(n.x)+','+f1(n.y);
+      else { const rm=(p.r+n.r)/2; d='M'+f1(p.x)+','+f1(p.y)+' C'+f1(rm*Math.cos(p.a))+','+f1(rm*Math.sin(p.a))+' '+f1(rm*Math.cos(n.a))+','+f1(rm*Math.sin(n.a))+' '+f1(n.x)+','+f1(n.y); }
+      el(links,'path',{d, stroke:c, 'class':n.lick? 'tm-ln tm-ln-l' : 'tm-ln'}); }
+    const cos=Math.cos(n.a), side=Math.abs(cos)<.28? 'middle' : cos>0? 'start' : 'end';
+    if(n.root){ el(nodes,'circle',{cx:0, cy:0, r:34, 'class':'tm-root'}); el(labs,'text',{x:0, y:5, 'text-anchor':'middle', 'class':'tm-t-root'},'Bibliothèque'); }
+    else if(n.lick){
+      el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r:3.4, fill:c, 'class':'tm-lk', 'data-l':n.lick.id});
+      const deg=n.a*180/Math.PI, flip=cos<0, ox=n.x+Math.cos(n.a)*7, oy=n.y+Math.sin(n.a)*7;
+      el(labs,'text',{x:f1(ox), y:f1(oy), dy:'.32em', 'text-anchor':flip? 'end' : 'start', transform:'rotate('+f1(flip? deg+180 : deg)+' '+f1(ox)+' '+f1(oy)+')', 'class':'tm-t-lk', 'data-l':n.lick.id}, cut(n.lick.name,34));
+    } else {
+      const big=n.d===1, r=big? 17 : 8, off=r+7;
+      el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r, stroke:c, fill:big? c : 'var(--bg)', 'class':big? 'tm-cat' : 'tm-fd', 'data-f':n.f.id, style:'--c:'+c});
+      const lx=n.x+Math.cos(n.a)*off, ly=n.y+Math.sin(n.a)*off+(side==='middle'? (Math.sin(n.a)>0? 12 : -4) : 4);
+      el(labs,'text',{x:f1(lx), y:f1(ly), 'text-anchor':side, 'class':big? 'tm-t-cat' : 'tm-t-fd', 'data-f':n.f.id, fill:big? c : null}, cut(n.f.name, big? 28 : 30));
+    }
+    n.kids.forEach(k=>draw(k,n));
+  };
+  draw(root, null);
+  g.append(links, nodes, labs);
+  return {g, ext:R(maxD)+150, nf:fl.length, nl:allLicks().length};
+}
+function tmApply(){ tm.raf=0; if(!tm.g) return;
+  tm.g.setAttribute('transform','translate('+tm.x.toFixed(1)+','+tm.y.toFixed(1)+') scale('+tm.s.toFixed(4)+')');
+  // très dézoomé : les noms des licks (illisibles) sont cachés → vue d'ensemble claire et plus fluide
+  tm.svg.classList.toggle('tm-far', tm.s*9<5.5); tm.svg.classList.toggle('tm-vfar', tm.s*11.5<4.5); }
+const tmDraw=()=>{ if(!tm.raf) tm.raf=requestAnimationFrame(tmApply); };
+const tmClampS=s=>Math.max(tm.fit*.5, Math.min(4, s));
+function tmZoomAt(px, py, s){ s=tmClampS(s); const cx=(px-tm.x)/tm.s, cy=(py-tm.y)/tm.s; tm.s=s; tm.x=px-cx*s; tm.y=py-cy*s; tmDraw(); }
+function tmTween(s1, x1, y1, ms){ cancelAnimationFrame(tm.tw); const s0=tm.s, x0=tm.x, y0=tm.y, t0=performance.now();
+  const f=t=>{ const u=Math.max(0, Math.min(1,(performance.now()-t0)/ms)), e=1-Math.pow(1-u,3); tm.s=s0+(s1-s0)*e; tm.x=x0+(x1-x0)*e; tm.y=y0+(y1-y0)*e; tmApply(); if(u<1) tm.tw=requestAnimationFrame(f); };
+  tm.tw=requestAnimationFrame(f); }
+function tmOpen(){
+  if(tm.el) return;
+  const NS='http://www.w3.org/2000/svg', T=tmTree();
+  const el=document.createElement('div'); el.id='tree-map'; el.className='tree-map'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Carte de la bibliothèque');
+  el.innerHTML='<div class="tm-head"><span class="tm-ttl">'+ICO_GLOBE+'<b>Ma bibliothèque</b></span><span class="tm-sub"></span><button type="button" class="disp-btn tm-close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>'
+    +'<div class="tm-hint">'+(TOUCH? 'Glisse pour te déplacer · pince avec deux doigts pour zoomer' : 'Glisse pour te déplacer · molette pour zoomer · clic sur un dossier pour l\'ouvrir')+'</div>';
+  el.querySelector('.tm-sub').textContent=(T.nf-CATS.length)+' dossiers · '+T.nl+' licks';
+  const svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','tm-svg'); svg.appendChild(T.g); el.prepend(svg);
+  document.body.appendChild(el); tm.el=el; tm.g=T.g; tm.svg=svg;
+  const W=innerWidth, H=innerHeight; tm.fit=Math.min(W, H-70)/(2*T.ext);
+  tm.s=tm.fit*.82; tm.x=W/2; tm.y=H/2+18; tmApply();
+  el.animate && el.animate([{opacity:0},{opacity:1}],{duration:220, easing:'ease-out'});
+  tmTween(tm.fit, W/2, H/2+18, 480);
+  el.querySelector('.tm-close').onclick=e=>{ e.stopPropagation(); tmClose(); };
+  setTimeout(()=>{ const h=el.querySelector('.tm-hint'); if(h) h.classList.add('off'); }, 3200);
+  // gestes
+  svg.addEventListener('pointerdown', tmDown); svg.addEventListener('pointermove', tmMove);
+  svg.addEventListener('pointerup', tmUp); svg.addEventListener('pointercancel', tmUp);
+  svg.addEventListener('wheel', e=>{ e.preventDefault(); cancelAnimationFrame(tm.inert); tmZoomAt(e.clientX, e.clientY, tm.s*Math.exp(-e.deltaY*0.0016)); }, {passive:false});
+  svg.addEventListener('dblclick', e=>{ e.preventDefault(); const s=tmClampS(tm.s*2), cx=(e.clientX-tm.x)/tm.s, cy=(e.clientY-tm.y)/tm.s; tmTween(s, e.clientX-cx*s, e.clientY-cy*s, 320); });
+  document.addEventListener('keydown', tmKey);
+}
+function tmKey(e){ if(e.key==='Escape' && tm.el){ e.preventDefault(); tmClose(); } }
+function tmClose(then){ const el=tm.el; if(!el) return; tm.el=null; tm.g=null; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear();
+  document.removeEventListener('keydown', tmKey);
+  const done=()=>{ el.remove(); if(then) then(); };
+  if(el.animate){ const a=el.animate([{opacity:1},{opacity:0}],{duration:180, easing:'ease-in', fill:'forwards'}); a.onfinish=done; setTimeout(()=>{ if(el.isConnected) done(); }, 260); } else done(); }
+function tmDown(e){
+  cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw);
+  try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){}
+  tm.ptr.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(tm.ptr.size===1){ tm.pan={x0:e.clientX, y0:e.clientY, tx:tm.x, ty:tm.y, t:performance.now(), moved:false, lx:e.clientX, ly:e.clientY, lt:performance.now(), tgt:e.target}; tm.vx=tm.vy=0; tm.pinch=null; }
+  else if(tm.ptr.size===2){ const [a,b]=[...tm.ptr.values()]; tm.pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1, s0:tm.s, mx:(a.x+b.x)/2, my:(a.y+b.y)/2, tx:tm.x, ty:tm.y}; if(tm.pan) tm.pan.moved=true; }
+}
+function tmMove(e){
+  if(!tm.ptr.has(e.pointerId)) return; tm.ptr.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(tm.pinch && tm.ptr.size>=2){ const [a,b]=[...tm.ptr.values()], P=tm.pinch, d=Math.hypot(a.x-b.x,a.y-b.y)||1, mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    const s=tmClampS(P.s0*d/P.d0), cx=(P.mx-P.tx)/P.s0, cy=(P.my-P.ty)/P.s0; tm.s=s; tm.x=mx-cx*s; tm.y=my-cy*s; tmDraw(); return; }
+  const p=tm.pan; if(!p) return;
+  const dx=e.clientX-p.x0, dy=e.clientY-p.y0; if(!p.moved && Math.hypot(dx,dy)>7) p.moved=true;
+  if(!p.moved) return;
+  const now=performance.now(), dt=now-p.lt; if(dt>0){ tm.vx=tm.vx*.6+((e.clientX-p.lx)/dt)*.4; tm.vy=tm.vy*.6+((e.clientY-p.ly)/dt)*.4; } p.lx=e.clientX; p.ly=e.clientY; p.lt=now;
+  tm.x=p.tx+dx; tm.y=p.ty+dy; tmDraw();
+}
+function tmUp(e){
+  const had=tm.ptr.has(e.pointerId); tm.ptr.delete(e.pointerId); if(!had) return;
+  if(tm.ptr.size===1){ const [a]=[...tm.ptr.values()]; tm.pinch=null; tm.pan={x0:a.x, y0:a.y, tx:tm.x, ty:tm.y, t:performance.now(), moved:true, lx:a.x, ly:a.y, lt:performance.now()}; tm.vx=tm.vy=0; return; }
+  if(tm.ptr.size) return;
+  const p=tm.pan; tm.pan=null; tm.pinch=null; if(!p) return;
+  if(!p.moved && performance.now()-p.t<450){ tmTap(p.tgt); return; }
+  // élan : le plan continue un peu puis s'arrête en douceur
+  if(performance.now()-p.lt>80) return;
+  let vx=tm.vx*16, vy=tm.vy*16;
+  const f=()=>{ vx*=.92; vy*=.92; tm.x+=vx; tm.y+=vy; tmApply(); if(Math.hypot(vx,vy)>.4) tm.inert=requestAnimationFrame(f); };
+  tm.inert=requestAnimationFrame(f);
+}
+function tmTap(t){
+  const n=t && t.closest && t.closest('[data-f],[data-l]'); if(!n) return;
+  let fid=n.getAttribute('data-f');
+  if(!fid){ const l=byId(n.getAttribute('data-l')); if(!l) return; const fl=folderList(); fid=fl.some(f=>f.id===l.folder && !f.virtual)? l.folder : '_none'; }
+  n.animate && n.animate([{opacity:1},{opacity:.3},{opacity:1}],{duration:200});
+  tmClose(()=>{ if(state.view!=='licks') go('licks'); openFolder(fid); });
+}
+$('globe-btn').innerHTML=ICO_GLOBE;
+$('globe-btn').onclick=()=>tmOpen();
 /* v258 (demande de l'utilisateur) : ouvrir un dossier en touchant sa carte = la nouvelle page « sort » de la carte en zoomant
    (elle part du rectangle de la carte et s'agrandit jusqu'à la partie visible de la page Mes licks) */
 function zoomOpen(card, id){
