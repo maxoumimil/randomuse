@@ -2734,7 +2734,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 602</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 603</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5810,8 +5810,30 @@ function tmTap(t){
   const n=t && t.closest && t.closest('[data-f],[data-l]'); if(!n) return;
   let fid=n.getAttribute('data-f');
   if(!fid){ const l=byId(n.getAttribute('data-l')); if(!l) return; const fl=folderList(); fid=fl.some(f=>f.id===l.folder && !f.virtual)? l.folder : '_none'; }
-  n.animate && n.animate([{opacity:1},{opacity:.3},{opacity:1}],{duration:200});
-  tmClose(()=>{ if(state.view!=='licks') go('licks'); openFolder(fid); });
+  // v603 (demande) : le petit rond touché devient une fenêtre sur la page du dossier : elle grandit très vite jusqu'à remplir l'écran
+  // (trou circulaire dans la carte) pendant que la page, dedans, zoome depuis ce point
+  const b=n.getBoundingClientRect(), cx=b.left+b.width/2, cy=b.top+b.height/2, r0=Math.max(6, Math.min(b.width, b.height)/2);
+  tmReveal(cx, cy, r0, ()=>{ if(state.view!=='licks') go('licks'); openFolder(fid); });
+}
+function tmReveal(cx, cy, r0, open){
+  const el=tm.el; if(!el) return;
+  let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
+  if(reduce){ tmClose(open); return; }
+  tm.el=null; tm.g=null; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear(); document.removeEventListener('keydown', tmKey);
+  el.style.pointerEvents='none';
+  open();   // la page du dossier est dessinée tout de suite, sous la carte
+  const W=innerWidth, H=innerHeight, R=Math.hypot(Math.max(cx, W-cx), Math.max(cy, H-cy))+4, D=420, t0=performance.now();
+  // la page zoome depuis le point touché
+  const v=document.getElementById('view-licks');
+  if(v && v.animate){ const vr=v.getBoundingClientRect();
+    v.style.transformOrigin=(cx-vr.left).toFixed(0)+'px '+(cy-vr.top).toFixed(0)+'px';
+    const a=v.animate([{transform:'scale(.22)', opacity:.35},{transform:'scale(1)', opacity:1}],{duration:D, easing:'cubic-bezier(.3,.7,.2,1)'});
+    a.onfinish=a.oncancel=()=>{ v.style.transformOrigin=''; }; }
+  const f=()=>{ const u=Math.max(0, Math.min(1, (performance.now()-t0)/D)), e=u<.5? 4*u*u*u : 1-Math.pow(-2*u+2,3)/2, rad=r0+(R-r0)*e;
+    const m='radial-gradient(circle at '+cx.toFixed(1)+'px '+cy.toFixed(1)+'px, transparent '+rad.toFixed(1)+'px, #000 '+(rad+1.5).toFixed(1)+'px)';
+    el.style.webkitMaskImage=m; el.style.maskImage=m;
+    if(u<1) requestAnimationFrame(f); else el.remove(); };
+  requestAnimationFrame(f);
 }
 $('globe-btn').innerHTML=ICO_GLOBE;
 $('globe-btn').onclick=()=>tmOpen();
