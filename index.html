@@ -20,6 +20,11 @@ try{ var th=JSON.parse(localStorage.getItem('gl-theme')||'null');
   if(th!=='neon' && th!=='arcade' && th!=='indigo'){ th='neon'; localStorage.setItem('gl-theme','"neon"'); }
   var cl=document.documentElement.classList; if(th==='arcade') cl.add('th-neon','th-arcade'); else if(th==='indigo') cl.add('th-neon','th-indigo'); else cl.add('th-neon'); }   // v591 : thème Indigo = base Néon + couleurs th-indigo
 catch(_){ document.documentElement.classList.add('th-neon'); }
+// v620 (demande) : réglage « Graphismes » : auto | full | lite (auto = léger sur téléphone, complet sur tablette / PC)
+window.gfxApply=function(){ var v='auto'; try{ v=localStorage.getItem('gl-gfx')||'auto'; }catch(_){}
+  var phone=('ontouchstart' in window || navigator.maxTouchPoints>0) && Math.min(screen.width, screen.height)<600;
+  var lite=v==='lite' || (v==='auto' && phone); document.documentElement.classList.toggle('gfx-lite', lite); return v; };
+try{ gfxApply(); }catch(_){}
 (function(){ var hosted=location.protocol==='https:' && window.top===window.self && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
   if(!hosted) return;
   var h=document.head, l;
@@ -508,6 +513,14 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tree-map .tm-art *, .tree-map .tm-art{animation:none !important}
 .tree-map .tm-dim, .tree-map .tm-links .tm-ln, .tree-map .tm-labs g, .tree-map .tm-nodes > *{transition:none}/* v611 : arbre organique en ronds */
 .tm-gl{pointer-events:none}
+/* v620 (fluidité) : les cartes sous l'arbre ne sont plus dessinées ; mode léger = seul le dossier ouvert, ses enfants et son chemin sont dessinés */
+html.tm-cover .c3-field{visibility:hidden}
+html.tm-cover body .c3-field.c3-field .c3-card.c3-card .c3-art.c3-art *, html.tm-cover body .c3-field.c3-field *{animation:none !important}
+html.gfx-lite .tree-map .tm-dim{visibility:hidden}
+html.gfx-lite .tree-map .tm-svg.tm-all .tm-dim{visibility:visible}
+/* mesuré : Chrome refait la mise en page de TOUS les textes svg à chaque changement de zoom (≈ 1 s sur téléphone) → textes cachés = retirés */
+html.gfx-lite .tree-map .tm-svg:not(.tm-all) .tm-dim text, html.gfx-lite .tree-map .tm-svg:not(.tm-all) text.tm-dim{display:none}
+html.gfx-lite .c3-art *, html.gfx-lite .c3-art{animation:none !important}
 .tm-bgc{fill:color-mix(in srgb, var(--c) 30%, #15122b)}
 .tm-nodes .tm-ring{fill:none; stroke:color-mix(in srgb, var(--c) 85%, #fff); stroke-width:2.6; pointer-events:all}
 .tm-nodes g[data-f]{cursor:pointer}
@@ -2792,6 +2805,14 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           <p class="io-help">Pendant « Ma sélection », ta main gauche peut accompagner les licks à une portée avec des accords, où tu veux sur le clavier : tout ce que tu joues plus d'une quarte sous la note attendue sonne mais n'est pas corrigé. Ailleurs, toutes les touches sont corrigées. Sur les licks à deux portées, tes deux mains sont corrigées, chacune avec sa partie.</p>
         </div>
       </div>
+      <!-- v620 (demande) : réglages graphiques -->
+      <div class="panel">
+        <div class="group">
+          <span class="label">Graphismes</span>
+          <p class="io-help">Léger : l'arbre de la bibliothèque ne dessine que le dossier ouvert et ses voisins, et les mouvements sont plus simples (zoom sans rotation, sans bulles qui volent) — plus fluide sur les petits téléphones. Auto : léger sur téléphone, complet sur tablette et ordinateur.</p>
+          <div class="seg" role="group" aria-label="Qualité graphique"><button id="gfx-auto" aria-pressed="false">Auto</button><button id="gfx-full" aria-pressed="false">Complet</button><button id="gfx-lite" aria-pressed="false">Léger</button></div>
+        </div>
+      </div>
       <!-- v322 : instrument écouté par le déchiffrage au micro -->
       <div class="panel">
         <div class="group">
@@ -2851,7 +2872,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 619</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 620</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5997,7 +6018,7 @@ function tmHome(ms){ tmRootView(ms); return;
 tm.moved=new Set(); tm.fly=[]; tm.flyHide=[]; tm.cards=[]; tm.cardEls=[];
 function tmPath(p, k){
   if(p.dx===p.x && p.dy===p.y && k.dx===k.x && k.dy===k.y) return k.ld;
-  const fa=tm.fnode? tm.fnode.a : (p.root? k.a : p.a), ux=Math.cos(fa), uy=Math.sin(fa), L=Math.hypot(k.dx-p.dx, k.dy-p.dy)*.42, f=v=>v.toFixed(1);
+  const fa=tm.fnode? (tm.fth!=null? -tm.fth : tm.fnode.a) : (p.root? k.a : p.a), ux=Math.cos(fa), uy=Math.sin(fa), L=Math.hypot(k.dx-p.dx, k.dy-p.dy)*.42, f=v=>v.toFixed(1);
   return 'M'+f(p.dx)+','+f(p.dy)+' C'+f(p.dx+ux*L)+','+f(p.dy+uy*L)+' '+f(k.dx-ux*L)+','+f(k.dy-uy*L)+' '+f(k.dx)+','+f(k.dy); }
 function tmLinks(k){ if(k.link && k.p) k.link.setAttribute('d', tmPath(k.p, k)); k.kids.forEach(g=>{ if(g.link) g.link.setAttribute('d', tmPath(k, g)); }); }
 function tmSetPos(k, px, py){ k.dx=px; k.dy=py; if(k.dot){ k.dot.setAttribute('cx', px.toFixed(1)); k.dot.setAttribute('cy', py.toFixed(1)); } tm.moved.add(k); tmLinks(k); }
@@ -6032,13 +6053,13 @@ function tmKidsLayout(n, s, X0, Y0, th, dry){   // v615 : dry = calculer seuleme
     if(!dry){ tm.cscroll=0; tm.cmax=Math.max(0, tot-ah+6); }
     lk.forEach((k,i)=>{ const Y=y0+i*(ch+gap), X=x0+4, wob=Math.sin(i*1.3)*3, XL=X+wob; if(stripX && cw>cardsW) {}
       if(dry){ out.push({k, X:XL, Y, card:{w:cw, h:ch}}); return; }
-      const [px,py]=toW(XL, Y); tmSetPos(k, px, py); k.z=1; k.zl=1; k.card={w:cw, h:ch, s, sc0:0}; if(k.dot) k.dot.style.opacity='0'; k.lg.style.opacity='0'; tm.cards.push(k); }); }  return out;
+      const [px,py]=toW(XL, Y); tmSetPos(k, px, py); k.z=1; k.zl=1; k.card={w:cw, h:ch, s, sc0:0}; if(k.dot) k.dot.style.opacity='0'; k.lg.style.opacity='0'; k.lg.style.display='none'; tm.cards.push(k); }); }  return out;   // v620 : nom caché sous la carte = retiré (plus de mise en page du texte)
 }
 /* v615 (demande) : le dossier touché et ses sous-dossiers s'ILLUMINENT progressivement et VOYAGENT de façon fluide jusqu'à leur place sur
    tout l'écran, pendant que la caméra se déplace. Pour le téléphone : pendant le trajet ce sont des COPIES légères (un petit svg par rond,
    posé au-dessus de l'arbre) que la carte graphique déplace / agrandit / éclaire ; le vrai dessin est fait une seule fois à l'arrivée. */
 /* v617 : cartes néon des licks (HTML au-dessus de l'arbre), recalées à chaque mouvement de la caméra */
-function tmCardsClear(){ (tm.cardEls||[]).forEach(d=>d.remove()); tm.cardEls=[]; (tm.cards||[]).forEach(k=>{ k.card=null; if(k.dot) k.dot.style.opacity=''; if(k.lg) k.lg.style.opacity=''; }); tm.cards=[]; }
+function tmCardsClear(){ (tm.cardEls||[]).forEach(d=>d.remove()); tm.cardEls=[]; (tm.cards||[]).forEach(k=>{ k.card=null; if(k.dot) k.dot.style.opacity=''; if(k.lg){ k.lg.style.opacity=''; k.lg.style.display=''; } }); tm.cards=[]; }
 function tmCardsRender(fromX, fromY){
   (tm.cardEls||[]).forEach(d=>d.remove()); tm.cardEls=[];
   tm.cards.forEach((k,i)=>{ const d=document.createElement('div'); d.className='lv-node lv-lkc tm-card'; d.style.setProperty('--c', (k.cat && CAT_COL[k.cat]) || kbCol(.3));
@@ -6086,7 +6107,7 @@ function tmPagesUI(pages, pg){ if(!tm.el) return; let b=tm.el.querySelector('.tm
 /* changer de page : les enfants affichés s'en vont sur le côté, les suivants arrivent de l'autre côté (copies, carte graphique) */
 function tmPage(dir){
   const n=tm.fnode; if(!n || !(tm.kpages>1)) return; const np=(tm.kpage||0)+dir; if(np<0 || np>=tm.kpages) return;
-  tmFlyClean(); const C={x:tm.x, y:tm.y, s:tm.s, th:tm.th}, W=tm.W, D=trReduce()? 0 : 420;
+  tmFlyClean(); const C={x:tm.x, y:tm.y, s:tm.s, th:tm.th}, W=tm.W, D=(trReduce() || gfxLite())? 0 : 420;
   (tm.cardEls||[]).forEach((d,i)=>{ const to=d.style.transform; d.animate && d.animate([{transform:to, opacity:1},{transform:to+' translateX('+(-dir*W*.6/.8).toFixed(0)+'px)', opacity:0}],{duration:D, delay:i*12, easing:'cubic-bezier(.45,.05,.2,1)', fill:'forwards'}); });
   const old=tmKidsLayout(n, tm.s, tm.x, tm.y, tm.th, true); tm.kpage=np; const nw=tmKidsLayout(n, tm.s, tm.x, tm.y, tm.th, true);
   if(D){ old.forEach((t,i)=>{ const k=t.k; k.vis.forEach(v=>{ v.style.opacity='0'; tm.flyHide.push(v); }); tmFly(k, t.X, t.Y, t.r, t.X-dir*W*.75, t.Y, t.r*.8, 1, D, i*14); });
@@ -6127,7 +6148,8 @@ function tmFocus(n, ms){
   const start=new Map(); [n].concat(n.kids).forEach(k=>{ const [X,Y]=tmScr(C0, k.dx, k.dy); start.set(k, {X, Y, r:(k.rad||4)*(z0.get(k))*C0.s, o:wasDim(k)? .3 : 1}); });
   { const keep=new Set([n]); for(let p=n.p; p; p=p.p) keep.add(p); tmRestoreAll(keep); }
   tm.fnode=n; n.kids.forEach(k=>k.vis.forEach(v=>{ v.style.opacity='0'; tm.flyHide.push(v); }));
-  const th=-n.a, c=Math.cos(th), sn=Math.sin(th), pts=[];
+  // v620 : mode léger = pas de rotation de l'arbre (la caméra glisse et zoome seulement)
+  const lite=gfxLite(), th=lite? tm.th : -n.a, c=Math.cos(th), sn=Math.sin(th), pts=[]; tm.fth=th;
   const add=(k,rr)=>{ pts.push([k.dx*c-k.dy*sn, k.dx*sn+k.dy*c, !!k.lick, rr]); }; add(n, n.rad||10); n.kids.forEach(k=>add(k, k.rad||5));
   let minY=0, maxY=0, maxX=n.r, licks=false; pts.forEach(([x,y,l,rr])=>{ if(y-rr<minY) minY=y-rr; if(y+rr>maxY) maxY=y+rr; if(x+rr>maxX) maxX=x+rr; if(l) licks=true; });
   const W=tm.W, H=tm.H, xL=W*(TOUCH? .1 : .12), top=tm.embed? 10 : 70, Ha=(H-top)*.86;
@@ -6140,15 +6162,16 @@ function tmFocus(n, ms){
   const nx=n.dx*c-n.dy*sn, ny=n.dx*sn+n.dy*c, x1=xL+s*(n.rad||10)*n.z-s*nx, y1=top+(H-top)/2-s*ny;
   tm.focus=n.id; tmBackUI();
   // copies qui voyagent : le dossier (vers la gauche, en grand) et ses sous-dossiers (vers leur place sur tout l'écran)
-  const D=ms||620, C1={x:x1, y:y1, s, th}, tg=tmKidsLayout(n, s, x1, y1, th, true);
-  if(!trReduce()){
+  const D=ms||(lite? 380 : 620), C1={x:x1, y:y1, s, th}, tg=tmKidsLayout(n, s, x1, y1, th, true);
+  if(!trReduce() && !lite){
     { const st=start.get(n), [X,Y]=tmScr(C1, n.dx, n.dy); if(n.pg){ n.pg.style.opacity='0'; tm.flyHide.push(n.pg); } tmFly(n, st.X, st.Y, st.r, X, Y, (n.rad||10)*n.z*s, st.o, D, 0); }
     tg.forEach((t,i)=>{ const st=start.get(t.k); if(st) tmFly(t.k, st.X, st.Y, st.r, t.X, t.Y, t.r, st.o, D, Math.min(i,10)*22); }); }
   tmTween(s, x1, y1, D, th, ()=>{ if(tm.fnode!==n) return; tmKidsLayout(n, s, x1, y1, th); tm.lth=null; tmLabels(); tmDim(n);
     if(tm.cards.length){ const [fx,fy]=tmScr({x:x1,y:y1,s,th}, n.dx, n.dy); tmCardsRender(fx, fy); }
     (tm.flyHide||[]).forEach(v=>{ v.style.opacity=''; }); tm.flyHide=[]; n.kids.forEach(k=>{ if(k.offpage) k.vis.forEach(v=>{ v.style.opacity='0'; }); });
     tm.cards.forEach(k=>{ if(k.dot) k.dot.style.opacity='0'; if(k.lg) k.lg.style.opacity='0'; });   // v618 : sous les cartes, plus de petits noms
-    n.kids.forEach((k,i)=>{ if(k.offpage) return; if(k.lick){ if(k.link && k.link.animate) k.link.animate([{opacity:0},{opacity:1}],{duration:300, fill:'backwards'}); return; } if(!k.pg) k.vis.forEach(v=>{ if(v.animate && !v.classList.contains('tm-dim')) v.animate([{opacity:0},{opacity:1}],{duration:260, delay:Math.min(i,12)*18, easing:'ease-out', fill:'backwards'}); });
+    if(lite && n.pg && n.pg.animate) n.pg.animate([{opacity:.5},{opacity:1}],{duration:200, easing:'ease-out'});
+    n.kids.forEach((k,i)=>{ if(k.offpage) return; if(k.lick){ if(k.link && k.link.animate) k.link.animate([{opacity:0},{opacity:1}],{duration:300, fill:'backwards'}); return; } if(!k.pg || lite) k.vis.forEach(v=>{ if(v.animate && !v.classList.contains('tm-dim')) v.animate([{opacity:0},{opacity:1}],{duration:260, delay:Math.min(i,12)*18, easing:'ease-out', fill:'backwards'}); });
       else [k.lg, k.link].forEach(v=>{ if(v && v.animate) v.animate([{opacity:0},{opacity:1}],{duration:280, easing:'ease-out', fill:'backwards'}); }); });
     const fl=tm.fly; tm.fly=[]; requestAnimationFrame(()=>requestAnimationFrame(()=>fl.forEach(f=>{ f.a && f.a.cancel(); f.d.remove(); }))); });
 }
@@ -6186,13 +6209,17 @@ function tmOpen(opt){
   svg.addEventListener('wheel', e=>{ e.preventDefault(); cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); if(tm.anim){ const a=tm.anim; tm.anim=null; a.onfinish=null; a.cancel(); tmApply(); } tmZoomAt(e.clientX-tm.ox, e.clientY-tm.oy, tm.s*Math.exp(-e.deltaY*0.0016)); }, {passive:false});
   svg.addEventListener('dblclick', e=>{ e.preventDefault(); });
   if(!tm.embed) document.addEventListener('keydown', tmKey);
+  tmCover(true);
 }
+/* v620 (fluidité) : pendant que l'arbre couvre la page, le carrousel de cartes en dessous est arrêté et n'est plus dessiné */
+function gfxLite(){ return document.documentElement.classList.contains('gfx-lite'); }
+function tmCover(on){ document.documentElement.classList.toggle('tm-cover', !!on); if(!on && typeof c3Kick==='function'){ try{ c3Kick(); }catch(_){} } }
 function tmMeasure(){ if(!tm.el) return; const r=tm.el.getBoundingClientRect(); tm.ox=r.left; tm.oy=r.top; tm.W=r.width||innerWidth; tm.H=r.height||innerHeight; }
 addEventListener('resize', ()=>{ if(!tm.el) return; if(tm.embed) tm.el.style.top=tmTop()+'px'; const W0=tm.W, H0=tm.H; tmMeasure(); tm.x+=(tm.W-W0)/2; tm.y+=(tm.H-H0)/2; tmDraw(); if(tm.mode!=='map' && lv.el && (W0!==tm.W || H0!==tm.H)) lvShow(lv.node); });
 function tmKey(e){ if(e.key==='Escape' && tm.el && !tm.embed){ e.preventDefault(); tmClose(); } }
 function tmSave(){ tm.saved={s:tm.s, x:tm.x, y:tm.y, th:tm.th, f:tm.focus || null, W:tm.W||innerWidth, H:tm.H||innerHeight}; }   // v605 ; v608 : + rotation et dossier à gauche
 function tmClose(then){ const el=tm.el; if(!el) return; tmCardsClear(); tmSave(); tm.el=null; tm.g=null; lv.el=null; lv.cards=new Map(); tm.mode='lv'; cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); tm.ptr.clear();
-  document.removeEventListener('keydown', tmKey);
+  document.removeEventListener('keydown', tmKey); tmCover(false);
   const done=()=>{ el.remove(); if(then) then(); };
   if(el.animate){ const a=el.animate([{opacity:1},{opacity:0}],{duration:180, easing:'ease-in', fill:'forwards'}); a.onfinish=done; setTimeout(()=>{ if(el.isConnected) done(); }, 260); } else done(); }
 function tmDown(e){
@@ -6419,7 +6446,7 @@ function lvInit(){
   tm.mode='lv';
 }
 /* v608 : la carte EST la page principale de la Bibliothèque (racine) ; le bouton « cartes » (en haut de la carte) remet l'ancienne grille */
-function tmAuto(){ if(state.view!=='licks' || state.folder!=null || tm.noAuto){ if(tm.el && tm.embed && (state.view!=='licks' || state.folder!=null)){ tmSave(); const e=tm.el; tm.el=null; tm.g=null; lv.el=null; lv.cards=new Map(); tm.mode='lv'; e.remove(); } return; }
+function tmAuto(){ if(state.view!=='licks' || state.folder!=null || tm.noAuto){ if(tm.el && tm.embed && (state.view!=='licks' || state.folder!=null)){ tmSave(); const e=tm.el; tm.el=null; tm.g=null; lv.el=null; lv.cards=new Map(); tm.mode='lv'; e.remove(); tmCover(false); } return; }
   if(!tm.el) tmOpen({embed:true}); }
 (function(){ const _rl=renderList; renderList=function(){ const r=_rl.apply(this, arguments); try{ tmAuto(); }catch(_){} return r; }; })();
 $('globe-btn').innerHTML=ICO_GLOBE;
@@ -7595,6 +7622,7 @@ function c3Draw(){
 }
 function c3Tick(t){
   c3.raf=0; if(!c3.field || !c3.field.isConnected){ c3.last=0; return; }
+  if(document.documentElement.classList.contains('tm-cover')){ c3.last=0; return; }   // v620 : caché sous l'arbre → arrêté (relancé par tmCover(false))
   const dt=c3.last? Math.min(.05, (t-c3.last)/1000) : 1/60; c3.last=t;
   let busy=!!c3.drag;
   if(c3.gA){ const A=c3.gA, k=Math.min(1, (performance.now()-A.t0)/A.D), ez=k<.5? 4*k*k*k : 1-Math.pow(-2*k+2,3)/2;
@@ -9900,6 +9928,10 @@ $('err-rec-btn').onclick=errRecSave;
 function instrUI(){ $('instr-voix').setAttribute('aria-pressed', instr==='voix'); $('instr-piano').setAttribute('aria-pressed', instr==='piano'); }
 function setInstr(v){ instr=v; try{ localStorage.setItem('gl-instr', v); }catch(_){} instrUI(); PN.pend=null; PN.prev=null; PN.last=null; if(chk.on && mic && !mic.midi) chkReset(); }
 $('instr-voix').onclick=()=>setInstr('voix'); $('instr-piano').onclick=()=>setInstr('piano'); instrUI();
+// v620 : réglage Graphismes (Auto / Complet / Léger) ; l'arbre ouvert est redessiné avec le nouveau réglage
+function gfxUI(){ const v=window.gfxApply? gfxApply() : 'auto'; ['auto','full','lite'].forEach(k=>$('gfx-'+k).setAttribute('aria-pressed', v===k)); }
+function setGfx(v){ try{ localStorage.setItem('gl-gfx', v); }catch(_){} gfxUI(); if(tm.el && tm.fnode) tmFocus(tm.fnode, 1); }
+['auto','full','lite'].forEach(k=>{ $('gfx-'+k).onclick=()=>setGfx(k); }); gfxUI();
 const PN_ON=0.16, PN_EVAL=60, PN_REF=75, PN_TONAL=0.25;
 const FFTC={};
 function fftMag(src, start, N, out){
