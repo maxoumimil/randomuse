@@ -507,9 +507,9 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tm-pages i.on{width:22px; border-radius:999px; background:linear-gradient(90deg,#5CF2FF,#B77BFF)}/* v615 : copies des ronds qui voyagent (carte graphique) */
 .tm-fly{position:absolute; left:0; top:0; transform-origin:50% 50%; will-change:transform,opacity; pointer-events:none; z-index:2}
 .tm-fly svg{display:block; overflow:visible}/* v612 : fluidité — le svg couvre 2× l'écran (bords pleins pendant les mouvements), déplacé par la carte graphique ; arbre allégé */
-.tree-map .tm-svg{inset:auto; left:-50%; top:-50%; width:200%; height:200%; transform-origin:0 0; will-change:transform}
+.tree-map .tm-svg{inset:auto; left:-50%; top:-50%; width:200%; height:200%; transform-origin:0 0}
 .tm-svg.tm-rot .tm-labs, .tm-svg.tm-rot .tm-t-in, .tm-svg.tm-rot .tm-t-lk{opacity:0}
-.tree-map .tm-nodes .tm-ring, .tree-map .tm-cat{filter:none}
+.tree-map .tm-ring, .tree-map .tm-cat{filter:none}
 .tree-map .tm-art *, .tree-map .tm-art{animation:none !important}
 .tree-map .tm-dim, .tree-map .tm-links .tm-ln, .tree-map .tm-labs g, .tree-map .tm-nodes > *{transition:none}/* v611 : arbre organique en ronds */
 .tm-gl{pointer-events:none}
@@ -519,10 +519,10 @@ html.tm-cover body .c3-field.c3-field .c3-card.c3-card .c3-art.c3-art *, html.tm
 html.gfx-lite .tree-map .tm-dim{visibility:hidden}
 html.gfx-lite .tree-map .tm-svg.tm-all .tm-dim{visibility:visible}
 /* mesuré : Chrome refait la mise en page de TOUS les textes svg à chaque changement de zoom (≈ 1 s sur téléphone) → textes cachés = retirés */
-html.gfx-lite .tree-map .tm-svg:not(.tm-all) .tm-dim text, html.gfx-lite .tree-map .tm-svg:not(.tm-all) text.tm-dim{display:none}
+.tree-map .tm-svg:not(.tm-all) .tm-dim text, .tree-map .tm-svg:not(.tm-all) text.tm-dim{display:none}
 html.gfx-lite .c3-art *, html.gfx-lite .c3-art{animation:none !important}
 .tm-bgc{fill:color-mix(in srgb, var(--c) 30%, #15122b)}
-.tm-nodes .tm-ring{fill:none; stroke:color-mix(in srgb, var(--c) 85%, #fff); stroke-width:2.6; pointer-events:all}
+.tree-map .tm-ring{fill:none; stroke:color-mix(in srgb, var(--c) 85%, #fff); stroke-width:1.6; pointer-events:all}   /* v621 : contour plus fin ; même style sur les copies qui volent */
 .tm-nodes g[data-f]{cursor:pointer}
 .tm-t-in{fill:#fff; font-family:var(--font-display); font-weight:800; paint-order:stroke; stroke:rgba(0,0,0,.35); stroke-width:2px}
 .tm-root{fill:color-mix(in srgb, var(--bg) 60%, #6B4CFF 22%); stroke:rgba(255,255,255,.4); stroke-width:2}
@@ -2872,7 +2872,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 620</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 621</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5946,7 +5946,7 @@ function tmTree(){
         else el(pg,'image',{href:u, x:f1(b[0]), y:f1(b[1]), width:f1(b[2]), height:f1(b[3]), 'clip-path':'url(#'+id+')', preserveAspectRatio:'xMidYMid slice', 'class':'tm-ph', 'data-f':n.f.id}); }
       else if(art){ const hold=el(pg,'g',{'clip-path':'url(#'+id+')', 'class':'tm-art'}); hold.innerHTML=art; const sv=hold.firstElementChild;
         if(sv){ sv.setAttribute('x', f1(-r*1.02)); sv.setAttribute('y', f1(-r*1.42)); sv.setAttribute('width', f1(2.04*r)); sv.setAttribute('height', f1(2.55*r)); sv.removeAttribute('class'); } }
-      el(pg,'circle',{cx:0, cy:0, r, 'class':'tm-ring'+(big? ' tm-cat' : ''), 'data-f':n.f.id});
+      n.ring=el(pg,'circle',{cx:0, cy:0, r, 'class':'tm-ring'+(big? ' tm-cat' : ''), 'data-f':n.f.id});
       n.id='f:'+n.f.id; byId[n.id]=n;
       if(u || art){ n.off=r+7; n.lt=el(lg,'text',{x:n.off, y:0, dy:'.35em', 'class':big? 'tm-t-cat' : 'tm-t-fd', 'data-f':n.f.id, fill:big? c : null}, cut(n.f.name, big? 28 : 30)); }
       else { // pas d'image ni de dessin : le NOM est écrit dans le rond (2 lignes au plus)
@@ -5962,10 +5962,12 @@ function tmTree(){
   g.append(defs, links, nodes, labs);
   return {g, ext:R(maxD)+150, step, nf:fl.length, nl:allLicks().length, nodes:all, byId, root};
 }
+const TM_RING=1.6;   // v621 (demande) : contour des bulles, en pixels à l'écran
 function tmLabels(){ const th=tm.th, deg=(-th*180/Math.PI).toFixed(2);
   for(const n of tm.nodes){
     const base='translate('+n.dx.toFixed(1)+','+n.dy.toFixed(1)+') rotate('+deg+')', zz=n.z||1, zl=n.zl||zz;   // v612 : n.z = taille du rond, v613 : n.zl = taille du nom
     n.lg.setAttribute('transform', base+(zl!==1? ' scale('+zl.toFixed(3)+')' : '')); if(n.pg) n.pg.setAttribute('transform', base+(zz!==1? ' scale('+zz.toFixed(3)+')' : ''));
+    if(n.ring){ const w=(TM_RING/(zz*tm.s)).toFixed(3); if(n.ringW!==w){ n.ringW=w; n.ring.style.strokeWidth=w; } }   // v621 : même épaisseur de contour à l'écran pour toutes les bulles
     if(n.ig){ const scr=n.fsIn*zz*tm.s, f=scr>14? 14/scr : 1; n.ig.setAttribute('transform', f<.999? 'scale('+f.toFixed(3)+')' : ''); }   // v618 : nom jamais « zoomé » (≈ 14 px max)
     if(n.root || !n.lt || n.inside) continue;
     if(n.below){ if(n.left!=='b'){ n.left='b'; n.lt.setAttribute('x', 0); n.lt.setAttribute('text-anchor','middle'); } n.lt.setAttribute('y', n.lbY.toFixed(1)); continue; }
@@ -5980,6 +5982,15 @@ function tmCss(){ if(!tm.g || !tm.rend) return; const R=tm.rend, ox=tm.W/2, oy=t
   tm.svg.style.transform='translate('+(ox+tm.x).toFixed(1)+'px,'+(oy+tm.y).toFixed(1)+'px) rotate('+d.toFixed(3)+'deg) scale('+k.toFixed(5)+') translate('+(-(ox+R.x)).toFixed(1)+'px,'+(-(oy+R.y)).toFixed(1)+'px)';
   tm.svg.classList.toggle('tm-rot', Math.abs(d)>.6); tmCardsSync(); }
 function tmApply(){ tm.raf=0; clearTimeout(tm.cT); if(!tm.g) return;
+  // v621 (« hyper fluide ») : mesuré — redessiner l'arbre au nouveau zoom refait la mise en page de tous les textes (≈ 0,6 s sur téléphone),
+  // alors que garder le zoom de la carte graphique (transform CSS) ne coûte rien (3 ms) et reste net. On ne redessine que si la rotation
+  // a changé (noms à redresser), si le zoom est trop loin du dessin de référence, ou si le dessin ne couvre plus l'écran.
+  if(tm.rend && tm.svg && Math.abs(tm.th-tm.rend.th)<1e-4){ const k=tm.s/tm.rend.s;
+    if(k>.2 && k<8){ tm.svg.style.transform=tmCssOf(tm.x, tm.y, tm.s, tm.th);
+      const b=tm.svg.getBoundingClientRect(), e=tm.el.getBoundingClientRect();
+      if(b.left<=e.left+1 && b.top<=e.top+1 && b.right>=e.right-1 && b.bottom>=e.bottom-1){ tm.svg.classList.remove('tm-rot'); tmCardsSync();
+        if(tm.lth===null || Math.abs((tm.lts||0)-tm.s)>1e-4) tmLabels();
+        tm.svg.classList.toggle('tm-far', tm.s*9<5.5); tm.svg.classList.toggle('tm-vfar', tm.s*11.5<4.5); tm.svg.classList.toggle('tm-all', tm.s<tm.fit*1.3); return; } } }
   const ox=tm.W/2, oy=tm.H/2; tm.rend={x:tm.x, y:tm.y, s:tm.s, th:tm.th}; tm.svg.style.transform=''; tm.svg.classList.remove('tm-rot'); tmCardsSync();
   tm.g.setAttribute('transform','translate('+(tm.x+ox).toFixed(1)+','+(tm.y+oy).toFixed(1)+') scale('+tm.s.toFixed(4)+') rotate('+(tm.th*180/Math.PI).toFixed(3)+')');
   if(tm.lth===null || Math.abs(tm.th-tm.lth)>1e-5 || Math.abs((tm.lts||0)-tm.s)>1e-4) tmLabels();
@@ -6019,6 +6030,7 @@ tm.moved=new Set(); tm.fly=[]; tm.flyHide=[]; tm.cards=[]; tm.cardEls=[];
 function tmPath(p, k){
   if(p.dx===p.x && p.dy===p.y && k.dx===k.x && k.dy===k.y) return k.ld;
   const fa=tm.fnode? (tm.fth!=null? -tm.fth : tm.fnode.a) : (p.root? k.a : p.a), ux=Math.cos(fa), uy=Math.sin(fa), L=Math.hypot(k.dx-p.dx, k.dy-p.dy)*.42, f=v=>v.toFixed(1);
+  if(p.root && !tm.fnode) return 'M0,0 L'+f(k.dx)+','+f(k.dy);   // v621 : accueil, branches droites vers les 5 cartes
   return 'M'+f(p.dx)+','+f(p.dy)+' C'+f(p.dx+ux*L)+','+f(p.dy+uy*L)+' '+f(k.dx-ux*L)+','+f(k.dy-uy*L)+' '+f(k.dx)+','+f(k.dy); }
 function tmLinks(k){ if(k.link && k.p) k.link.setAttribute('d', tmPath(k.p, k)); k.kids.forEach(g=>{ if(g.link) g.link.setAttribute('d', tmPath(k, g)); }); }
 function tmSetPos(k, px, py){ k.dx=px; k.dy=py; if(k.dot){ k.dot.setAttribute('cx', px.toFixed(1)); k.dot.setAttribute('cy', py.toFixed(1)); } tm.moved.add(k); tmLinks(k); }
@@ -6123,7 +6135,7 @@ const tmScr=(C,px,py)=>{ const c=Math.cos(C.th), sn=Math.sin(C.th); return [C.x+
 function tmFlyClean(){ (tm.fly||[]).forEach(f=>{ f.a && f.a.cancel(); f.d.remove(); }); tm.fly=[]; (tm.flyHide||[]).forEach(v=>{ v.style.opacity=''; }); tm.flyHide=[]; }
 function tmFlyMake(k, fs1){ if(!k.pg) return null; fs1=fs1||1; const R=(k.rad||10)*1.4, d=document.createElement('div'); d.className='tm-fly'; d.style.width=d.style.height=(2*R*fs1).toFixed(1)+'px';   // v618 : préparée à sa taille FINALE (texte net)
   const NS='http://www.w3.org/2000/svg', sv=document.createElementNS(NS,'svg'); sv.setAttribute('viewBox', (-R).toFixed(1)+' '+(-R).toFixed(1)+' '+(2*R).toFixed(1)+' '+(2*R).toFixed(1)); sv.setAttribute('width','100%'); sv.setAttribute('height','100%');
-  const g=k.pg.cloneNode(true); g.removeAttribute('transform'); g.style.opacity=''; g.classList.remove('tm-dim'); g.querySelectorAll('.tm-dim').forEach(x=>x.classList.remove('tm-dim')); sv.appendChild(g); d.appendChild(sv);
+  const g=k.pg.cloneNode(true); g.removeAttribute('transform'); { const rg=g.querySelector('.tm-ring'); if(rg) rg.style.strokeWidth=(TM_RING/fs1).toFixed(3); } g.style.opacity=''; g.classList.remove('tm-dim'); g.querySelectorAll('.tm-dim').forEach(x=>x.classList.remove('tm-dim')); sv.appendChild(g); d.appendChild(sv);
   tm.el.insertBefore(d, tm.el.querySelector('.tm-head')); return {d, R}; }
 function tmFly(k, x0, y0, r0, x1, y1, r1, o0, ms, delay){ const base=k.rad||10, fs1=Math.max(.05, r1/base), m=tmFlyMake(k, fs1); if(!m) return; const H=m.R*fs1;
   if(k.ig){ const g=m.d.querySelector('.tm-in'); if(g){ const scr=k.fsIn*fs1, f=scr>14? 14/scr : 1; g.setAttribute('transform', f<.999? 'scale('+f.toFixed(3)+')' : ''); } }
@@ -6137,7 +6149,14 @@ function tmDim(n){ const keep=new Set(); if(n){ keep.add(n); n.kids.forEach(k=>k
   for(const m of tm.nodes){ const on=keep.has(m); m.vis.forEach(v=>v.classList.toggle('tm-dim', !on)); } }
 /* accueil : zoom sur le centre, les 5 grands ronds principaux (les branches partent vers l'extérieur) */
 function tmRootView(ms){ tmFlyClean(); tmCardsClear(); tm.focus=null; tm.fnode=null; tm.kpage=0; tmPagesUI(0,0); tm.nodes.forEach(m=>{ m.offpage=false; m.vis && m.vis.forEach(v=>{ v.style.pointerEvents=''; }); }); tmBackUI(); tmRestoreAll(null); tm.nodes.forEach(m=>{ if(m.z) m.z=1; m.vis && m.vis.forEach(v=>{ v.style.opacity=''; }); }); tm.lth=null; const W=tm.W, H=tm.H, s=Math.min(W*.82, H-20)*.4/(tm.step+56);
-  tmTween(Math.max(tm.fit, Math.min(2.4, s)), W/2, H/2+(tm.embed? 4 : 18), ms||520, 0, ()=>tmDim(null)); }
+  const s1=Math.max(tm.fit, Math.min(2.4, s)); tmRootSpread(s1);
+  tmTween(s1, W/2, H/2+(tm.embed? 4 : 18), ms||520, 0, ()=>tmDim(null)); }
+/* v621 (demande) : accueil = les 5 cartes principales GROSSES, réparties régulièrement en cercle autour de « Bibliothèque » (nom dessous) */
+function tmRootSpread(s){ const cats=tm.root.kids.filter(k=>!k.lick && k.pg), N=cats.length; if(!N) return;
+  const W=tm.W, H=tm.H, Rs=Math.min(W*.34, H*.3), chord=2*Rs*Math.sin(Math.PI/N), r=Math.max(30, Math.min(chord*.37, 90));
+  cats.slice().sort((a,b)=>a.a-b.a).forEach((k,i)=>{ const a=-Math.PI/2+i*2*Math.PI/N, Rw=Rs/s;
+    tmSetPos(k, Rw*Math.cos(a), Rw*Math.sin(a)); k.z=(r/s)/(k.rad||10); k.zl=.74/s; k.below=true; k.lbY=((k.rad||10)*k.z+5)/k.zl+10; });
+  tm.lth=null; }
 function tmFocus(n, ms){
   const prevF=tm.fnode, prevS=tm.s;   // v616 : niveau d'où l'on vient (pour sentir le zoom)
   // v613 : les enfants déjà étalés des autres dossiers reprennent leur place (sauf le dossier touché et son chemin) ; ceux du dossier touché sont cachés pendant le trajet
@@ -6190,7 +6209,7 @@ function tmOpen(opt){
   tmMeasure(); const W=tm.W, H=tm.H; tm.fit=Math.min(W, H-(tm.embed? 20 : 70))/(2*T.ext);
   // v605 : on revient là où on était (zoom, position, rotation, dossier à gauche) ; sinon vue d'ensemble
   const sv=tm.saved, hx=W/2, hy=H/2+(tm.embed? 0 : 18);
-  if(sv && (!sv.f || tm.byId[sv.f])){ const s1=tmClampS(sv.s), x1=sv.x+(W-sv.W)/2, y1=sv.y+(H-sv.H)/2;
+  if(sv && sv.f && tm.byId[sv.f]){   // v621 : à l'accueil on repart toujours de la vue des 5 cartes const s1=tmClampS(sv.s), x1=sv.x+(W-sv.W)/2, y1=sv.y+(H-sv.H)/2;
     tm.th=sv.th||0; tm.focus=sv.f||null; tm.s=s1*.92; tm.x=hx+(x1-hx)*.92; tm.y=hy+(y1-hy)*.92; tmApply(); tmTween(s1, x1, y1, 360); }
   else { tm.th=0; tm.focus=null; tm.step=T.step; tm.s=tm.fit; tm.x=hx; tm.y=hy; tmApply(); tmRootView(620); }
   el.animate && el.animate([{opacity:0},{opacity:1}],{duration:220, easing:'ease-out'});
