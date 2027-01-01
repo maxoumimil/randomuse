@@ -2809,7 +2809,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       <div class="panel">
         <div class="group">
           <span class="label">Rythme (clavier MIDI)</span>
-          <p class="io-help">Les notes qui tombent sur les temps doivent être jouées à temps (avec une petite marge) ; les notes entre les temps sont vérifiées seulement pour leur hauteur. La première note donne le départ, au tempo du métronome, puis un clic discret bat les temps. Pas de contrôle pour les licks sans mesure.</p>
+          <p class="io-help">Métronome éteint : tu apprends le lick, seules les notes sont vérifiées. Métronome allumé : le rythme est vérifié aussi, calé sur ses clics — les notes qui tombent sur les temps doivent arriver à temps (avec une petite marge), celles entre les temps sont vérifiées seulement pour leur hauteur. Pas de contrôle pour les licks sans mesure.</p>
+          <p class="io-help" id="lat-info"></p>
           <div class="seg" role="group" aria-label="Contrôle du rythme"><button id="rt-on" aria-pressed="false">Vérifier</button><button id="rt-off" aria-pressed="false">Ne pas vérifier</button></div>
         </div>
       </div>
@@ -2879,7 +2880,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 626</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 627</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3623,7 +3624,7 @@ function drawScore(box, lick, keyId, pick, opt){
 /* ---------- audio ---------- */
 let ac=null, master=null, bus=null, noiseBuf=null;
 function ensureAudio(){
-  if(!ac){ ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}); }catch(_){ ac=new (window.AudioContext||window.webkitAudioContext)(); }
     master=ac.createGain(); master.gain.value=0.8;
     const comp=ac.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=4;
     master.connect(comp); comp.connect(ac.destination);
@@ -3654,6 +3655,8 @@ function audioReady(){
 }
 // prépare l'audio dès le premier geste sur la page, pour que ▶ soit instantané
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ try{ ensureAudio(); }catch(_){} },{once:true,capture:true}));
+// v627 : sortie directe pour les touches du clavier (pas de compresseur = quelques ms de moins)
+let liveG=null; function liveOut(){ if(!liveG){ liveG=ac.createGain(); liveG.gain.value=0.7; liveG.connect(ac.destination); } return liveG; }
 function piano(m,t,dur,dest,vel){
   let best=null, bd=99; for(const k in pianoBuf){ const d=Math.abs(k-m); if(d<bd){ bd=d; best=k; } }
   if(best===null||bd>3) return false;
@@ -9082,7 +9085,7 @@ function lhJudge(note){
   midiHeld.set(note, now);
   // page Jouer : le clavier sonne (un clavier maître n'a pas de son) et, en déchiffrage, la note est vérifiée tout de suite
   if(state.view==='play'){
-    ensureAudio(); lead(note, ac.currentTime+0.005, 0.5, master);
+    ensureAudio(); lead(note, ac.currentTime, 0.5, liveOut());   // v627 : son des touches sans le compresseur (moins de latence)
     // v592 : main gauche libre = la séparation suit la main droite (lhJudge) ; sinon la note est vérifiée tout de suite
     if(mic && mic.midi && mic.owner==='play'){ if(chk.L && chk.on && !chk.done) chkRoute(note); else lhJudge(note); }   // v593 : lick à deux portées = les deux mains corrigées
     return;
@@ -9799,7 +9802,9 @@ function chkAccept(med, quick){
    un métronome discret bat ensuite les temps. Pas de contrôle pour les licks sans chiffrage (ts « none »). */
 let rtOn=true; try{ const v=localStorage.getItem('gl-rhythm'); if(v!=null) rtOn=v==='1'; }catch(_){}
 const rt={t0:null, unit:0, beat:2, timer:0, out:null};
-function rtActive(){ const l=curLick(); return rtOn && !!mic && !!mic.midi && chk.on && !!l && l.ts!=='none' && chk.exp.length>0; }
+// v627 (demande : « s'entraîner sans métronome d'abord, pour apprendre le lick ») : le rythme n'est vérifié QUE si le métronome tourne
+function rtActive(){ const l=curLick(); return rtOn && typeof metro!=='undefined' && !!metro && !!mic && !!mic.midi && chk.on && !!l && l.ts!=='none' && chk.exp.length>0; }
+const rtOutLat=()=>{ try{ return ((ac.outputLatency||0)+(ac.baseLatency||0))*1000; }catch(_){ return 0; } };   // retard entre le son programmé et le son entendu
 function rtBeatU(){ const l=curLick(), ts=String((l && l.ts) || '4/4'); return /\/8$/.test(ts) && +ts.split('/')[0]%3===0? 3 : 2; }   // 6/8 : temps = noire pointée
 function rtBarU(){ const l=curLick(), ts=String((l && l.ts) || '4/4'), m=/^(\d+)\/(\d+)$/.exec(ts); return m? +m[1]*(8/+m[2]) : 8; }
 const rtOnBeat=t=>{ const q=t.pos/rt.beat; return Math.abs(q-Math.round(q))<1e-6; };
@@ -9807,7 +9812,14 @@ const rtTol=()=>Math.min(170, Math.max(70, rt.unit*rt.beat*0.18));   // marge : 
 function rtReset(){ clearTimeout(rt.timer); rt.t0=null; if(rt.out){ try{ rt.out.disconnect(); }catch(_){} rt.out=null; } }
 function rtCheck(t, m){
   if(!rtActive()) return true; const now=chk.kT || performance.now();
-  if(rt.t0==null){ rt.unit=60000/Math.max(30, state.bpm||90)/2; rt.beat=rtBeatU(); rt.t0=now-t.pos*rt.unit; rtClicks(); return true; }   // départ
+  if(rt.t0==null){ rt.unit=60000/Math.max(30, state.bpm||90)/2; rt.beat=rtBeatU(); rt.t0=now-t.pos*rt.unit;   // départ
+    // v627 (question de l'utilisateur) : si le métronome de l'appli tourne, le contrôle se cale sur SES clics (on peut
+    // commencer sur n'importe quel clic), au lieu de partir de la 1re note ; une 1re note hors de la marge d'un clic = faute
+    if(typeof metro!=='undefined' && metro && ac){ const P=60000/Math.max(30, state.bpm||90), nextP=performance.now()+(metro.next-ac.currentTime)*1000+rtOutLat();   // on joue sur le clic ENTENDU
+      const grid=P*rt.beat/2;   // on peut commencer sur n'importe quel clic
+      rt.t0=nextP+Math.round((rt.t0-nextP)/grid)*grid;
+      if(rtOnBeat(t) && Math.abs(now-(rt.t0+t.pos*rt.unit))>rtTol()){ const early=now<rt.t0+t.pos*rt.unit; rt.t0=null; rtFail(m, 'première note '+(early? 'avant' : 'après')+' le clic du métronome'); return false; } }
+    return true; }
   if(!rtOnBeat(t)) return true;
   const dt=now-(rt.t0+t.pos*rt.unit), tol=rtTol();
   if(dt<-tol){ rtFail(m, 'note du temps jouée trop tôt'); return false; }
@@ -10086,8 +10098,10 @@ function gfxUI(){ const v=window.gfxApply? gfxApply() : 'auto'; ['auto','full','
 function setGfx(v){ try{ localStorage.setItem('gl-gfx', v); }catch(_){} gfxUI(); if(tm.el && tm.fnode) tmFocus(tm.fnode, 1); }
 ['auto','full','lite'].forEach(k=>{ $('gfx-'+k).onclick=()=>setGfx(k); }); gfxUI();
 // v626 : réglage du contrôle du rythme
-function rtUI(){ $('rt-on').setAttribute('aria-pressed', rtOn); $('rt-off').setAttribute('aria-pressed', !rtOn); }
+function rtUI(){ $('rt-on').setAttribute('aria-pressed', rtOn); $('rt-off').setAttribute('aria-pressed', !rtOn);
+  const li=document.getElementById('lat-info'); if(li){ const v=ac? Math.round(rtOutLat()) : 0; li.textContent=v? 'Retard du son sur cet appareil : environ '+v+' ms (compensé pour le rythme). Un casque ou une enceinte Bluetooth ajoute souvent 150 ms ou plus : préfère le haut-parleur du téléphone ou un casque filaire.' : ''; } }
 $('rt-on').onclick=()=>{ rtOn=true; try{ localStorage.setItem('gl-rhythm','1'); }catch(_){} rtUI(); if(chk.on) chkReset(); };
+{ const _go=go; go=function(v){ const r=_go.apply(this, arguments); if(v==='settings'){ try{ rtUI(); }catch(_){} } return r; }; }
 $('rt-off').onclick=()=>{ rtOn=false; try{ localStorage.setItem('gl-rhythm','0'); }catch(_){} rtUI(); if(chk.on) chkReset(); }; rtUI();
 const PN_ON=0.16, PN_EVAL=60, PN_REF=75, PN_TONAL=0.25;
 const FFTC={};
