@@ -507,7 +507,7 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tm-pages i.on{width:22px; border-radius:999px; background:linear-gradient(90deg,#5CF2FF,#B77BFF)}/* v615 : copies des ronds qui voyagent (carte graphique) */
 .tm-fly{position:absolute; left:0; top:0; transform-origin:50% 50%; will-change:transform,opacity; pointer-events:none; z-index:2}
 .tm-fly svg{display:block; overflow:visible}/* v612 : fluidité — le svg couvre 2× l'écran (bords pleins pendant les mouvements), déplacé par la carte graphique ; arbre allégé */
-.tree-map .tm-svg{inset:auto; left:-50%; top:-50%; width:200%; height:200%; transform-origin:0 0}
+.tree-map .tm-svg{inset:auto; left:-50%; top:-50%; width:200%; height:200%; transform-origin:0 0; will-change:transform}
 .tm-svg.tm-rot .tm-labs, .tm-svg.tm-rot .tm-t-in, .tm-svg.tm-rot .tm-t-lk{opacity:0}
 .tree-map .tm-ring, .tree-map .tm-cat{filter:none}
 .tree-map .tm-art *, .tree-map .tm-art{animation:none !important}
@@ -2872,7 +2872,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 621</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 622</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5982,15 +5982,6 @@ function tmCss(){ if(!tm.g || !tm.rend) return; const R=tm.rend, ox=tm.W/2, oy=t
   tm.svg.style.transform='translate('+(ox+tm.x).toFixed(1)+'px,'+(oy+tm.y).toFixed(1)+'px) rotate('+d.toFixed(3)+'deg) scale('+k.toFixed(5)+') translate('+(-(ox+R.x)).toFixed(1)+'px,'+(-(oy+R.y)).toFixed(1)+'px)';
   tm.svg.classList.toggle('tm-rot', Math.abs(d)>.6); tmCardsSync(); }
 function tmApply(){ tm.raf=0; clearTimeout(tm.cT); if(!tm.g) return;
-  // v621 (« hyper fluide ») : mesuré — redessiner l'arbre au nouveau zoom refait la mise en page de tous les textes (≈ 0,6 s sur téléphone),
-  // alors que garder le zoom de la carte graphique (transform CSS) ne coûte rien (3 ms) et reste net. On ne redessine que si la rotation
-  // a changé (noms à redresser), si le zoom est trop loin du dessin de référence, ou si le dessin ne couvre plus l'écran.
-  if(tm.rend && tm.svg && Math.abs(tm.th-tm.rend.th)<1e-4){ const k=tm.s/tm.rend.s;
-    if(k>.2 && k<8){ tm.svg.style.transform=tmCssOf(tm.x, tm.y, tm.s, tm.th);
-      const b=tm.svg.getBoundingClientRect(), e=tm.el.getBoundingClientRect();
-      if(b.left<=e.left+1 && b.top<=e.top+1 && b.right>=e.right-1 && b.bottom>=e.bottom-1){ tm.svg.classList.remove('tm-rot'); tmCardsSync();
-        if(tm.lth===null || Math.abs((tm.lts||0)-tm.s)>1e-4) tmLabels();
-        tm.svg.classList.toggle('tm-far', tm.s*9<5.5); tm.svg.classList.toggle('tm-vfar', tm.s*11.5<4.5); tm.svg.classList.toggle('tm-all', tm.s<tm.fit*1.3); return; } } }
   const ox=tm.W/2, oy=tm.H/2; tm.rend={x:tm.x, y:tm.y, s:tm.s, th:tm.th}; tm.svg.style.transform=''; tm.svg.classList.remove('tm-rot'); tmCardsSync();
   tm.g.setAttribute('transform','translate('+(tm.x+ox).toFixed(1)+','+(tm.y+oy).toFixed(1)+') scale('+tm.s.toFixed(4)+') rotate('+(tm.th*180/Math.PI).toFixed(3)+')');
   if(tm.lth===null || Math.abs(tm.th-tm.lth)>1e-5 || Math.abs((tm.lts||0)-tm.s)>1e-4) tmLabels();
@@ -6258,9 +6249,7 @@ function tmMove(e){
   const p=tm.pan; if(!p) return;
   const dx=X-p.x0, dy=Y-p.y0; if(!p.moved && Math.hypot(dx,dy)>7){ p.moved=true; clearTimeout(tm.lpT); p.h=tm.fnode && tm.kpages>1 && Math.abs(dx)>Math.abs(dy)*1.3; }
   if(p.h){ p.sx=dx; return; }   // v616 : glissement horizontal = changement de page
-  if(!p.moved) return;
-  const now=performance.now(), dt=now-p.lt; if(dt>0){ tm.vx=tm.vx*.6+((X-p.lx)/dt)*.4; tm.vy=tm.vy*.6+((Y-p.ly)/dt)*.4; } p.lx=X; p.ly=Y; p.lt=now;
-  tm.x=p.tx+dx; tm.y=p.ty+dy; tmDraw();
+  // v622 (demande) : l'arbre ne se déplace plus en glissant le doigt (on se promène en touchant les ronds ; pincer reste possible)
 }
 function tmUp(e){
   const had=tm.ptr.has(e.pointerId); tm.ptr.delete(e.pointerId); if(!had) return;
@@ -6270,11 +6259,6 @@ function tmUp(e){
   const p=tm.pan; tm.pan=null; tm.pinch=null; if(!p) return;
   if(!p.moved && performance.now()-p.t<450){ tmTap(p.tgt); return; }
   if(p.h){ if(Math.abs(p.sx||0)>45) tmPage((p.sx||0)<0? 1 : -1); return; }
-  // élan : le plan continue un peu puis s'arrête en douceur
-  if(performance.now()-p.lt>80) return;
-  let vx=tm.vx*16, vy=tm.vy*16;
-  const f=()=>{ vx*=.92; vy*=.92; tm.x+=vx; tm.y+=vy; if(Math.hypot(vx,vy)>.4){ tmCss(); tm.inert=requestAnimationFrame(f); } else tmApply(); };
-  tm.inert=requestAnimationFrame(f);
 }
 function tmTap(t){
   const n=t && t.closest && t.closest('[data-f],[data-l],[data-root]'); if(!n) return;
