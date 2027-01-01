@@ -2805,8 +2805,15 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
           <p class="io-help">Pendant « Ma sélection », ta main gauche peut accompagner les licks à une portée avec des accords, où tu veux sur le clavier : tout ce que tu joues plus d'une quarte sous la note attendue sonne mais n'est pas corrigé. Ailleurs, toutes les touches sont corrigées. Sur les licks à deux portées, tes deux mains sont corrigées, chacune avec sa partie.</p>
         </div>
       </div>
-      <!-- v620 (demande) : réglages graphiques -->
+      <!-- v626 (demande) : contrôle du rythme au clavier MIDI -->
       <div class="panel">
+        <div class="group">
+          <span class="label">Rythme (clavier MIDI)</span>
+          <p class="io-help">Les notes qui tombent sur les temps doivent être jouées à temps (avec une petite marge) ; les notes entre les temps sont vérifiées seulement pour leur hauteur. La première note donne le départ, au tempo du métronome, puis un clic discret bat les temps. Pas de contrôle pour les licks sans mesure.</p>
+          <div class="seg" role="group" aria-label="Contrôle du rythme"><button id="rt-on" aria-pressed="false">Vérifier</button><button id="rt-off" aria-pressed="false">Ne pas vérifier</button></div>
+        </div>
+      </div>
+      <!-- v620 (demande) : réglages graphiques -->      <div class="panel">
         <div class="group">
           <span class="label">Graphismes</span>
           <p class="io-help">Léger : l'arbre de la bibliothèque ne dessine que le dossier ouvert et ses voisins, et les mouvements sont plus simples (zoom sans rotation, sans bulles qui volent) — plus fluide sur les petits téléphones. Auto : léger sur téléphone, complet sur tablette et ordinateur.</p>
@@ -2872,7 +2879,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 625</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 626</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9070,7 +9077,7 @@ function lhJudge(note){
     return;
   }
   if(cmd!==0x90) return;
-  const now=performance.now();
+  const now=performance.now(); chk.kT=(e.timeStamp>0? e.timeStamp : now);   // v626 : instant exact de la touche (contrôle du rythme)
   const together=[...midiHeld].some(([n,t])=>n!==note && now-t<CHORD_WIN);
   midiHeld.set(note, now);
   // page Jouer : le clavier sonne (un clavier maître n'a pas de son) et, en déchiffrage, la note est vérifiée tout de suite
@@ -9528,7 +9535,7 @@ function chkTargets(){
   const evs=events(lick, keyObj(state.key));
   // v264 : une note liée à la précédente n'est pas à rejouer ; elle se colorie avec la note qui l'attaque (chk.head)
   chk.head=[]; evs.forEach((e,i)=>{ chk.head[i]=e.cont? chk.head[i-1] : i; });
-  const tg=(list,off)=>list.map((e,i)=>({i:i+off, cont:e.cont, midi:e.midi, pc:e.midi===null?null:mod(e.midi,12), xd:[0].concat(e.xs.map(y=>y.midi-e.midi)), gd:(e.ga||[]).map(y=>y.midi-e.midi)})).filter(x=>x.pc!==null && !x.cont);   // v561 : gd = petites notes (facultatives)
+  const tg=(list,off)=>list.map((e,i)=>({i:i+off, pos:e.pos, cont:e.cont, midi:e.midi, pc:e.midi===null?null:mod(e.midi,12), xd:[0].concat(e.xs.map(y=>y.midi-e.midi)), gd:(e.ga||[]).map(y=>y.midi-e.midi)})).filter(x=>x.pc!==null && !x.cont);   // v561 : gd = petites notes (facultatives)
   // v593 (demande) : lick à DEUX PORTÉES au clavier MIDI = les DEUX mains sont corrigées, chacune avec sa partie écrite et à son rythme.
   // chk.L = l'état de la main gauche {exp, pos, ref, att} ; ses notes portent les indices nR+j (comme dans la partition et la courbe)
   chk.L=null;
@@ -9579,7 +9586,7 @@ function showThumb(){
 }
 function chkSig(){ return state.cur+'|'+state.key+'|'+state.display; }
 function chkReset(){
-  clearTimeout(chk.timer);
+  clearTimeout(chk.timer); rtReset();
   // mode courbe = déchiffrage relatif : 1re note libre, puis seuls les écarts entre les notes comptent
   // v454 : entraînement = vraies notes de la tonalité demandée (pas relatif), même sur la courbe
   chk.rel=state.display==='curve' && !train.on && !(selRun && selRun.on); chk.ref=null;   // v579 (demande) : « Ma sélection » = vraies hauteurs dans la tonalité, même sur la courbe
@@ -9785,6 +9792,48 @@ function chkAccept(med, quick){
   }
   chk.pos++;
 }
+/* ---------- v626 (demande) : CONTRÔLE DU RYTHME au clavier MIDI ----------
+   Principe de l'utilisateur : seules les notes qui tombent SUR LES TEMPS sont contrôlées en timing (avec une marge) ; les notes
+   entre les temps sont contrôlées en hauteur seulement (si on les joue trop lentement ou trop vite, la note du temps suivant
+   arrive en retard ou en avance → repérée). La 1re note juste donne le départ (tempo = celui du métronome, state.bpm) ;
+   un métronome discret bat ensuite les temps. Pas de contrôle pour les licks sans chiffrage (ts « none »). */
+let rtOn=true; try{ const v=localStorage.getItem('gl-rhythm'); if(v!=null) rtOn=v==='1'; }catch(_){}
+const rt={t0:null, unit:0, beat:2, timer:0, out:null};
+function rtActive(){ const l=curLick(); return rtOn && !!mic && !!mic.midi && chk.on && !!l && l.ts!=='none' && chk.exp.length>0; }
+function rtBeatU(){ const l=curLick(), ts=String((l && l.ts) || '4/4'); return /\/8$/.test(ts) && +ts.split('/')[0]%3===0? 3 : 2; }   // 6/8 : temps = noire pointée
+function rtBarU(){ const l=curLick(), ts=String((l && l.ts) || '4/4'), m=/^(\d+)\/(\d+)$/.exec(ts); return m? +m[1]*(8/+m[2]) : 8; }
+const rtOnBeat=t=>{ const q=t.pos/rt.beat; return Math.abs(q-Math.round(q))<1e-6; };
+const rtTol=()=>Math.min(170, Math.max(70, rt.unit*rt.beat*0.18));   // marge : ≈ 90 ms à 120 BPM, plus large quand c'est lent
+function rtReset(){ clearTimeout(rt.timer); rt.t0=null; if(rt.out){ try{ rt.out.disconnect(); }catch(_){} rt.out=null; } }
+function rtCheck(t, m){
+  if(!rtActive()) return true; const now=chk.kT || performance.now();
+  if(rt.t0==null){ rt.unit=60000/Math.max(30, state.bpm||90)/2; rt.beat=rtBeatU(); rt.t0=now-t.pos*rt.unit; rtClicks(); return true; }   // départ
+  if(!rtOnBeat(t)) return true;
+  const dt=now-(rt.t0+t.pos*rt.unit), tol=rtTol();
+  if(dt<-tol){ rtFail(m, 'note du temps jouée trop tôt'); return false; }
+  if(dt>tol){ rtFail(m, 'note du temps jouée trop tard'); return false; }
+  return true; }
+// la note du prochain temps n'arrive pas → faute « trop tard » dès que la marge est dépassée (les deux mains)
+function rtArm(){ clearTimeout(rt.timer); if(rt.t0==null || !rtActive() || chk.done) return;
+  const nx=st=>{ if(!st) return null; for(let k=st.pos;k<st.exp.length;k++){ if(rtOnBeat(st.exp[k])) return {k, T:rt.t0+st.exp[k].pos*rt.unit}; } return null; };
+  const a=nx(chk), b=nx(chk.L), c=[a && Object.assign(a,{h:'r'}), b && Object.assign(b,{h:'l'})].filter(Boolean).sort((x,y)=>x.T-y.T)[0]; if(!c) return;
+  const g=chk.gen;
+  rt.timer=setTimeout(()=>{ if(chk.gen!==g || !chk.on || chk.done || rt.t0==null) return;
+    const st=c.h==='l'? chk.L : chk; if(!st || st.pos>c.k){ rtArm(); return; }
+    const fire=()=>{ const t=chk.exp[chk.pos]; rtFail(t? t.midi : 60, 'la note du temps est arrivée trop tard'); };
+    if(c.h==='l') chkWithLH(fire); else fire(); }, Math.max(0, c.T+rtTol()-performance.now())+5); }
+// « Ma sélection » n'affiche pas les fautes : pour le rythme on le dit quand même (sinon on ne comprend pas pourquoi ça reprend)
+function rtFail(m, why){ const sel=!!(selRun && selRun.on && !train.on); chkError(m, why); if(sel) chkMsg('Rythme : '+why+' · on reprend','bad'); }
+const rtArmLater=()=>{ if(rt.t0!=null) Promise.resolve().then(rtArm); };   // après le retour éventuel main gauche → main droite
+// métronome discret sur chaque temps, du départ jusqu'à la fin du lick (pas si le métronome de l'appli tourne déjà)
+function rtClicks(){ if(typeof metro!=='undefined' && metro) return;
+  try{ ensureAudio(); const out=ac.createGain(); out.gain.value=.55; out.connect(master); rt.out=out;
+    const all=chk.exp.concat(chk.L? chk.L.exp : []), p0=Math.min(...all.map(t=>t.pos)), pEnd=Math.max(...all.map(t=>t.pos))+rt.beat, bar=rtBarU();
+    const nowP=performance.now(), nowA=ac.currentTime;
+    for(let u=Math.ceil((p0+1e-6)/rt.beat)*rt.beat; u<=pEnd; u+=rt.beat){ const at=nowA+(rt.t0+u*rt.unit-nowP)/1000; if(at<nowA) continue;
+      const o=ac.createOscillator(), g=ac.createGain(), down=Math.abs(u/bar-Math.round(u/bar))<1e-6; o.type='sine'; o.frequency.value=down? 1568 : 1046;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(down? .22 : .14, at+.004); g.gain.exponentialRampToValueAtTime(0.0001, at+.05);
+      o.connect(g); g.connect(out); o.start(at); o.stop(at+.07); } }catch(_){} }
 const CHK_WRONG_FAST=3;
 /* faute : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début */
 function chkError(wp, why){
@@ -9794,6 +9843,7 @@ function chkError(wp, why){
     const g=chk.gen; chkReset();
     const t0=chk.exp[0]; if(chk.gen!==g && t0 && t0.xd.length===1 && mod(Math.round(wp),12)===t0.pc) chkNote(Math.round(wp));
     return; }
+  rtReset();
   try{ arcMiss(); }catch(_){}
   if(train.on){ train.errs++; if(train.errs<=3) trLivePop(3-train.errs); }   // v600 : une étoile éclate
   const t=chk.exp[chk.pos], r=Math.round(wp);
@@ -9830,7 +9880,8 @@ function chkNote(m){
   // v561 : petite note (acciaccature) jouée avant la note attendue : acceptée sans compter (facultative)
   if(!right && t.gd && t.gd.length){ const ok=!chk.rel? t.gd.some(dg=>mod(t.pc+dg,12)===mod(m,12)) : t.gd.some(dg=>m===chk.ref+(t.midi-chk.exp[chk.pos-1].midi)+dg); if(ok) return; }
   if(!right){ chkError(m); return; }
-  chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.ref=m; chk.pos++;
+  if(!rtCheck(t, m)) return;   // v626 : note sur un temps jouée hors de la marge
+  chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.ref=m; chk.pos++; rtArmLater();
   chkPaint();
   if(chk.pos<chk.exp.length || (chk.L && chk.L.pos<chk.L.exp.length)) chkMsg(); else chkFinish();
 }
@@ -9865,8 +9916,9 @@ function chkChord(m,t){
     else if(att.length>=t.xd.length){ chkError(m, 'cet accord n\'a pas la bonne forme'); return; }
   }
   if(main===null){ chkMsg((chk.pos? chk.pos+' / '+chk.exp.length+' · ' : '')+'Accord : garde les touches enfoncées ensemble'); return; }
+  if(!rtCheck(t, m)) return;   // v626
   chk.att=new Set();
-  chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.ref=main; chk.pos++;
+  chk.ok.add(t.i); arcPts(100); chk.bad=-1; chk.ref=main; chk.pos++; rtArmLater();
   chkPaint();
   if(chk.pos<chk.exp.length || (chk.L && chk.L.pos<chk.L.exp.length)) chkMsg(); else chkFinish();
 }
@@ -10033,6 +10085,10 @@ $('instr-voix').onclick=()=>setInstr('voix'); $('instr-piano').onclick=()=>setIn
 function gfxUI(){ const v=window.gfxApply? gfxApply() : 'auto'; ['auto','full','lite'].forEach(k=>$('gfx-'+k).setAttribute('aria-pressed', v===k)); }
 function setGfx(v){ try{ localStorage.setItem('gl-gfx', v); }catch(_){} gfxUI(); if(tm.el && tm.fnode) tmFocus(tm.fnode, 1); }
 ['auto','full','lite'].forEach(k=>{ $('gfx-'+k).onclick=()=>setGfx(k); }); gfxUI();
+// v626 : réglage du contrôle du rythme
+function rtUI(){ $('rt-on').setAttribute('aria-pressed', rtOn); $('rt-off').setAttribute('aria-pressed', !rtOn); }
+$('rt-on').onclick=()=>{ rtOn=true; try{ localStorage.setItem('gl-rhythm','1'); }catch(_){} rtUI(); if(chk.on) chkReset(); };
+$('rt-off').onclick=()=>{ rtOn=false; try{ localStorage.setItem('gl-rhythm','0'); }catch(_){} rtUI(); if(chk.on) chkReset(); }; rtUI();
 const PN_ON=0.16, PN_EVAL=60, PN_REF=75, PN_TONAL=0.25;
 const FFTC={};
 function fftMag(src, start, N, out){
