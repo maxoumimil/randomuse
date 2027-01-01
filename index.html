@@ -508,10 +508,11 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tree-map .tm-art *, .tree-map .tm-art{animation:none !important}
 .tree-map .tm-dim, .tree-map .tm-links .tm-ln, .tree-map .tm-labs g, .tree-map .tm-nodes > *{transition:none}/* v611 : arbre organique en ronds */
 .tm-gl{pointer-events:none}
-.tm-nodes .tm-ring{fill:none; stroke-width:2.4; pointer-events:all}
+.tm-bgc{fill:color-mix(in srgb, var(--c) 30%, #15122b)}
+.tm-nodes .tm-ring{fill:none; stroke:color-mix(in srgb, var(--c) 85%, #fff); stroke-width:2.6; pointer-events:all}
 .tm-nodes g[data-f]{cursor:pointer}
 .tm-t-in{fill:#fff; font-family:var(--font-display); font-weight:800; paint-order:stroke; stroke:rgba(0,0,0,.35); stroke-width:2px}
-.tm-root{stroke:rgba(255,255,255,.45); stroke-width:1.6}
+.tm-root{fill:color-mix(in srgb, var(--bg) 60%, #6B4CFF 22%); stroke:rgba(255,255,255,.4); stroke-width:2}
 .tm-art svg *{pointer-events:none}
 .tm-dim{opacity:.14; transition:opacity .35s}
 .tm-svg.tm-all .tm-dim{opacity:1}
@@ -2850,7 +2851,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 618</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 619</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5905,10 +5906,11 @@ function tmTree(){
     const lg=el(labs,'g',{transform:'translate('+f1(n.x)+','+f1(n.y)+')'}); n.lg=lg; n.vis.push(lg);
     if(n.root){
       const pg=el(nodes,'g',{transform:'translate(0,0)', 'data-root':'1'}); n.pg=pg; n.vis.push(pg);
-      drop(pg,44); el(pg,'circle',{cx:0, cy:0, r:44, 'class':'tm-root', style:'fill:url(#'+grad('#5B3FB0')+')', 'data-root':'1'}); gloss(pg,44);
+      // v619 (demande) : plus de relief brillant (retour au style plat d'avant la v614)
+      el(pg,'circle',{cx:0, cy:0, r:44, 'class':'tm-root', 'data-root':'1'});
       n.lt=el(pg,'text',{x:0, y:-5, 'text-anchor':'middle', 'class':'tm-t-in', 'font-size':14, 'data-root':'1'},'Biblio-'); el(pg,'text',{x:0, y:12, 'text-anchor':'middle', 'class':'tm-t-in', 'font-size':14, 'data-root':'1'},'thèque'); n.off=0; }
     else if(n.lick){
-      n.dot=el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r:4, fill:'url(#'+grad(c)+')', 'class':'tm-lk', 'data-l':n.lick.id}); n.vis.push(n.dot);
+      n.dot=el(nodes,'circle',{cx:f1(n.x), cy:f1(n.y), r:4, fill:c, 'class':'tm-lk', 'data-l':n.lick.id}); n.vis.push(n.dot);
       n.off=8; n.lt=el(lg,'text',{x:8, y:0, dy:'.33em', 'class':'tm-t-lk', 'data-l':n.lick.id}, cut(n.lick.name,34));
       n.id='l:'+n.lick.id; byId[n.id]=n;
     } else {
@@ -5916,15 +5918,14 @@ function tmTree(){
       // v612 (demande) : chaque rond est AUSSI GROS QUE SA PLACE le permet (sa part de l'arbre), sans chevaucher ses voisins
       const slot=n.w*(2*Math.PI/root.w)*n.r, big=n.d===1, r=big? Math.max(44, step*.3) : Math.max(14, Math.min(step*.36, slot*.42)), u=fimg.urls.get(n.f.id), art=!u && (C3_ART[n.f.id] || c3SubArt(n.f.name));
       const pg=el(nodes,'g',{transform:'translate('+f1(n.x)+','+f1(n.y)+')', style:'--c:'+c, 'data-f':n.f.id}); n.pg=pg; n.vis.push(pg); n.rad=r;
-      drop(pg, r); el(pg,'circle',{cx:0, cy:0, r, 'class':'tm-bgc', fill:'url(#'+grad(c, !!art)+')', 'data-f':n.f.id});
+      el(pg,'circle',{cx:0, cy:0, r, 'class':'tm-bgc', 'data-f':n.f.id});
       const id='tmc'+(++tmClipN), cl=el(defs,'clipPath',{id}); el(cl,'circle',{cx:0, cy:0, r:r-1.5});
       if(u){ const m=fimgCrop()[n.f.id], b=[-r, -r, 2*r, 2*r];
         if(m && m.iw && m.ih){ const q=fimgRect(b, m); el(pg,'image',{href:u, x:f1(q.x), y:f1(q.y), width:f1(q.w), height:f1(q.h), 'clip-path':'url(#'+id+')', preserveAspectRatio:'none', 'class':'tm-ph', 'data-f':n.f.id}); }
         else el(pg,'image',{href:u, x:f1(b[0]), y:f1(b[1]), width:f1(b[2]), height:f1(b[3]), 'clip-path':'url(#'+id+')', preserveAspectRatio:'xMidYMid slice', 'class':'tm-ph', 'data-f':n.f.id}); }
       else if(art){ const hold=el(pg,'g',{'clip-path':'url(#'+id+')', 'class':'tm-art'}); hold.innerHTML=art; const sv=hold.firstElementChild;
         if(sv){ sv.setAttribute('x', f1(-r*1.02)); sv.setAttribute('y', f1(-r*1.42)); sv.setAttribute('width', f1(2.04*r)); sv.setAttribute('height', f1(2.55*r)); sv.removeAttribute('class'); } }
-      if(!u) gloss(pg, r-1.5);   // v617 (demande) : pas de reflet sur les photos
-      el(pg,'circle',{cx:0, cy:0, r, 'class':'tm-ring'+(big? ' tm-cat' : ''), stroke:'url(#'+grad(c)+'r)', 'data-f':n.f.id});
+      el(pg,'circle',{cx:0, cy:0, r, 'class':'tm-ring'+(big? ' tm-cat' : ''), 'data-f':n.f.id});
       n.id='f:'+n.f.id; byId[n.id]=n;
       if(u || art){ n.off=r+7; n.lt=el(lg,'text',{x:n.off, y:0, dy:'.35em', 'class':big? 'tm-t-cat' : 'tm-t-fd', 'data-f':n.f.id, fill:big? c : null}, cut(n.f.name, big? 28 : 30)); }
       else { // pas d'image ni de dessin : le NOM est écrit dans le rond (2 lignes au plus)
