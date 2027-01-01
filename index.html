@@ -2872,7 +2872,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 622</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 623</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6219,8 +6219,14 @@ function tmOpen(opt){
   svg.addEventListener('wheel', e=>{ e.preventDefault(); cancelAnimationFrame(tm.inert); cancelAnimationFrame(tm.tw); if(tm.anim){ const a=tm.anim; tm.anim=null; a.onfinish=null; a.cancel(); tmApply(); } tmZoomAt(e.clientX-tm.ox, e.clientY-tm.oy, tm.s*Math.exp(-e.deltaY*0.0016)); }, {passive:false});
   svg.addEventListener('dblclick', e=>{ e.preventDefault(); });
   if(!tm.embed) document.addEventListener('keydown', tmKey);
-  tmCover(true);
+  tmCover(true); tmArtFit();
 }
+/* v623 (demande : « certaines images ne sont pas centrées ») : chaque dessin est recadré sur son CONTENU réel (getBBox) et centré dans son rond */
+function tmArtFit(){ (tm.nodes||[]).forEach(n=>{ if(n.d===1) return;   // les 5 grandes catégories gardent leur cadrage (déjà bon)
+  const sv=n.pg && n.pg.querySelector('.tm-art > svg'); if(!sv || sv._fit) return;
+  try{ const b=sv.getBBox(); if(!b || !b.width || !b.height) return; const m=Math.max(b.width, b.height)*1.06, cx=b.x+b.width/2, cy=b.y+b.height/2, r=n.rad||10, f=b.width>b.height*1.12? .66 : .5;   // dessin presque carré = un peu plus petit
+    sv.setAttribute('viewBox', (cx-m/2).toFixed(2)+' '+(cy-m/2).toFixed(2)+' '+m.toFixed(2)+' '+m.toFixed(2)); sv.setAttribute('preserveAspectRatio','xMidYMid meet'); sv.style.overflow='visible';
+    sv.setAttribute('x', (-f*r).toFixed(1)); sv.setAttribute('y', (-f*r).toFixed(1)); sv.setAttribute('width', (2*f*r).toFixed(1)); sv.setAttribute('height', (2*f*r).toFixed(1)); sv._fit=1; }catch(_){} }); }
 /* v620 (fluidité) : pendant que l'arbre couvre la page, le carrousel de cartes en dessous est arrêté et n'est plus dessiné */
 function gfxLite(){ return document.documentElement.classList.contains('gfx-lite'); }
 function tmCover(on){ document.documentElement.classList.toggle('tm-cover', !!on); if(!on && typeof c3Kick==='function'){ try{ c3Kick(); }catch(_){} } }
