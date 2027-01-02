@@ -2920,7 +2920,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 645</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 646</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -11985,7 +11985,7 @@ function renderEdScore(){
   if(ed_.fitAll && (ed_.sel!=null || ed_.notes.length!==ed_.fitN)) ed_.fitAll=false;
   // v640 (demande : « dans l'éditeur garde toujours le même espacement ») : plus jamais de portée resserrée ; un lick long DÉFILE.
   // ed_.fitAll sert seulement à montrer le DÉBUT du lick à l'ouverture (clé visible) tant qu'on n'a rien touché
-  const FIT=false;
+  const FIT=!!ed_.chMode;   // v646 : en MODE ACCORDS, tout le lick reste visible dans le cadre (sinon les derniers accords étaient coupés au bord)
   { const kl=document.getElementById('ed-key-lab'); if(kl) kl.textContent=edKeyName(); }   // v507
   { const cb=document.getElementById('ed-chbtn'); if(cb && cb.getAttribute('aria-pressed')!==String(!!ed_.chMode)) cb.setAttribute('aria-pressed',String(!!ed_.chMode)); }
   drawScore(box, edLick(), ed_.wk||'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen}, {ks:edKS(), fitH:edFitH(), whole:FIT,   /* v510 : à l'ouverture aussi la portée garde la taille du cadre (tout le lick resserré dans la largeur) */ k:document.getElementById('ed-kbtn')?.classList.contains('on')? 1 : 0.88});   // v406 : mode accords ; v413 : armure de la tonalité d'écriture
