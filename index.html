@@ -2903,7 +2903,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 637</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 638</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5765,8 +5765,10 @@ function wzPie(items, mid, pick, opt){
 function wzStaves(){
   wzTitle('Nouveau lick : combien de portées ?');
   const p1=$('choose-pic-1').innerHTML, p2=$('choose-pic-2').innerHTML;
-  wzPie([{lab:'', aria:'1 portée', icon:p1, iw:108, ih:50, v:false},{lab:'', aria:'2 portées', icon:p2, iw:108, ih:54, v:true}],   // v419 : dessins seuls, plus grands
-    {lab:'✕', aria:'Annuler', go:()=>wzClose()}, it=>{ wz.two=it.v; wzKeys(true); }, {wait:0});
+  // v638 (demande) : 3e part « Image » = lire une capture d'écran de partition ; tonalité et mesure viennent de l'image → on saute les autres camemberts
+  const pImg='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 9.5h14M5 12.5h14M5 15.5h14" fill="none" stroke="currentColor" stroke-width=".8" stroke-opacity=".6"/><ellipse cx="10" cy="15.2" rx="2.1" ry="1.5" transform="rotate(-20 10 15.2)" fill="currentColor"/><path d="M11.9 14.6V7.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  wzPie([{lab:'', aria:'1 portée', icon:p1, iw:86, ih:42, v:false},{lab:'', aria:'2 portées', icon:p2, iw:86, ih:46, v:true},{lab:'Image', aria:'Lire une partition sur une image (capture d\'écran)', icon:pImg, iw:40, ih:40, v:'img'}],
+    {lab:'✕', aria:'Annuler', go:()=>wzClose()}, it=>{ if(it.v==='img'){ omrFromWizard=true; $('ed-img-file').click(); return; } wz.two=it.v; wzKeys(true); }, {wait:0});
 }
 function wzKeys(fly){
   wzTitle(wz.mi? 'Tonalité (mineur)' : 'Tonalité (majeur)');
@@ -6028,8 +6030,12 @@ async function omrFromBlob(blob){
     edMsg(nn+' note'+(nn>1?'s':'')+' lue'+(nn>1?'s':'')+' sur l\'image'+(o.wk? ' (tonalité '+wzLab(o.wk)+')' : '')+(o.truncated? ' — coupé à 8 mesures' : '')+(r.bass? ' · clé de fa'+(o.oct? ' : écrit '+(o.oct>12? o.oct/12+' octaves' : 'une octave')+' plus haut (choisis la clé de fa dans Training pour le voir à sa hauteur)' : '') : '')+'. Vérifie et corrige si besoin avant d\'enregistrer.');
   }catch(e){ edMsg('Impossible de lire cette image.'); }
 }
-$('ed-img').onclick=()=>$('ed-img-file').click();
-$('ed-img-file').onchange=e=>{ const f=e.target.files && e.target.files[0]; e.target.value=''; omrFromBlob(f); };
+$('ed-img').onclick=()=>{ omrFromWizard=false; $('ed-img-file').click(); };
+let omrFromWizard=false;
+$('ed-img-file').onchange=e=>{ const f=e.target.files && e.target.files[0]; e.target.value='';
+  // v638 : depuis le camembert « Nouveau lick » → l'éditeur (1 portée) s'ouvre puis le lick lu s'y écrit
+  if(omrFromWizard){ omrFromWizard=false; if(!f) return; wzClose(()=>{ openWrite(false); setTimeout(()=>omrFromBlob(f), 380); }); return; }
+  omrFromBlob(f); };
 document.addEventListener('paste', e=>{ const sec=document.getElementById('editor-sec'); if(!sec || sec.hidden || edClosed) return;
   const it=[...((e.clipboardData && e.clipboardData.items)||[])].find(x=>x.type && x.type.startsWith('image/')); if(!it) return;
   e.preventDefault(); omrFromBlob(it.getAsFile()); });
