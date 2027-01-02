@@ -673,6 +673,16 @@ html.touch .sel-work{bottom:calc(58px + env(safe-area-inset-bottom, 0px)); font-
 .train-clock{display:flex; align-items:center; padding:6px 14px; margin-left:6px; min-width:0; border-radius:999px; border:2px solid #5CF2FF;
   background:rgba(16,12,36,.92); box-shadow:0 0 10px rgba(92,242,255,.55), 0 0 22px rgba(92,242,255,.25), inset 0 0 10px rgba(92,242,255,.2)}
 .train-clock[hidden]{display:none}
+/* v628 (demande) : plus de chrono pendant l'entraînement ; métronome = rainure creusée + LED qui se balance (traînée qui s'estompe) */
+#train-clock{display:none !important}
+.tr-metro{position:absolute; top:15px; right:76px; width:min(32%, 150px); height:12px; border-radius:7px; z-index:6; cursor:pointer; overflow:hidden;
+  background:linear-gradient(180deg,#040309,#100d22); box-shadow:inset 0 2px 4px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.08), 0 -1px 0 rgba(0,0,0,.35)}
+.tr-metro[hidden]{display:none}
+.tr-metro i{position:absolute; left:1px; top:50%; width:10px; height:10px; margin-top:-5px; border-radius:50%; pointer-events:none; will-change:transform;
+  background:radial-gradient(circle at 42% 38%, #fff 0, #c9fbff 28%, #5CF2FF 58%, rgba(92,242,255,0) 74%); box-shadow:0 0 7px 2px rgba(92,242,255,.75)}
+.tr-metro i.tmb-g{box-shadow:none; background:radial-gradient(circle, rgba(170,248,255,.95) 0, rgba(92,242,255,.6) 45%, rgba(92,242,255,0) 72%)}
+.tr-metro:not(.on) i{opacity:.18; box-shadow:none}
+.tr-metro:not(.on) i.tmb-g{display:none}
 .train-clock .tc-num{font-family:var(--font-display); font-size:26px; line-height:1; font-weight:700; letter-spacing:.02em; font-variant-numeric:tabular-nums; white-space:nowrap;
   min-width:4.3em; text-align:left; color:#5CF2FF; text-shadow:0 0 6px rgba(92,242,255,.8), 0 0 14px rgba(92,242,255,.4)}
 html.training #clef-wrap, html.training #pie-btn{display:none}
@@ -2704,6 +2714,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       <button class="disp-btn" id="listen-btn" aria-label="Écouter le lick" title="Écouter le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <!-- v558 (demande de l'utilisateur) : ouvrir le lick affiché dans l'éditeur, à côté du bouton Écouter -->
       <button class="disp-btn" id="edit-cur" aria-label="Modifier ce lick" title="Modifier ce lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 8l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <!-- v628 (demande) : métronome de l'entraînement = barre creusée en haut à droite du cadre, une LED fait l'aller-retour à chaque temps -->
+      <div class="tr-metro" id="tr-metro" role="button" tabindex="0" aria-label="Métronome : toucher pour démarrer ou arrêter" title="Métronome" hidden><i class="tmb-led"></i></div>
       <div class="check-msg" id="check-msg" role="status" aria-live="polite" hidden></div>
       <!-- v454 : entraînement sur un lick (tonalité demandée + progression) et écran de fin -->
       <div class="train-hud" id="train-hud" hidden></div>
@@ -2880,7 +2892,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 627</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 628</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9846,6 +9858,39 @@ function rtClicks(){ if(typeof metro!=='undefined' && metro) return;
       const o=ac.createOscillator(), g=ac.createGain(), down=Math.abs(u/bar-Math.round(u/bar))<1e-6; o.type='sine'; o.frequency.value=down? 1568 : 1046;
       g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(down? .22 : .14, at+.004); g.gain.exponentialRampToValueAtTime(0.0001, at+.05);
       o.connect(g); g.connect(out); o.start(at); o.stop(at+.07); } }catch(_){} }
+/* v628 (demande) : MÉTRONOME VISUEL de l'entraînement — une barre creusée en haut à droite du cadre ; une LED y fait l'aller-retour,
+   un bout à chaque temps, en ralentissant aux extrémités comme un balancier, et touche le bout au moment du clic ENTENDU ;
+   elle laisse derrière elle une traînée qui s'estompe (copies de la LED un peu en retard). Tout est animé par la carte graphique
+   (WAAPI). Toucher la barre = démarrer / arrêter le métronome (le tempo se règle avec le bouton métronome). */
+const TMB={anims:[], P:0, iv:0, G:[.55,.38,.26,.17,.1,.05]};
+function tmbEl(){ const el=document.getElementById('tr-metro'); if(el && !el._b){ el._b=1;
+  TMB.G.forEach(()=>{ const g=document.createElement('i'); g.className='tmb-g'; el.insertBefore(g, el.firstChild); });
+  const tog=()=>{ if(metro) metroStop(); else metroStart(); }; el.addEventListener('click', e=>{ e.stopPropagation(); tog(); });
+  el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); tog(); } }); } return el; }
+function tmbStop(){ TMB.anims.forEach(a=>{ try{ a.cancel(); }catch(_){} }); TMB.anims=[]; clearInterval(TMB.iv); TMB.iv=0; TMB.P=0; }
+// temps d'animation voulu maintenant : la LED est à gauche sur les clics pairs, à droite sur les impairs
+function tmbPhase(P){ const c=metro.clicks.length? metro.clicks[metro.clicks.length-1] : [metro.next, metro.beat];
+  const tP=performance.now()+(c[0]-ac.currentTime)*1000+rtOutLat(); return c[1]*P+(performance.now()-tP); }
+function tmbRun(){
+  const el=tmbEl(); if(!el) return; el.hidden=!train.on; tmbStop();
+  const on=!!(train.on && metro && ac); el.classList.toggle('on', on); if(!on) return;
+  const P=60000/Math.max(30, state.bpm||90), W=Math.max(10, el.clientWidth-12), now=tmbPhase(P);
+  if(!trReduce()){
+    const leds=[...el.querySelectorAll('i')].reverse();   // la vraie LED d'abord, puis les copies de la traînée
+    leds.forEach((n,k)=>{ const lag=k? k*Math.min(34, P*.055) : 0;
+      if(k) n.style.opacity=TMB.G[k-1];
+      const a=n.animate([{transform:'translateX(0)'},{transform:'translateX('+W+'px)'}],{duration:P, iterations:Infinity, direction:'alternate', easing:'cubic-bezier(.37,0,.63,1)'});
+      a.currentTime=Math.max(0, now-lag+P*1000); TMB.anims.push(a); });   // +P·1000 : jamais de temps négatif (même parité)
+  }
+  TMB.P=P;
+  // recalage doux : tempo changé ou petite dérive entre l'horloge du son et celle de l'écran
+  TMB.iv=setInterval(()=>{ if(!metro || !train.on){ tmbRun(); return; } const P2=60000/Math.max(30, state.bpm||90);
+    if(Math.abs(P2-TMB.P)>.5){ tmbRun(); return; }
+    const a=TMB.anims[0]; if(!a) return; const want=tmbPhase(P2)+P2*1000, d=((want-a.currentTime)%(2*P2)+3*P2)%(2*P2)-P2;
+    if(Math.abs(d)>12) TMB.anims.forEach((x,k)=>{ x.currentTime+=d; }); }, 400);
+}
+{ const _mu=metroUI; metroUI=function(){ const r=_mu.apply(this, arguments); try{ tmbRun(); }catch(_){} return r; }; }
+try{ new MutationObserver(()=>{ const tr=document.documentElement.classList.contains('training'); if(tr!==TMB.tr){ TMB.tr=tr; try{ tmbRun(); }catch(_){} } }).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); }catch(_){}
 const CHK_WRONG_FAST=3;
 /* faute : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début */
 function chkError(wp, why){
@@ -10284,7 +10329,7 @@ async function trainStart(id, lv, timed){
   lv=lv||0;
   const start=l.key||train.prevKey||state.key;
   clearInterval(train.clk);
-  Object.assign(train,{on:true, id, start, lv, keys:trainKeys(start, lv), i:0, errs:0, wait:false, t0:0, tEnd:0, timed:timed!==false});
+  Object.assign(train,{on:true, id, start, lv, keys:trainKeys(start, lv), i:0, errs:0, wait:false, t0:0, tEnd:0, timed:false});   // v628 (demande) : plus de chrono, on joue avec le métronome
   state.cur=id; keyFor=id; state.key=train.keys[0]; state.display='curve';
   if(!paused){ paused=true; pausedLeft=nextAt? Math.max(0,nextAt-performance.now()) : config.interval*1000; updatePauseBtn(); }
   document.documentElement.classList.add('training');
@@ -10457,7 +10502,7 @@ function trainEnd(all){
     chkMsg(L.name+' : '+n+' erreur'+(n>1?'s':''),'bad');
     e.innerHTML='<div><h3></h3><p></p><div class="te-btns"><button type="button" class="btn primary" id="te-again">Recommencer</button><button type="button" class="btn" id="te-done">Autre mode</button></div></div>';
     e.querySelector('h3').textContent=L.name+' : terminé';
-    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+(train.timed? ' en '+trFmt(trainMs()) : '')+'. Pas d\'étoile cette fois : 0 faute = ★★★, 1 faute = ★★☆, 2 fautes = ★☆☆ (et un record de temps sans faute).';
+    e.querySelector('p').textContent=n+' erreur'+(n>1?'s':'')+(train.timed? ' en '+trFmt(trainMs()) : '')+'. Pas d\'étoile cette fois : 0 faute = ★★★, 1 faute = ★★☆, 2 fautes = ★☆☆.';
     const lv=train.lv, id=train.id, tm=train.timed; $('te-again').onclick=()=>trainStart(id, lv, tm);
     $('te-done').onclick=()=>{ trainStop(); trOpen(id); };
     e.hidden=false; return;
