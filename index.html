@@ -684,7 +684,7 @@ html.touch .sel-work{bottom:calc(58px + env(safe-area-inset-bottom, 0px)); font-
 /* v633 : barre du panneau métronome (plus grande, dans le flux) */
 .tr-metro.mp-bar{position:relative; top:auto; right:auto; width:100%; height:18px; border-radius:10px; margin:4px 0 12px; cursor:default; z-index:auto}
 .tr-metro.mp-bar i{width:15px; height:15px; margin-top:-7.5px; left:1.5px}
-#pause-btn path.pp-m{transition:d .32s cubic-bezier(.4,0,.2,1)}   /* v631 : triangle ⇄ carré */
+#pause-btn path.pp-m, #ed-play path.pp-m{transition:d .32s cubic-bezier(.4,0,.2,1)}   /* v631 : triangle ⇄ carré */
 @media (prefers-reduced-motion: reduce){ /* v633 : barre du panneau métronome (plus grande, dans le flux) */
 .tr-metro.mp-bar{position:relative; top:auto; right:auto; width:100%; height:18px; border-radius:10px; margin:4px 0 12px; cursor:default; z-index:auto}
 .tr-metro.mp-bar i{width:15px; height:15px; margin-top:-7.5px; left:1.5px}
@@ -2903,7 +2903,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 639</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 640</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -2955,7 +2955,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
               <button class="chip dur-chip ed-ico" id="ed-relever" aria-label="Relever un lick (capturer un son, boucle, ralenti)" title="Relever un lick (capturer un son, boucle, ralenti)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.5a5 5 0 0 1 10 0c0 2.6-1.6 3.6-2.6 4.6-.9.9-1 1.7-1.2 2.9-.3 1.8-1.6 3-3.2 3-1.4 0-2.5-.9-2.9-2.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 9.6a2 2 0 0 1 4 0c0 1.2-1.2 1.6-1.6 2.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-kbtn" aria-label="Afficher le clavier" title="Afficher le clavier" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.2 6v7.5M12 6v7.5M16.8 6v7.5M7.2 13.5v5M12 13.5v5M16.8 13.5v5" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 6h3.2v7.5H5.6zM10.4 6h3.2v7.5h-3.2zM15.2 6h3.2v7.5h-3.2z" fill="currentColor"/></svg></button>
               <button class="chip dur-chip ed-ico" id="ed-undo" aria-label="Effacer la dernière note" title="Effacer la dernière note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9.2L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-              <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="chip dur-chip ed-ico danger" id="ed-clear" aria-label="Tout effacer" title="Tout effacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="chip dur-chip ed-ico" id="ed-play" aria-label="Écouter le lick" title="Écouter le lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pp-m" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" style="d:path(&quot;M7.5 5 L19 12 L19 12 L7.5 19 Z&quot;)"/></svg></button>
             </div>
             <!-- v404 : width 0 + min-width 100 % → le bouton prend la largeur des outils sans l'élargir (les 2 pavés restent côte à côte) ; v508 (demande) : moitié de la largeur, centré -->
             <button class="btn primary" id="ed-save" aria-label="Enregistrer le lick" title="Enregistrer le lick" style="width:0;min-width:36%;align-self:flex-end;white-space:nowrap;line-height:1.15;padding-left:6px;padding-right:6px">Save</button>
@@ -8946,6 +8946,14 @@ function buildEditor(){
       e.preventDefault(); const s=Math.max(edLo(),Math.min(edHi(),x.s+(e.key==='ArrowUp'?1:-1))); setPitch(s); }
   });
   $('ed-listen').onclick=listenEditor;
+  // v640 (demande) : bouton ▶ dans le pavé de droite de l'éditeur : écoute le lick écrit ; ■ pendant l'écoute (un toucher arrête)
+  { const b=$('ed-play'); let until=0, tm=0;
+    const ui=on=>{ const p=b.querySelector('path.pp-m'); if(p) p.style.d=on? PP_SQ : PP_TRI; b.setAttribute('aria-pressed', on); const t=on? 'Arrêter l\'écoute' : 'Écouter le lick'; b.title=t; b.setAttribute('aria-label', t); };
+    b.onclick=()=>{ clearTimeout(tm);
+      if(performance.now()<until){ until=0; stop(); ui(false); return; }
+      if(!ed_.notes.length){ edMsg('Ajoute au moins une note pour écouter.'); return; }
+      listenEditor(); const L0=edLick(), dur=(lickBars(L0)*8)*(60/Math.max(30,state.bpm||90)/2)*1000+900; until=performance.now()+dur; ui(true);
+      tm=setTimeout(()=>{ until=0; ui(false); }, dur); }; }
   $('ed-save').onclick=()=>nmOpen();   // v409 : d'abord le clavier pour le nom, puis « Terminer » enregistre
   // v405 : bouton Accords = affiche / cache les cases d'accords (sous les boutons)
   // v406 : bouton Accords = mode accords : les temps s'allument sur la portée, toucher un temps ouvre le camembert des notes
@@ -11952,8 +11960,10 @@ function renderEdScore(){
   if(ed_.sel!=null && ed_.sel>=ed_.notes.length) ed_.sel=null;
   const box=$('ed-score'), wrap=box.parentElement, sl=wrap.scrollLeft;
   // v503 (demande de l'utilisateur) : lick ouvert (double-clic) = toute la portée visible dans la largeur, jusqu'à ce qu'on touche une note ou qu'on écrive
-  if(ed_.fitAll && (ed_.sel!=null || ed_.notes.length!==ed_.fitN || ed_.chMode)) ed_.fitAll=false;
-  const FIT=!!ed_.fitAll || !!ed_.chMode;   // v511 (demande) : en mode accords, tout le lick dézoomé dans le cadre
+  if(ed_.fitAll && (ed_.sel!=null || ed_.notes.length!==ed_.fitN)) ed_.fitAll=false;
+  // v640 (demande : « dans l'éditeur garde toujours le même espacement ») : plus jamais de portée resserrée ; un lick long DÉFILE.
+  // ed_.fitAll sert seulement à montrer le DÉBUT du lick à l'ouverture (clé visible) tant qu'on n'a rien touché
+  const FIT=false;
   { const kl=document.getElementById('ed-key-lab'); if(kl) kl.textContent=edKeyName(); }   // v507
   { const cb=document.getElementById('ed-chbtn'); if(cb && cb.getAttribute('aria-pressed')!==String(!!ed_.chMode)) cb.setAttribute('aria-pressed',String(!!ed_.chMode)); }
   drawScore(box, edLick(), ed_.wk||'C', {sel:ed_.chMode? null : ed_.sel, onDown:startDrag, hand:ed_.two? ed_.hand : 'r', onHand:setHand, chordMode:!!ed_.chMode, chSel:chPop.p, onBeat:chOpen}, {ks:edKS(), fitH:edFitH(), whole:FIT,   /* v510 : à l'ouverture aussi la portée garde la taille du cadre (tout le lick resserré dans la largeur) */ k:document.getElementById('ed-kbtn')?.classList.contains('on')? 1 : 0.88});   // v406 : mode accords ; v413 : armure de la tonalité d'écriture
@@ -11965,6 +11975,7 @@ function renderEdScore(){
   const vw=wrap.clientWidth, x=ed_.sel!=null? (R.exA||R.ex)[ed_.sel] : null;
   if(drag && drag.pan) wrap.scrollLeft=sl;
   // v420 : on garde le début (clé visible) tant que la note suivie y tient ; sinon la fin écrite reste aux 3/4 de l'écran
+  else if(ed_.sel==null && ed_.fitAll) wrap.scrollLeft=0;
   else if(ed_.sel==null){ const xs=(R.exA||R.ex||[]).filter(v=>v!=null), ex=xs.length? xs[xs.length-1] : 0; wrap.scrollLeft=ex<vw*0.7? 0 : Math.max(0, ex-vw*0.6); }   /* v422 : suit la dernière note écrite (pas la fin de la portée) */
   else if(x!=null && x<vw*0.75) wrap.scrollLeft=0;
   else if(x!=null && (x<sl+30 || x>sl+vw-40)) wrap.scrollLeft=Math.max(0, x-vw*0.4);
@@ -12061,7 +12072,7 @@ function fillRests(notes){
 function listenEditor(){
   if(!ed_.notes.length){ edMsg('Ajoute au moins une note pour écouter.'); return; }
   stop(); const p=audioReady(); if(p){ p.then(listenEditor); return; }
-  const t0=ac.currentTime+0.1, k=KEYS[0];
+  const t0=ac.currentTime+0.1, k=keyObj(ed_.wk||'C');   // v640 : les notes sont écrites dans la tonalité d'écriture (avant : toujours jouées en do)
   const L0=edLick();
   if(mic) mic.muteUntil=performance.now()+(at(t0,lickBars(L0)*8)-t0+0.8)*1000; // le micro n'écoute pas le piano
   [L0.notes].concat(L0.lh? [L0.lh] : []).forEach(ns=>events({notes:ns},k).forEach(e=>{ if(e.midi!==null && !e.cont){ const t=at(t0,e.pos), d=(at(t0,e.end)-t)*0.95; e.ga.forEach((y,j)=>lead(y.midi, t-GRACE_T*(e.ga.length-j), GRACE_T*0.95)); lead(e.midi,t,d); e.xs.forEach(y=>lead(y.midi,t,d)); } }));   // v343 : les 2 mains
