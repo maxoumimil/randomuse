@@ -676,9 +676,11 @@ html.touch .sel-work{bottom:calc(58px + env(safe-area-inset-bottom, 0px)); font-
 .train-clock[hidden]{display:none}
 /* v628 (demande) : plus de chrono pendant l'entraînement ; métronome = rainure creusée + LED qui se balance (traînée qui s'estompe) */
 #train-clock{display:none !important}
-.tr-metro{position:absolute; top:15px; right:76px; width:min(32%, 150px); height:12px; border-radius:7px; z-index:6; cursor:pointer; overflow:hidden;
+.tr-metro{position:absolute; top:15px; right:104px; width:min(32%, 150px); height:12px; border-radius:7px; z-index:6; cursor:pointer; overflow:hidden;
   background:linear-gradient(180deg,#040309,#100d22); box-shadow:inset 0 2px 4px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.08), 0 -1px 0 rgba(0,0,0,.35)}
 .tr-metro[hidden]{display:none}
+.tr-metro-set{position:absolute; top:9px; right:70px; width:24px; height:24px; padding:0; z-index:6}
+.tr-metro-set[hidden]{display:none}
 /* v633 : barre du panneau métronome (plus grande, dans le flux) */
 .tr-metro.mp-bar{position:relative; top:auto; right:auto; width:100%; height:18px; border-radius:10px; margin:4px 0 12px; cursor:default; z-index:auto}
 .tr-metro.mp-bar i{width:15px; height:15px; margin-top:-7.5px; left:1.5px}
@@ -2725,6 +2727,8 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       <button class="disp-btn" id="edit-cur" aria-label="Modifier ce lick" title="Modifier ce lick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 8l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <!-- v628 (demande) : métronome de l'entraînement = barre creusée en haut à droite du cadre, une LED fait l'aller-retour à chaque temps -->
       <div class="tr-metro" id="tr-metro" role="button" tabindex="0" aria-label="Métronome : toucher pour démarrer ou arrêter" title="Métronome" hidden><i class="tmb-led"></i></div>
+      <!-- v634 (demande) : petit bouton carré à curseurs à côté de la barre = réglages du métronome -->
+      <button class="disp-btn tr-metro-set" id="tr-metro-set" type="button" aria-label="Régler le métronome" title="Régler le métronome" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.2 9.2h9.6M7.2 14.8h9.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-opacity=".75"/><circle cx="10.2" cy="9.2" r="2" fill="currentColor"/><circle cx="14.6" cy="14.8" r="2" fill="currentColor"/></svg></button>
       <div class="check-msg" id="check-msg" role="status" aria-live="polite" hidden></div>
       <!-- v454 : entraînement sur un lick (tonalité demandée + progression) et écran de fin -->
       <div class="train-hud" id="train-hud" hidden></div>
@@ -2899,7 +2903,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 633</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 634</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4922,7 +4926,9 @@ function setBpm(v, save){
 try{ const b=+localStorage.getItem('gl-bpm'); if(b>=40&&b<=240) state.bpm=b; }catch(_){}
 const metroWrap=$('metro-wrap'), metroPop=$('metro-pop');
 document.body.appendChild(metroPop); // posé à la racine : sa position fixe ne dépend d'aucun parent (et ne rallonge pas la page)
+let metroAnchor=null;   // v634 : bouton depuis lequel le panneau est ouvert (sinon le bouton métronome du bas)
 function openMetro(on){
+  if(!on) metroAnchor=null;
   if(on) metroPlace(true);
   metroPop.classList.toggle('open',on); metroWrap.classList.toggle('open',on); $('metro-btn').setAttribute('aria-expanded',on);
   const t=on?'Fermer le métronome':'Métronome'; $('metro-btn').title=t; $('metro-btn').setAttribute('aria-label',t);
@@ -4931,9 +4937,9 @@ function openMetro(on){
    s'il ne tient pas en hauteur dans la fenêtre, il est réduit (jusqu'à 45 %) */
 function metroPlace(force){
   if(!force && !metroPop.classList.contains('open')) return;
-  const pw=$('pie-wrap'), pie=$('pie'), btn=$('metro-btn'), m=12;
+  const pw=$('pie-wrap'), pie=$('pie'), btn=metroAnchor || $('metro-btn'), m=12;
   const row=getComputedStyle(pw.parentElement).flexDirection==='row';
-  const underPie=row && !pw.hidden && !state.hidePie && pie.getBoundingClientRect().width>0;
+  const underPie=!metroAnchor && row && !pw.hidden && !state.hidePie && pie.getBoundingClientRect().width>0;
   const W=metroPop.offsetWidth, H=metroPop.offsetHeight;
   let x, y, ox;
   if(underPie){ const r=pie.getBoundingClientRect(); x=r.left+r.width/2-W/2; y=r.bottom+m; ox='50% 0'; }
@@ -4952,7 +4958,8 @@ $('metro-btn').onclick=()=>openMetro(!metroPop.classList.contains('open'));
 $('metro-run').onclick=()=>{ metro? metroStop() : metroStart(); };
 $('bpm-minus').onclick=()=>{ setBpm(state.bpm-1,true); restartIfPlaying(); };
 $('bpm-plus').onclick=()=>{ setBpm(state.bpm+1,true); restartIfPlaying(); };
-document.addEventListener('pointerdown', e=>{ if(metroPop.classList.contains('open') && !metroWrap.contains(e.target) && !metroPop.contains(e.target)) openMetro(false); });
+document.addEventListener('pointerdown', e=>{ if(metroPop.classList.contains('open') && !metroWrap.contains(e.target) && !metroPop.contains(e.target) && !(e.target.closest && e.target.closest('#tr-metro-set'))) openMetro(false); });
+$('tr-metro-set').onclick=e=>{ e.stopPropagation(); const b=$('tr-metro-set'); if(metroPop.classList.contains('open') && metroAnchor===b){ openMetro(false); return; } metroAnchor=b; openMetro(true); };   // v634
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && metroPop.classList.contains('open')){ openMetro(false); $('metro-btn').focus(); } });
 
 /* historique des licks affichés : ⏮ revient en arrière, ⏭ repart en avant (puis au hasard) */
@@ -9884,6 +9891,7 @@ function tmbPhase(P){ const c=metro.clicks.length? metro.clicks[metro.clicks.len
 function tmbRun(){
   tmbStop();
   const bars=[[tmbEl('tr-metro'), train.on], [tmbEl('mp-bar'), true]].filter(b=>b[0]);
+  { const sb=document.getElementById('tr-metro-set'); if(sb) sb.hidden=!train.on; }
   bars.forEach(([el,show])=>{ if(el.id==='tr-metro') el.hidden=!show; el.classList.toggle('on', !!(show && metro && ac)); });
   if(!(metro && ac)) return;
   const P=60000/Math.max(30, state.bpm||90), now=tmbPhase(P);
