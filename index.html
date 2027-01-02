@@ -2903,7 +2903,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 636</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 637</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -5874,12 +5874,16 @@ function omrRead(img){
     if(c2(x,y) || c2(x-1,y) || c2(x+1,y) || c2(x,y-1) || c2(x,y+1)) continue;
     const qx=Math.round(s*.55), qy=Math.round(s*.4); if((c2(x+qx,y)+c2(x-qx,y)+c2(x,y+qy)+c2(x,y-qy))<3) continue;
     const r=ring(x,y,s*.55,s*.4); if(r<0.8) continue;
+    // v637 : l'espace ENTRE deux barres de doubles croches (fermé par les hampes) ressemble à une blanche : là, les barres continuent sur les côtés
+    { const bx=Math.round(s*1.05), by=Math.round(s*.36); if(c2(x-bx,y-by)+c2(x+bx,y-by)+c2(x-bx,y+by)+c2(x+bx,y+by)>=2) continue; }
     if(heads.some(h=>Math.abs(h.x-x)<s*.9 && Math.abs(h.y-y)<s*.6)) continue;
     heads.push({x, y, filled:false, comp:0, hollowScore:r}); }
   // têtes creuses : garder la meilleure par zone
   for(let i=heads.length-1;i>=0;i--){ const h=heads[i]; if(h.filled) continue; if(heads.some((o,j)=>j!==i && !o.filled && Math.abs(o.x-h.x)<s*.8 && Math.abs(o.y-h.y)<s*.5 && (o.hollowScore>h.hollowScore || (o.hollowScore===h.hollowScore && j<i)))) heads.splice(i,1); }
   // bords gauche / droit de chaque tête
-  heads.forEach(h=>{ const y=Math.round(h.y); let L=Math.round(h.x), R=L; if(h.filled){ while(c2(L-1,y)) L--; while(c2(R+1,y)) R++; if(R-L>s*1.9){ L=Math.round(h.x-s*.65); R=Math.round(h.x+s*.65); } }
+  // v637 : bords mesurés un peu au-dessus / au-dessous du centre (une ligne supplémentaire traverse souvent la tête en son milieu et élargirait la mesure)
+  heads.forEach(h=>{ const y=Math.round(h.y); let L=Math.round(h.x), R=L; if(h.filled){ const ext=dy=>{ const yy=Math.round(h.y+dy*s); if(!c2(Math.round(h.x),yy)) return null; let a=Math.round(h.x), b=a; while(c2(a-1,yy)) a--; while(c2(b+1,yy)) b++; return [a,b]; }; const e1=ext(-.26), e2=ext(.26);
+    if(e1 && e2 && Math.max(e1[1],e2[1])-Math.min(e1[0],e2[0])<=s*1.9){ L=Math.min(e1[0],e2[0]); R=Math.max(e1[1],e2[1]); } else { while(c2(L-1,y)) L--; while(c2(R+1,y)) R++; } if(R-L>s*1.9){ L=Math.round(h.x-s*.65); R=Math.round(h.x+s*.65); } }
     else { L=Math.round(h.x-s*.62); R=Math.round(h.x+s*.62); } h.L=L; h.R=R;
     if(!h.comp) h.comp=lab[y*W+L] || lab[y*W+R] || 0; });
   // 3c) hampes : longue suite verticale juste à droite (vers le haut) ou à gauche (vers le bas) de la tête
@@ -5957,7 +5961,14 @@ function omrRead(img){
   heads.forEach(h=>{ if(h.acc!==undefined) return; const x0=Math.round(h.L-s*1.5), x1=h.L-2, y0=Math.round(h.y-s*2.1), y1=Math.round(h.y+s*1.3);
     const strokes=[]; for(let x=x0;x<=x1;x++){ let best=0, b0=0, y=y0; while(y<=y1){ if(!c2(x,y)){ y++; continue; } let e=y; while(e+1<=y1 && c2(x,e+1)) e++; if(e-y+1>best){ best=e-y+1; b0=y; } y=e+1; }
       if(best>=s*1.25 && best<=s*2.9){ const S=strokes[strokes.length-1]; if(S && x-S.x1<=1){ S.x1=x; S.t=Math.min(S.t,b0); S.b=Math.max(S.b,b0+best-1); } else strokes.push({x0:x, x1:x, t:b0, b:b0+best-1}); } }
-    if(!strokes.length) return;
+    if(!strokes.length || strokes.some(S=>c2(S.x0, S.t-2) && c2(S.x0, S.t-Math.round(s*.6)) || c2(S.x0, S.b+2) && c2(S.x0, S.b+Math.round(s*.6)))){
+      // v637 : ♭ dont le trait se confond avec la hampe de la note d'avant : on le reconnaît à sa PANSE (ventre rempli juste à gauche de la tête, à sa hauteur),
+      // avec un trait qui monte à gauche et rien qui descend sous la tête (un bécarre / dièse descend, une simple hampe n'a pas de panse)
+      let xs=-1, bestUp=0; for(let x=Math.round(h.L-s*1.3); x<=Math.round(h.L-s*.35); x++){ let yy=Math.round(h.y+s*.3), n=0; while(c2(x,yy-n) && n<s*4) n++; if(n>bestUp){ bestUp=n; xs=x; } }
+      if(xs>0 && bestUp>=s*1.1){ const bx0=xs+2, bx1=h.L-2, by0=Math.round(h.y-s*.35), by1=Math.round(h.y+s*.35), ar=Math.max(1,(bx1-bx0+1)*(by1-by0+1));
+        let down=false; for(let x=xs;x<=bx1;x++){ if(c2(x, Math.round(h.y+s*.85)) && c2(x, Math.round(h.y+s*.6))) { down=true; break; } }
+        if(bx1>bx0 && sum(bx0,by0,bx1,by1)>=ar*.22 && !down) h.acc=-1; }
+      return; }
     // une hampe d'une autre note passe par là ? (trait plus long que la fenêtre) → on ne conclut rien
     if(strokes.some(S=>c2(S.x0, S.t-2) && c2(S.x0, S.t-Math.round(s*.6)) || c2(S.x0, S.b+2) && c2(S.x0, S.b+Math.round(s*.6)))) return;
     if(strokes.length===1){ const S=strokes[0], right=sum(S.x1+1, S.t, x1, S.b), rb=sum(S.x1+1, Math.round(S.t+(S.b-S.t)*.5), x1, S.b); if(right>0 && rb>=right*.6 && S.b>h.y-s*.2) h.acc=-1; }
@@ -6004,10 +6015,10 @@ async function omrFromBlob(blob){
     const run=sc=>{ const W=Math.max(1, Math.round(IW*sc)), H=Math.max(1, Math.round(IH*sc)), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
       const g=cv.getContext('2d', {willReadFrequently:true}); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.imageSmoothingEnabled=sc<=1.5; g.imageSmoothingQuality='high'; g.drawImage(img,0,0,W,H); /* gros agrandissement : SANS lissage (bords nets) */ return omrRead(g.getImageData(0,0,W,H)); };
     await new Promise(r=>setTimeout(r, 30));   // laisse le message s'afficher
-    // mesuré : lecture fiable quand l'interligne fait ≈ 11 à 22 px → l'image est agrandie / réduite pour viser ≈ 13 px, puis relue
-    let sc=Math.min(1, 1800/Math.max(IW, IH)), r=run(sc);
+    // v637 mesuré (captures JPEG floues du téléphone) : fiable quand l'interligne fait ≈ 15 à 26 px → l'image n'est plus réduite inutilement et vise ≈ 17 px
+    let sc=Math.min(1, 2600/Math.max(IW, IH)), r=run(sc);
     if(!r.ok){ const up=Math.min(2.6, MAXD/Math.max(IW, IH)); if(up>sc*1.3){ sc=up; r=run(sc); } }
-    if(r.ok && (r.s<11.5 || r.s>22)){ const s2=Math.min(sc*13/r.s, MAXD/Math.max(IW, IH)); if(Math.abs(s2-sc)>sc*.08){ const r2=run(s2); if(r2.ok) r=r2; } }
+    if(r.ok && (r.s<12.5 || r.s>26)){ const s2=Math.min(sc*(r.s<12.5? 17 : 20)/r.s, MAXD/Math.max(IW, IH)); if(Math.abs(s2-sc)>sc*.08){ const r2=run(s2); if(r2.ok) r=r2; } }
     URL.revokeObjectURL(url);
     if(!r.ok){ edMsg(r.why+' Essaie une capture plus nette, centrée sur la portée.'); return; }
     const nn=r.notes.filter(n=>!n.rest).length; if(!nn){ edMsg('Je vois une portée mais aucune note. Essaie une capture plus grande ou plus nette.'); return; }
