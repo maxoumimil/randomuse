@@ -440,7 +440,7 @@ html.touch:not(#_):not(#__) #lk-bar .disp-btn:hover, html.touch:not(#_):not(#__)
 .ch-pop.tr-pop .tr-kb .nm-row{gap:var(--trg)}
 .ch-pop.tr-pop .nm-key.tr-key{height:var(--trk); font-size:clamp(14px, 2.4dvh, 17px); padding:0 8px; border-radius:12px}
 .ch-pop.tr-pop .tr-key .tr-star{font-size:clamp(18px, 3.2dvh, 24px)}
-.ch-pop.tr-pop .tr-half svg{width:clamp(22px, 4dvh, 30px); height:clamp(22px, 4dvh, 30px)}
+.ch-pop.tr-pop .tr-half svg{width:clamp(30px, 5.2dvh, 40px); height:clamp(30px, 5.2dvh, 40px)}
 /* très peu de hauteur (téléphone en paysage) : la petite phrase sous l'interrupteur et le sous-titre d'Exploration disparaissent */
 @media (max-height:440px){ .ch-pop.tr-pop .tr-cue-note, .tr-pop .tr-free .tr-sub{display:none !important} .tr-pop .nm-box{--trk:clamp(36px, calc((100dvh - 170px) / 4.4), 52px)} }
 .tr-pop .tr-free .tr-sub{display:block; font-size:11px; font-weight:600; opacity:.7; margin-top:2px}
@@ -697,7 +697,7 @@ html.training .play-btns>.btn-grp:last-child{grid-column:1/-1; justify-self:end;
 .tr-pop .tr-split{position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; gap:8px}
 .tr-pop .tr-half{display:grid; place-items:center; border-radius:inherit; border-radius:14px; border:1.5px solid var(--c); background:color-mix(in srgb, var(--c) 28%, rgba(20,16,44,.9)); color:#fff; cursor:pointer; outline:none}
 .tr-pop .tr-half:hover, .tr-pop .tr-half:focus-visible{background:color-mix(in srgb, var(--c) 48%, rgba(20,16,44,.9)); box-shadow:0 0 14px color-mix(in srgb, var(--c) 60%, transparent)}
-.tr-pop .tr-half svg{width:30px; height:30px}
+.tr-pop .tr-half svg{width:40px; height:40px}
 .tr-pop .tr-title{color:#fff; font-weight:700}
 /* v461 : clavier recentré au milieu de l'écran ; titre = nom du lick, bouton chronos à droite (centré verticalement) */
 .tr-pop .nm-box{top:0; align-content:center; box-sizing:border-box; padding:calc(60px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom))}
@@ -2892,7 +2892,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 628</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 629</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -10534,7 +10534,7 @@ function trOpen(id, fresh, recLv){
   const pop=document.createElement('div'); pop.className='ch-pop nm-pop tr-pop'; trPop.el=pop;
   // v466 : la flèche retour est dans la ligne du titre (← nom ⏱), tout le bloc a la même largeur
   pop.innerHTML='<div class="nm-box"><div class="tr-wrap"><div class="tr-head"><button class="nm-back tr-back" type="button" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nm-name tr-title"></div>'
-    +'<button type="button" class="tr-chr" aria-pressed="false" aria-label="Voir mes chronos" title="Voir mes chronos">'+ICO_CLOCK+'</button></div>'
+    +'<button type="button" class="tr-chr" aria-pressed="false" aria-label="Voir mes chronos" title="Voir mes chronos" hidden>'+ICO_CLOCK+'</button><span class="tr-chr-sp" aria-hidden="true"></span></div>'
     +'<div class="tr-cue" role="group" aria-label="Ce qui t\'est annoncé"><button type="button" data-cue="key">Tonalité</button><button type="button" data-cue="chord">1er accord</button></div>'
     +'<div class="tr-cue-note" hidden></div>'
     +'<div class="nm-kb tr-kb" role="group" aria-label="Modes d\'entraînement"></div></div></div>';
@@ -10568,7 +10568,7 @@ function trOpen(id, fresh, recLv){
   // v464 (demande) : la case LIBRE remplace l'ancien bouton œil (déchiffrage libre : le lick du moment, sans chrono ni étoile)
   { const rw=document.createElement('div'); rw.className='nm-row';
     const b=document.createElement('button'); b.type='button'; b.className='nm-key tr-key tr-free'; b.style.setProperty('--c','#5CF2FF');
-    b.innerHTML='<span class="tr-txt"><span class="tr-nm">Exploration</span><small class="tr-sub">le lick du moment, sans chrono</small></span>';
+    b.innerHTML='<span class="tr-txt"><span class="tr-nm">Exploration</span><small class="tr-sub">le lick du moment, à ton rythme</small></span>';
     b.setAttribute('aria-label','Exploration : joue le lick du moment, l\'appli vérifie tes notes');
     b.addEventListener('click',e=>{ e.stopPropagation(); trClose(()=>{ if(!(mic && mic.owner==='play')) micStart('play'); }); });
     rw.appendChild(b); kb.appendChild(rw);
@@ -10588,7 +10588,7 @@ function trOpen(id, fresh, recLv){
         if(lock){ toast('Gagne au moins '+TR_STAR_FREE+' étoiles sur les 12 (½ ton, ton, quarte, quinte) pour débloquer le hasard : tu en as '+sum4+'.'); return; }
         // v459 (demande) : le texte de la case dézoome, la case se sépare en deux : horloge (chrono) / horloge barrée (sans chrono)
         const h=e.target.closest && e.target.closest('.tr-half');
-        if(h){ const tm=h.dataset.tm==='1'; trClose(()=>trainStart(id, lv, tm)); return; }
+        if(h){ const tm=h.dataset.tm==='1'; trClose(()=>{ trainStart(id, lv, tm); try{ if(tm){ if(!metro) metroStart(); } else if(metro) metroStop(); }catch(_){} }); return; }   // v629 : avec / sans métronome
         if(!b.classList.contains('split')) trSplit(b); });
       b.addEventListener('keydown',e=>{ const h=e.target.closest && e.target.closest('.tr-half');
         if(h && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); e.stopPropagation(); h.click(); } });
@@ -10607,6 +10607,9 @@ function trOpen(id, fresh, recLv){
   document.body.appendChild(pop);
 }
 const ICO_CLOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.5l3 2M10 2.5h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// v629 (demande) : les logos chrono sont remplacés par des métronomes (un barré = sans métronome)
+const ICO_METRO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5 9.4 3.5h5.2l3.4 17z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 20.5h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.3" fill="currentColor"/><path d="M12 16.6 18.6 3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M14.3 11.2l3.4 1.7.9-1.9-3.4-1.7z" fill="currentColor"/></svg>';
+const ICO_NOMETRO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5 9.4 3.5h5.2l3.4 17z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 20.5h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.3" fill="currentColor"/><path d="M12 16.6 18.6 3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M14.3 11.2l3.4 1.7.9-1.9-3.4-1.7z" fill="currentColor"/><path d="M4 3.5l16 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const ICO_NOCLOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.5l3 2M10 2.5h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 4l16 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 let reduceM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } };
 /* remet une case séparée dans son état normal (quand on en choisit une autre) */
@@ -10623,8 +10626,8 @@ function trSplit(b){
   const make=()=>{
     b.classList.add('split');
     const sp=document.createElement('span'); sp.className='tr-split';
-    sp.innerHTML='<span class="tr-half" role="button" tabindex="0" data-tm="1" aria-label="Avec chrono" title="Avec chrono">'+ICO_CLOCK+'</span>'
-      +'<span class="tr-half" role="button" tabindex="0" data-tm="0" aria-label="Sans chrono" title="Sans chrono">'+ICO_NOCLOCK+'</span>';
+    sp.innerHTML='<span class="tr-half" role="button" tabindex="0" data-tm="1" aria-label="Avec métronome" title="Avec métronome (le rythme est vérifié)">'+ICO_METRO+'</span>'
+      +'<span class="tr-half" role="button" tabindex="0" data-tm="0" aria-label="Sans métronome" title="Sans métronome (les notes seulement)">'+ICO_NOMETRO+'</span>';
     b.appendChild(sp);
     if(still) sp.querySelectorAll('.tr-half').forEach((h,j)=>h.animate(
       [{transform:'translateX('+(j?'-':'')+'50%) scaleX(.5)', opacity:.3},{transform:'none', opacity:1}],{duration:240, easing:'cubic-bezier(.2,1.2,.4,1)'}));
