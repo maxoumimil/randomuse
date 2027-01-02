@@ -1254,6 +1254,22 @@ html.touch #editor-sec .dur-row .dur-tools{display:grid !important; grid-templat
 html.touch #editor-sec .dur-row .dur-chip{width:auto !important; min-width:0 !important; height:42px !important}
 html.touch #editor-sec .dur-row .dur-chip svg{max-width:100%}
 html.touch #editor-sec #ed-save{flex:0 0 auto; min-height:36px}   /* v513 : plus petit */
+/* v642 (demande) : clavier virtuel ouvert → le bouton clavier « pulse » (anneau qui s'élargit) : on comprend qu'il faut le retoucher pour ranger le clavier */
+@keyframes edKbPulse{0%{box-shadow:0 0 0 0 rgba(92,242,255,.7)} 70%{box-shadow:0 0 0 11px rgba(92,242,255,0)} 100%{box-shadow:0 0 0 0 rgba(92,242,255,0)}}
+#ed-kbtn[aria-expanded="true"]{animation:edKbPulse 1.5s ease-out infinite; border-color:#5CF2FF !important; color:#5CF2FF}
+@media (prefers-reduced-motion: reduce){ #ed-kbtn[aria-expanded="true"]{animation:none; box-shadow:0 0 0 3px rgba(92,242,255,.6)} }/* v642 (demande : « réduire le bloc du bas, partition 2/3 – boutons 1/3 ») : plus de trou dans le pavé des durées ;
+   en PAYSAGE (peu de hauteur) : les 8 durées sur une rangée, les outils + Save sur une rangée, boutons moins hauts */
+html.touch #editor-sec .dur-row{align-items:start !important}
+html.touch #editor-sec #ed-durs{align-content:start !important; align-self:start}
+@media (orientation:landscape) and (max-height:560px){
+  html.touch #editor-sec #ed-durs{grid-template-columns:repeat(8,1fr) !important}
+  html.touch #editor-sec .dur-row .dur-col{flex-direction:row !important; align-items:stretch !important; height:auto}
+  html.touch #editor-sec .dur-row .dur-tools{grid-template-columns:repeat(auto-fit,minmax(0,1fr)) !important; grid-auto-flow:column; flex:1 1 auto; min-width:0}
+  html.touch #editor-sec .dur-row .dur-chip{height:38px !important}
+  html.touch #editor-sec #ed-save{min-width:60px !important; width:auto !important; align-self:stretch !important; min-height:0 !important; padding:0 12px !important}
+  html.touch #editor-sec #ed-opts .toggle, html.touch #editor-sec #ed-opts .seg{min-height:0}
+  html.touch #editor-sec .panel.editor > .group{gap:5px}
+}
 /* v425 : clavier ouvert : la portée remonte au-dessus du clavier */
 html.touch.kb-open #editor-sec:not([hidden]){padding-bottom:var(--kbh,0px) !important}
 html.touch.kb-open #editor-sec .panel.editor > .group{display:none !important}
@@ -2903,7 +2919,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 641</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 642</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
