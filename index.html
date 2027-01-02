@@ -678,6 +678,8 @@ html.touch .sel-work{bottom:calc(58px + env(safe-area-inset-bottom, 0px)); font-
 .tr-metro{position:absolute; top:15px; right:76px; width:min(32%, 150px); height:12px; border-radius:7px; z-index:6; cursor:pointer; overflow:hidden;
   background:linear-gradient(180deg,#040309,#100d22); box-shadow:inset 0 2px 4px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.08), 0 -1px 0 rgba(0,0,0,.35)}
 .tr-metro[hidden]{display:none}
+#pause-btn path.pp-m{transition:d .32s cubic-bezier(.4,0,.2,1)}   /* v631 : triangle ⇄ carré */
+@media (prefers-reduced-motion: reduce){ #pause-btn path.pp-m{transition:none} }
 .tr-metro i{position:absolute; left:1px; top:50%; width:10px; height:10px; margin-top:-5px; border-radius:50%; pointer-events:none; will-change:transform;
   background:radial-gradient(circle at 42% 38%, #fff 0, #c9fbff 28%, #5CF2FF 58%, rgba(92,242,255,0) 74%); box-shadow:0 0 7px 2px rgba(92,242,255,.75)}
 .tr-metro i.tmb-g{box-shadow:none; background:radial-gradient(circle, rgba(170,248,255,.95) 0, rgba(92,242,255,.6) 45%, rgba(92,242,255,0) 72%)}
@@ -2892,7 +2894,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 630</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 631</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -4999,10 +5001,13 @@ function updatePauseBtn(){
   const b=$('pause-btn'); if(!b) return;
   const on=!!(playing && oneShot), st=on? 's' : 'p';
   if(b.dataset.st===st) return; b.dataset.st=st;   // ne remplacer l'icône que si l'état change (un clic pendant le remplacement serait perdu)
-  b.innerHTML=on? ICON_STOPL : ICON_RESUME;
+  // v631 (demande) : le triangle SE TRANSFORME en carré (et inversement) : un seul tracé à 4 points dont la forme est animée (CSS d)
+  let p=b.querySelector('path.pp-m'); if(!p){ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pp-m" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>'; p=b.querySelector('path.pp-m'); p.style.d=PP_TRI; }
+  p.style.d=on? PP_SQ : PP_TRI;
   const t=on? 'Arrêter l\'écoute' : 'Écouter le lick'; b.setAttribute('aria-label', t); b.title=t; b.setAttribute('aria-pressed', on);
   b.disabled=false; b.style.opacity='';
 }
+const PP_TRI='path("M7.5 5 L19 12 L19 12 L7.5 19 Z")', PP_SQ='path("M6.5 6.5 L17.5 6.5 L17.5 17.5 L6.5 17.5 Z")';
 const ICON_STOPL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
 $('pause-btn').onclick=()=>{ if(playing && oneShot) stop(); else playLickOnce(); setTimeout(updatePauseBtn, 0); };setInterval(()=>{
   updatePauseBtn();
