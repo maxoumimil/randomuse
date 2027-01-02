@@ -511,6 +511,7 @@ html.touch #crumbs[hidden] ~ #globe-btn{transform:translateY(-10px)}   /* racine
 .tm-svg.tm-rot .tm-labs, .tm-svg.tm-rot .tm-t-in, .tm-svg.tm-rot .tm-t-lk{opacity:0}
 .tree-map .tm-svg .tm-links, .tree-map .tm-svg .tm-ring{transition:opacity .22s ease-out}
 .tree-map .tm-svg.tm-moving .tm-links, .tree-map .tm-svg.tm-moving .tm-ring{opacity:0; transition:opacity .1s linear}   /* v647 */
+.tree-map .tm-svg.tm-snap .tm-links, .tree-map .tm-svg.tm-snap .tm-ring{transition:none !important}
 .tree-map .tm-ring, .tree-map .tm-cat{filter:none}
 .tree-map .tm-art *, .tree-map .tm-art{animation:none !important}
 .tree-map .tm-dim, .tree-map .tm-links .tm-ln, .tree-map .tm-labs g, .tree-map .tm-nodes > *{transition:none}/* v611 : arbre organique en ronds */
@@ -2922,7 +2923,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 647</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 648</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -6307,7 +6308,7 @@ function tmTween(s1, x1, y1, ms, th1, done){
     // On les efface le temps du trajet (les ronds, photos et dessins zooment normalement) et ils reviennent en fondu, nets, à l'arrivée.
     if(Math.abs(s1/(tm.rend? tm.rend.s : s1)-1)>.08) tm.svg.classList.add('tm-moving');
     const a=tm.svg.animate([{transform:from},{transform:to}],{duration:ms, easing:'cubic-bezier(.45,.05,.2,1)', fill:'forwards'}); tm.anim=a;
-    a.onfinish=()=>{ if(tm.anim!==a) return; tm.anim=null; a.cancel(); tmApply(); tm.svg.classList.remove('tm-moving'); if(done) done(); };
+    a.onfinish=()=>{ if(tm.anim!==a) return; tm.anim=null; a.cancel(); const sv=tm.svg; sv.classList.add('tm-snap'); tmApply(); sv.classList.remove('tm-moving'); if(done) done(); requestAnimationFrame(()=>requestAnimationFrame(()=>sv.classList.remove('tm-snap'))); };   // v648 : contours remis TOUT DE SUITE à l'arrivée (pas de clignotement avec la copie qui vole)
     return; }
   cancelAnimationFrame(tm.tw); clearTimeout(tm.cT); const s0=tm.s, x0=tm.x, y0=tm.y, th0=tm.th, t0=performance.now();
   let dth=0; if(th1!=null){ dth=th1-th0; dth=((dth+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; }   // plus court chemin
@@ -6479,14 +6480,13 @@ function tmFocus(n, ms){
   tm.focus=n.id; tmBackUI();
   // copies qui voyagent : le dossier (vers la gauche, en grand) et ses sous-dossiers (vers leur place sur tout l'écran)
   const D=ms||(lite? 380 : 620), C1={x:x1, y:y1, s, th}, tg=tmKidsLayout(n, s, x1, y1, th, true);
-  if(!trReduce() && !lite){
+  if(!trReduce()){   // v648 : en mode léger aussi, le dossier touché VOLE en grandissant (avant : il grossissait d'un coup à l'arrivée) ; ses enfants, eux, apparaissent en fondu
     { const st=start.get(n), [X,Y]=tmScr(C1, n.dx, n.dy); if(n.pg){ n.pg.style.opacity='0'; tm.flyHide.push(n.pg); } tmFly(n, st.X, st.Y, st.r, X, Y, (n.rad||10)*n.z*s, st.o, D, 0); }
-    tg.forEach((t,i)=>{ const st=start.get(t.k); if(st) tmFly(t.k, st.X, st.Y, st.r, t.X, t.Y, t.r, st.o, D, Math.min(i,10)*22); }); }
+    if(!lite) tg.forEach((t,i)=>{ const st=start.get(t.k); if(st) tmFly(t.k, st.X, st.Y, st.r, t.X, t.Y, t.r, st.o, D, Math.min(i,10)*22); }); }
   tmTween(s, x1, y1, D, th, ()=>{ if(tm.fnode!==n) return; tmKidsLayout(n, s, x1, y1, th); tm.lth=null; tmLabels(); tmDim(n);
     if(tm.cards.length){ const [fx,fy]=tmScr({x:x1,y:y1,s,th}, n.dx, n.dy); tmCardsRender(fx, fy); }
     (tm.flyHide||[]).forEach(v=>{ v.style.opacity=''; }); tm.flyHide=[]; n.kids.forEach(k=>{ if(k.offpage) k.vis.forEach(v=>{ v.style.opacity='0'; }); });
     tm.cards.forEach(k=>{ if(k.dot) k.dot.style.opacity='0'; if(k.lg) k.lg.style.opacity='0'; });   // v618 : sous les cartes, plus de petits noms
-    if(lite && n.pg && n.pg.animate) n.pg.animate([{opacity:.5},{opacity:1}],{duration:200, easing:'ease-out'});
     n.kids.forEach((k,i)=>{ if(k.offpage) return; if(k.lick){ if(k.link && k.link.animate) k.link.animate([{opacity:0},{opacity:1}],{duration:300, fill:'backwards'}); return; } if(!k.pg || lite) k.vis.forEach(v=>{ if(v.animate && !v.classList.contains('tm-dim')) v.animate([{opacity:0},{opacity:1}],{duration:260, delay:Math.min(i,12)*18, easing:'ease-out', fill:'backwards'}); });
       else [k.lg, k.link].forEach(v=>{ if(v && v.animate) v.animate([{opacity:0},{opacity:1}],{duration:280, easing:'ease-out', fill:'backwards'}); }); });
     const fl=tm.fly; tm.fly=[]; requestAnimationFrame(()=>requestAnimationFrame(()=>fl.forEach(f=>{ f.a && f.a.cancel(); f.d.remove(); }))); });
