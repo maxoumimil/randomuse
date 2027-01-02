@@ -614,6 +614,7 @@ body:not(.v-licks) .tree-map.tm-embed{display:none}
   background:linear-gradient(160deg, rgba(255,179,71,.26), rgba(40,24,8,.85)); border:1.5px solid #FFB347; box-shadow:0 0 16px rgba(255,179,71,.38), inset 0 0 12px rgba(255,179,71,.18)}
 .save-sel:hover{box-shadow:0 0 24px rgba(255,179,71,.6), inset 0 0 14px rgba(255,179,71,.25)}
 .save-sel:active{transform:scale(.94)}
+body:has(#metro-pop.open) .save-sel{opacity:0; pointer-events:none}   /* v633 : ne recouvre pas le panneau du métronome */
 body:not([data-view="play"]) .save-sel{display:none}
 html.touch .save-sel{min-width:70px; height:50px; padding:0 8px; font-size:10px; border-radius:14px; right:calc(10px + env(safe-area-inset-right, 0px)); bottom:calc(10px + env(safe-area-inset-bottom, 0px))}/* v606 : sélections enregistrées */
 .sel-work{position:fixed; z-index:44; left:50%; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); display:inline-flex; align-items:center; gap:8px;
@@ -678,8 +679,14 @@ html.touch .sel-work{bottom:calc(58px + env(safe-area-inset-bottom, 0px)); font-
 .tr-metro{position:absolute; top:15px; right:76px; width:min(32%, 150px); height:12px; border-radius:7px; z-index:6; cursor:pointer; overflow:hidden;
   background:linear-gradient(180deg,#040309,#100d22); box-shadow:inset 0 2px 4px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.08), 0 -1px 0 rgba(0,0,0,.35)}
 .tr-metro[hidden]{display:none}
+/* v633 : barre du panneau métronome (plus grande, dans le flux) */
+.tr-metro.mp-bar{position:relative; top:auto; right:auto; width:100%; height:18px; border-radius:10px; margin:4px 0 12px; cursor:default; z-index:auto}
+.tr-metro.mp-bar i{width:15px; height:15px; margin-top:-7.5px; left:1.5px}
 #pause-btn path.pp-m{transition:d .32s cubic-bezier(.4,0,.2,1)}   /* v631 : triangle ⇄ carré */
-@media (prefers-reduced-motion: reduce){ #pause-btn path.pp-m{transition:none} }
+@media (prefers-reduced-motion: reduce){ /* v633 : barre du panneau métronome (plus grande, dans le flux) */
+.tr-metro.mp-bar{position:relative; top:auto; right:auto; width:100%; height:18px; border-radius:10px; margin:4px 0 12px; cursor:default; z-index:auto}
+.tr-metro.mp-bar i{width:15px; height:15px; margin-top:-7.5px; left:1.5px}
+#pause-btn path.pp-m{transition:none} }
 .tr-metro i{position:absolute; left:1px; top:50%; width:10px; height:10px; margin-top:-5px; border-radius:50%; pointer-events:none; will-change:transform;
   background:radial-gradient(circle at 42% 38%, #fff 0, #c9fbff 28%, #5CF2FF 58%, rgba(92,242,255,0) 74%); box-shadow:0 0 7px 2px rgba(92,242,255,.75)}
 .tr-metro i.tmb-g{box-shadow:none; background:radial-gradient(circle, rgba(170,248,255,.95) 0, rgba(92,242,255,.6) 45%, rgba(92,242,255,0) 72%)}
@@ -2750,12 +2757,9 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
       <div class="metro-wrap" id="metro-wrap">
       <button class="disp-btn" id="metro-btn" aria-pressed="false" aria-expanded="false" aria-controls="metro-pop" aria-label="Métronome" title="Métronome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 3h5.6L19 21H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 17h12" stroke="currentColor" stroke-width="1.8"/><path d="M12 17l4.6-9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.8" cy="7" r="1.6" fill="currentColor"/></svg></button>
       <div class="metro-pop" id="metro-pop" role="dialog" aria-label="Métronome">
-        <svg class="metro-svg" viewBox="0 0 120 140" aria-hidden="true">
-          <path d="M42 8h36l26 124H16z" class="m-body"/>
-          <path d="M47 16h26l15 74H32z" class="m-face"/>
-          <g id="metro-arm"><line x1="60" y1="112" x2="60" y2="18" class="m-arm"/><rect id="metro-weight" x="52" y="50" width="16" height="11" rx="2.5" class="m-weight"/></g>
-          <path d="M16 132h88" class="m-base"/><circle cx="60" cy="112" r="4" class="m-pivot"/>
-        </svg>
+        <!-- v633 (demande) : le balancier est remplacé par la rainure + LED (même dessin que dans l'entraînement) -->
+        <div class="tr-metro mp-bar" id="mp-bar" aria-hidden="true"><i class="tmb-led"></i></div>
+        <svg hidden aria-hidden="true"><g id="metro-arm"></g><rect id="metro-weight"/></svg>
         <div class="metro-tempo">
           <button class="disp-btn icon-btn" id="bpm-minus" aria-label="Ralentir" title="Ralentir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
           <div class="metro-val"><output id="bpm-out" class="metro-num" for="bpm">120</output><span class="metro-unit">BPM</span></div>
@@ -2895,7 +2899,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 632</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 633</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -9865,34 +9869,37 @@ function rtClicks(){ if(typeof metro!=='undefined' && metro) return;
    un bout à chaque temps, en ralentissant aux extrémités comme un balancier, et touche le bout au moment du clic ENTENDU ;
    elle laisse derrière elle une traînée qui s'estompe (copies de la LED un peu en retard). Tout est animé par la carte graphique
    (WAAPI). Toucher la barre = démarrer / arrêter le métronome (le tempo se règle avec le bouton métronome). */
-const TMB={anims:[], P:0, iv:0, G:[.55,.38,.26,.17,.1,.05]};
-function tmbEl(){ const el=document.getElementById('tr-metro'); if(el && !el._b){ el._b=1;
+const TMB={anims:[], P:0, iv:0, G:[.6,.5,.41,.33,.26,.2,.15,.11,.08,.05,.03]};   // v633 : traînée continue (plus de reflets, plus rapprochés)
+// v633 (demande) : la même barre (rainure + LED) sert aussi dans le panneau du métronome (bouton en bas à droite), à la place du balancier
+function tmbEl(id){ const el=document.getElementById(id||'tr-metro'); if(el && !el._b){ el._b=1;
   TMB.G.forEach(()=>{ const g=document.createElement('i'); g.className='tmb-g'; el.insertBefore(g, el.firstChild); });
-  const tog=()=>{ if(metro) metroStop(); else metroStart(); }; el.addEventListener('click', e=>{ e.stopPropagation(); tog(); });
-  el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); tog(); } }); } return el; }
+  if(el.id==='tr-metro'){ const tog=()=>{ if(metro) metroStop(); else metroStart(); }; el.addEventListener('click', e=>{ e.stopPropagation(); tog(); });
+    el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); tog(); } }); }
+  else if(window.ResizeObserver){ let w=0; new ResizeObserver(()=>{ const nw=el.clientWidth; if(nw && Math.abs(nw-w)>1){ w=nw; try{ tmbRun(); }catch(_){} } }).observe(el); } }
+  return el; }
 function tmbStop(){ TMB.anims.forEach(a=>{ try{ a.cancel(); }catch(_){} }); TMB.anims=[]; clearInterval(TMB.iv); TMB.iv=0; TMB.P=0; }
 // temps d'animation voulu maintenant : la LED est à gauche sur les clics pairs, à droite sur les impairs
 function tmbPhase(P){ const c=metro.clicks.length? metro.clicks[metro.clicks.length-1] : [metro.next, metro.beat];
   const tP=performance.now()+(c[0]-ac.currentTime)*1000+rtOutLat(); return c[1]*P+(performance.now()-tP); }
 function tmbRun(){
-  const el=tmbEl(); if(!el) return; el.hidden=!train.on; tmbStop();
-  const on=!!(train.on && metro && ac); el.classList.toggle('on', on); if(!on) return;
-  const P=60000/Math.max(30, state.bpm||90), W=Math.max(10, el.clientWidth-12), now=tmbPhase(P);
-  if(!trReduce()){
+  tmbStop();
+  const bars=[[tmbEl('tr-metro'), train.on], [tmbEl('mp-bar'), true]].filter(b=>b[0]);
+  bars.forEach(([el,show])=>{ if(el.id==='tr-metro') el.hidden=!show; el.classList.toggle('on', !!(show && metro && ac)); });
+  if(!(metro && ac)) return;
+  const P=60000/Math.max(30, state.bpm||90), now=tmbPhase(P);
+  if(!trReduce()) bars.forEach(([el,show])=>{ if(!show || !el.clientWidth) return; const led=el.querySelector('i:not(.tmb-g)'), W=Math.max(10, el.clientWidth-(led? led.offsetWidth : 10)-2);
     const leds=[...el.querySelectorAll('i')].reverse();   // la vraie LED d'abord, puis les copies de la traînée
-    leds.forEach((n,k)=>{ const lag=k? k*Math.min(34, P*.055) : 0;
+    leds.forEach((n,k)=>{ const lag=k? k*Math.min(19, P*.03) : 0;
       if(k) n.style.opacity=TMB.G[k-1];
       const a=n.animate([{transform:'translateX(0)'},{transform:'translateX('+W+'px)'}],{duration:P, iterations:Infinity, direction:'alternate', easing:'cubic-bezier(.37,0,.63,1)'});
-      a.currentTime=Math.max(0, now-lag+P*1000); TMB.anims.push(a); });   // +P·1000 : jamais de temps négatif (même parité)
-  }
+      a.currentTime=Math.max(0, now-lag+P*1000); TMB.anims.push(a); }); });   // +P·1000 : jamais de temps négatif (même parité)
   TMB.P=P;
   // recalage doux : tempo changé ou petite dérive entre l'horloge du son et celle de l'écran
-  TMB.iv=setInterval(()=>{ if(!metro || !train.on){ tmbRun(); return; } const P2=60000/Math.max(30, state.bpm||90);
+  TMB.iv=setInterval(()=>{ if(!metro){ tmbRun(); return; } const P2=60000/Math.max(30, state.bpm||90);
     if(Math.abs(P2-TMB.P)>.5){ tmbRun(); return; }
     const a=TMB.anims[0]; if(!a) return; const want=tmbPhase(P2)+P2*1000, d=((want-a.currentTime)%(2*P2)+3*P2)%(2*P2)-P2;
-    if(Math.abs(d)>12) TMB.anims.forEach((x,k)=>{ x.currentTime+=d; }); }, 400);
-}
-{ const _mu=metroUI; metroUI=function(){ const r=_mu.apply(this, arguments); try{ tmbRun(); }catch(_){} return r; }; }
+    if(Math.abs(d)>12) TMB.anims.forEach(x=>{ x.currentTime+=d; }); }, 400);
+}{ const _mu=metroUI; metroUI=function(){ const r=_mu.apply(this, arguments); try{ tmbRun(); }catch(_){} return r; }; }
 try{ new MutationObserver(()=>{ const tr=document.documentElement.classList.contains('training'); if(tr!==TMB.tr){ TMB.tr=tr; try{ tmbRun(); }catch(_){} } }).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); }catch(_){}
 const CHK_WRONG_FAST=3;
 /* faute : la portée tremble, la note fausse reste rouge un instant, puis on reprend le lick au début */
