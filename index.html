@@ -2892,7 +2892,7 @@ html.touch body.on-play.show-top .brand-fix{z-index:51}
         </div>
       </div>
     </section>
-    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 629</p>
+    <p class="label" id="app-version" style="text-align:center; margin-top:18px">Version 630</p>
   </div>
 
   <!-- ============ PAGE MES LICKS ============ -->
@@ -3668,7 +3668,7 @@ function audioReady(){
 // prépare l'audio dès le premier geste sur la page, pour que ▶ soit instantané
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ try{ ensureAudio(); }catch(_){} },{once:true,capture:true}));
 // v627 : sortie directe pour les touches du clavier (pas de compresseur = quelques ms de moins)
-let liveG=null; function liveOut(){ if(!liveG){ liveG=ac.createGain(); liveG.gain.value=0.7; liveG.connect(ac.destination); } return liveG; }
+let liveG=null; function liveOut(){ if(!liveG){ liveG=ac.createGain(); liveG.gain.value=(typeof keyMute!=='undefined' && keyMute)? 0 : 0.7; liveG.connect(ac.destination); } return liveG; }
 function piano(m,t,dur,dest,vel){
   let best=null, bd=99; for(const k in pianoBuf){ const d=Math.abs(k-m); if(d<bd){ bd=d; best=k; } }
   if(best===null||bd>3) return false;
@@ -3843,12 +3843,21 @@ function stop(){
   mark(-1); dotPlan=[]; dotPlanL=[]; dotHide(); hlHide(); neonHide(); arcIdle(); $('status').className='status';
   try{ rollHome(); }catch(_){}
   $('play-txt').textContent='Écouter'; $('play-icon').setAttribute('d','M5 3l12 7-12 7z'); $('play').setAttribute('aria-label','Écouter le lick');
+  try{ updatePauseBtn(); }catch(_){}   // v630
 }
 function restartIfPlaying(){ if(playing){ if(oneShot){ stop(); return; } stop(); start(); } }
 /* joue le lick une fois au piano, sans accompagnement, en allumant chaque note sur la portée */
 let oneShot=false;
 // bouton haut-parleur : écoute le lick une fois ; un nouveau clic pendant l'écoute l'arrête
-$('listen-btn').onclick=()=>{ if(playing&&oneShot) stop(); else playLickOnce(); };
+// v630 (demande) : le haut-parleur en haut à droite COUPE / REMET le son du piano quand on joue au clavier MIDI
+// (pratique quand on joue avec le son de son propre clavier) ; l'écoute du lick et le métronome restent audibles
+let keyMute=false; try{ keyMute=localStorage.getItem('gl-keymute')==='1'; }catch(_){}
+const ICO_SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const ICO_SPK_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function keyMuteUI(){ const b=$('listen-btn'); b.innerHTML=keyMute? ICO_SPK_OFF : ICO_SPK; const t=keyMute? 'Remettre le son du clavier' : 'Couper le son du clavier';
+  b.setAttribute('aria-label', t); b.title=t; b.setAttribute('aria-pressed', keyMute); b.classList.toggle('muted', keyMute); if(liveG) liveG.gain.value=keyMute? 0 : 0.7; }
+$('listen-btn').onclick=()=>{ keyMute=!keyMute; try{ localStorage.setItem('gl-keymute', keyMute? '1' : '0'); }catch(_){} keyMuteUI(); toast(keyMute? 'Son du clavier coupé' : 'Son du clavier remis', 1400); };
+keyMuteUI();
 function playLickOnce(){
   stop();
   const keep={mode:state.mode, comp:state.comp, ride:state.ride};
@@ -4984,30 +4993,18 @@ function kickNext(){ if(activeIds().length){ kickPending=false; nextLick(); } el
 function resetTimer(){ nextAt=config.interval? performance.now()+config.interval*1000 : 0; pausedLeft=config.interval*1000; }
 const ICON_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
 const ICON_RESUME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>';
+/* v630 (demande) : le bouton ▶ sert maintenant à ÉCOUTER le lick (■ pendant l'écoute pour l'arrêter) ; le défilement automatique
+   n'est plus piloté par ce bouton (les licks changent avec ◀ ▶ de part et d'autre) */
 function updatePauseBtn(){
-  const b=$('pause-btn');
-  // appelée toutes les 200 ms : ne remplacer l'icône que si l'état change, sinon un clic tombé pendant le remplacement est perdu
-  const st=(paused?'r':'p')+(config.interval?'1':'0');
-  if(b.dataset.st===st) return; b.dataset.st=st;
-  b.innerHTML=paused?ICON_RESUME:ICON_PAUSE;
-  b.setAttribute('aria-label',paused?'Reprendre':'Pause'); if(config.interval) b.title=paused?'Reprendre':'Pause';
-  b.setAttribute('aria-pressed',paused);
-  b.disabled=!config.interval; if(!config.interval) b.title='Le changement automatique est désactivé dans Réglages';
-  b.style.opacity=config.interval?'':'0.5';
+  const b=$('pause-btn'); if(!b) return;
+  const on=!!(playing && oneShot), st=on? 's' : 'p';
+  if(b.dataset.st===st) return; b.dataset.st=st;   // ne remplacer l'icône que si l'état change (un clic pendant le remplacement serait perdu)
+  b.innerHTML=on? ICON_STOPL : ICON_RESUME;
+  const t=on? 'Arrêter l\'écoute' : 'Écouter le lick'; b.setAttribute('aria-label', t); b.title=t; b.setAttribute('aria-pressed', on);
+  b.disabled=false; b.style.opacity='';
 }
-$('pause-btn').onclick=()=>{
-  if(!config.interval) return;
-  if(paused){
-    paused=false;
-    // premier ▶ depuis le chargement (ou Ctrl+R), ou temps écoulé : on lance tout de suite le lick suivant,
-    // sinon rien ne bouge pendant tout l'intervalle (le compte à rebours n'est pas affiché)
-    if(!rotStarted || pausedLeft<=0){ rotStarted=true; updatePauseBtn(); kickNext(); return; }
-    nextAt=performance.now()+pausedLeft;
-  }
-  else { paused=true; kickPending=false; pausedLeft=Math.max(0,nextAt-performance.now()); }
-  updatePauseBtn();
-};
-setInterval(()=>{
+const ICON_STOPL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
+$('pause-btn').onclick=()=>{ if(playing && oneShot) stop(); else playLickOnce(); setTimeout(updatePauseBtn, 0); };setInterval(()=>{
   updatePauseBtn();
   { const pb=$('prev-btn'); histSync(); const off=prevIndex()<0; if(pb.disabled!==off) pb.disabled=off; }
   if(paused){ if(state.view==='play' && config.interval) $('cd-txt').textContent='Défilement en pause'; return; }
